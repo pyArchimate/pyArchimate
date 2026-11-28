@@ -148,7 +148,7 @@ package "pyArchimate" {
     class "_arisamlreader_helpers.py" as ArisAMLHelpers
     class "archiReader.py" as ArchiReader
     class "archimateReader.py" as ArchimateReader
-    class "arisAMLreader.py" as ArisAMLReader
+    class "aris_aml_reader.py" as ArisAMLReader
   }
 
   package "writers" {

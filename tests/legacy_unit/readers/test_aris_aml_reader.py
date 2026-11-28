@@ -2,7 +2,7 @@ import pytest
 from lxml import etree
 
 from src.pyArchimate import Model
-from src.pyArchimate.readers.arisAMLreader import _id_of, aris_reader
+from src.pyArchimate.readers.aris_aml_reader import _id_of, aris_reader
 
 
 def test_id_of_generates_expected_prefix():

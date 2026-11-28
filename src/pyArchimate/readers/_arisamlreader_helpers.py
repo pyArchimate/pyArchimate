@@ -1,4 +1,4 @@
-"""Private helpers extracted from arisAMLreader to reduce cognitive complexity (S3776)."""
+"""Private helpers extracted from aris_aml_reader to reduce cognitive complexity (S3776)."""
 
 import ctypes
 import platform

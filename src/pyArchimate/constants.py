@@ -98,7 +98,7 @@ def _load_archi_reader():
 
 def _load_aris_reader():
     """Load the ARIS AML reader dynamically."""
-    from .readers.arisAMLreader import (
+    from .readers.aris_aml_reader import (
         aris_reader,  # noqa: PLC0415  # deferred: readers import from constants, must not be top-level
     )
 
