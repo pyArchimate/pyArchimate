@@ -424,6 +424,19 @@ class TestSpreadConnections:
         svc._spread_source_connections("s", src, [c1], nodes_dict, spreads)
         assert len(spreads) == 0  # single connection: no spread needed
 
+    def test_spread_target_skips_connection_with_dangling_source(self, svc):
+        """A target connection whose source node is absent from nodes_dict
+        must be skipped (continue) rather than raise or spread."""
+        tgt = self._make_spread_node("t", 300, 0)
+        s1 = self._make_spread_node("s1", 0, 0)
+        c_dangling = make_conn("c1", src="missing-source", tgt="t")
+        c_ok = make_conn("c2", src="s1", tgt="t")
+        nodes_dict = {"t": tgt, "s1": s1}
+        spreads: dict = {}
+        svc._spread_target_connections("t", tgt, [c_dangling, c_ok], nodes_dict, spreads)
+        assert ("t", "tgt", id(c_dangling)) not in spreads
+        assert ("t", "tgt", id(c_ok)) in spreads
+
 
 # ---------------------------------------------------------------------------
 # Lines 1600-1606: _compute_endpoint_spreads via to_svg with multi-connections
@@ -447,6 +460,17 @@ class TestComputeEndpointSpreads:
         # to_svg must complete without error and produce SVG
         svg_str = svc.to_svg(v)
         assert "<svg" in svg_str
+
+    def test_builds_its_own_nodes_dict_when_omitted(self, svc):
+        """Calling with nodes_dict omitted (defaults to None) must build one internally,
+        rather than only working when a caller supplies it (the only production call
+        site always passes one explicitly)."""
+        m = Model("T")
+        v = cast(View, m.add(ArchiType.View, "V"))
+        elem = m.add(ArchiType.ApplicationComponent, "A")
+        v.add(elem, x=0, y=0, w=120, h=55)
+        spreads = svc._compute_endpoint_spreads(v)
+        assert spreads == {}
 
 
 # ---------------------------------------------------------------------------
