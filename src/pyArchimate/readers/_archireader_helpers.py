@@ -116,7 +116,7 @@ def get_node(tag: Any, parent: Any, xsi: str) -> None:
         get_node(child, node, xsi)
 
 
-def _resolve_bp_coords(bp: Any, source_node: Any, target_node: Any) -> tuple[int, int]:
+def _resolve_bp_coords(bp: Any, source_node: Any, target_node: Any) -> tuple[float, float]:
     # In Archi's format startX/startY are offsets from the SOURCE centre;
     # endX/endY are offsets from the TARGET centre.  Both encode the same
     # physical point for round-trip stability when nodes move.
@@ -128,20 +128,32 @@ def _resolve_bp_coords(bp: Any, source_node: Any, target_node: Any) -> tuple[int
     has_end_x = bp.get("endX") is not None
     has_end_y = bp.get("endY") is not None
 
+    # Offsets are relative to Archi's reference point: the integer centre x + w // 2
+    # (draw2d Rectangle.getCenter), not the exact centre (feature 018).
+    sx, sy = _reference_point(source_node)
+    tx, ty = _reference_point(target_node)
     if has_end_x:
-        x = int(bp.get("endX")) + target_node.cx
+        x = int(bp.get("endX")) + tx
     elif has_start_x:
-        x = int(bp.get("startX")) + source_node.cx
+        x = int(bp.get("startX")) + sx
     else:
-        x = int(source_node.cx)  # offset = 0 → at source centre
+        x = int(sx)  # offset = 0 → at source centre
 
     if has_end_y:
-        y = int(bp.get("endY")) + target_node.cy
+        y = int(bp.get("endY")) + ty
     elif has_start_y:
-        y = int(bp.get("startY")) + source_node.cy
+        y = int(bp.get("startY")) + sy
     else:
-        y = int(source_node.cy)  # offset = 0 → at source centre
+        y = int(sy)  # offset = 0 → at source centre
     return x, y
+
+
+def _reference_point(node: Any) -> tuple[float, float]:
+    """Archi's bendpoint reference: integer node centre when available, else (cx, cy)."""
+    ref = getattr(node, "archi_reference_point", None)
+    if isinstance(ref, tuple):
+        return float(ref[0]), float(ref[1])
+    return float(node.cx), float(node.cy)
 
 
 def _parse_connection(sc: Any, parent: View) -> None:

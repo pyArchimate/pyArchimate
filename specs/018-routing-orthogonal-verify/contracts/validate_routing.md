@@ -7,7 +7,7 @@ def validate_routing(
     target: View | str | os.PathLike,          # View, or a path to .archimate / .xml / .svg
     *,
     view_name: str | None = None,              # pick a view in a model file; default = all views
-    anchor_model: Literal["projection", "chopbox"] = "projection",
+    anchor_model: Literal["projection", "orthogonal", "chopbox"] = "projection",  # orthogonal = Archi default
     config: RoutingConfig | None = None,       # source of corner_clearance_pct; default RoutingConfig()
     edge_range: tuple[float, float] | None = None,  # override; default derived (see below)
     ortho_tol: float = 0.5,                    # px
@@ -24,7 +24,7 @@ Behaviour:
 - A connection with 0 bendpoints is checked as a straight centre-to-centre line, which is `diagonal` unless it is axis-aligned.
 - Connections whose source or target is a connection or a junction get no `edge_fraction` checks. They are still checked for `diagonal`.
 
-CLI (dev script): `poetry run python scripts/validate_routing.py <file> [--anchor-model chopbox] [--corner-clearance-pct 0.20] [--range LO HI]`. It exits with `0` when every connection passes, `1` when there are violations, and `2` on a usage error.
+CLI (dev script): `poetry run python scripts/validate_routing.py <file> [--anchor-model {projection,orthogonal,chopbox}] [--corner-clearance-pct 0.20] [--range LO HI]`. It exits with `0` when every connection passes, `1` when there are violations, and `2` on a usage error.
 
 `auto_route` additions:
 - `RoutingConfig.strict_invariants: bool = False`. When True, `auto_route` asserts orthogonality after every post-processing stage and raises `RoutingInvariantError` naming the stage.

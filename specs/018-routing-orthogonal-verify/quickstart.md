@@ -8,7 +8,7 @@ poetry run python examples/tutorial_auto_layout_routing.py
 poetry run python scripts/validate_routing.py examples/tutorial_03_after_routing.svg
 poetry run python scripts/validate_routing.py examples/tutorial_result.archimate
 poetry run python scripts/validate_routing.py examples/tutorial_result.xml
-poetry run python scripts/validate_routing.py examples/tutorial_result.archimate --anchor-model chopbox
+poetry run python scripts/validate_routing.py examples/tutorial_result.archimate --anchor-model orthogonal
 ```
 
 ```python

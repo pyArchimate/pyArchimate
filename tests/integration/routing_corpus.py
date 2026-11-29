@@ -72,15 +72,29 @@ def _random_view(rng: random.Random, index: int, gap: float) -> tuple[Any, Any]:
     return model, view
 
 
+def random_view(index: int, seed: int = DEFAULT_SEED, gap: float | None = None) -> tuple[Any, Any]:
+    """Rebuild random view ``index`` on its own (each view has an independent seeded RNG)."""
+    min_gap = 2 * RoutingConfig().min_segment_gap if gap is None else gap
+    return _random_view(random.Random(seed * 1000 + index), index, min_gap)
+
+
 def random_layered_views(
     seed: int = DEFAULT_SEED, count: int = 50, gap: float | None = None
 ) -> Iterator[tuple[str, Any, Any]]:
     """Yield ``(case_id, model, view)`` for ``count`` seeded random layered views."""
-    rng = random.Random(seed)
-    min_gap = 2 * RoutingConfig().min_segment_gap if gap is None else gap
     for i in range(count):
-        model, view = _random_view(rng, i, min_gap)
+        model, view = random_view(i, seed, gap)
         yield f"random-{i:02d}", model, view
+
+
+def ecommerce_view(index: int) -> tuple[Any, Any]:
+    """Fresh model and its ``index``-th view from examples/ecommerce.archimate."""
+    model = _read_ecommerce()
+    return model, list(model.views)[index]
+
+
+def ecommerce_view_count() -> int:
+    return len(list(_read_ecommerce().views))
 
 
 def ecommerce_views() -> Iterator[tuple[str, Any, Any]]:

@@ -160,3 +160,31 @@ class TestDisplacementSafety:
             for p, q in zip(wps, wps[1:], strict=False):
                 if abs(p.y - q.y) < 0.5 and min(p.x, q.x) < 200 and max(p.x, q.x) > 250:
                     assert not (80 < p.y < 95), f"segment pushed into node: {p}->{q}"
+
+
+class TestPixelSnap:
+    """Feature 018: final routes are exactly orthogonal on whole pixels (lossless .archimate round-trip)."""
+
+    def test_half_pixel_tilt_removed(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import _snap_route_to_pixels
+
+        pts = [Point(206, 323.5), Point(244, 323.5), Point(244, 220), Point(204, 220), Point(775, 220.5), Point(813, 220.5)]
+        out = _snap_route_to_pixels(pts)
+        assert all(float(p.x).is_integer() and float(p.y).is_integer() for p in out)
+        assert all(p.x == q.x or p.y == q.y for p, q in zip(out, out[1:], strict=False)), out
+
+    def test_randomized_exact(self) -> None:
+        import random
+
+        from src.pyArchimate.view.layout.routing.segment_separation import _snap_route_to_pixels
+
+        rng = random.Random(18)
+        for _ in range(300):
+            pts = [Point(rng.uniform(0, 900), rng.uniform(0, 900))]
+            for k in range(rng.randint(1, 6)):
+                last = pts[-1]
+                jitter = rng.choice([0.0, 0.25, 0.5])
+                step = rng.uniform(-200, 200)
+                pts.append(Point(last.x + step, last.y + jitter) if k % 2 else Point(last.x + jitter, last.y + step))
+            out = _snap_route_to_pixels(pts)
+            assert all(p.x == q.x or p.y == q.y for p, q in zip(out, out[1:], strict=False)), (pts, out)

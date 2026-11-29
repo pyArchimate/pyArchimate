@@ -336,3 +336,60 @@ class TestFileLoaders:
         model.write(str(path))
         assert len(validate_routing(path, view_name="V").connections) == 1
         assert len(validate_routing(path, view_name="nope").connections) == 0
+
+
+# ---------------------------------------------------------------------------
+# Archi OrthogonalAnchor model (T038 finding: border bendpoints snap to corners/centre)
+# ---------------------------------------------------------------------------
+
+
+class TestOrthogonalAnchor:
+    """Port of Archi's default OrthogonalAnchor for BOX = (40, 40, 120, 55)."""
+
+    @pytest.mark.parametrize(
+        ("ref", "expected"),
+        [
+            (Point(173, 52), (160, 52)),  # right, within y-span → horizontal projection
+            (Point(20, 60), (40, 60)),  # left
+            (Point(90, 10), (90, 40)),  # above, within x-span → vertical projection
+            (Point(90, 120), (90, 95)),  # below
+            (Point(10, 10), (40, 40)),  # diagonal → corner
+            (Point(200, 200), (160, 95)),
+        ],
+    )
+    def test_outside(self, ref: Point, expected: tuple[float, float]) -> None:
+        from src.pyArchimate.view.layout.routing.validation import orthogonal_anchor
+
+        p = orthogonal_anchor(BOX, ref)
+        assert (p.x, p.y) == expected
+
+    def test_left_border_counts_as_inside(self) -> None:
+        """A bendpoint ON the left border is inside (draw2d half-open box) → corner snap."""
+        from src.pyArchimate.view.layout.routing.validation import orthogonal_anchor
+
+        p = orthogonal_anchor(BOX, Point(40, 52))
+        assert (p.x, p.y) == (40, 40)  # corner, not (40, 52)
+
+    def test_right_border_counts_as_outside(self) -> None:
+        from src.pyArchimate.view.layout.routing.validation import orthogonal_anchor
+
+        p = orthogonal_anchor(BOX, Point(160, 52))
+        assert (p.x, p.y) == (160, 52)
+
+    def test_border_bendpoint_route_fails_orthogonal_model(self) -> None:
+        """The pre-T038 design (first bendpoint on the left/top border) is rejected."""
+        _, view, conn = _two_node_view(a_xy=(400, 40), b_xy=(40, 300))
+        conn.add_bendpoint(_bp(400, 52), _bp(300, 52), _bp(300, 327.5), _bp(160, 327.5))
+        rep = validate_routing(view, anchor_model="orthogonal")
+        assert not rep.ok
+
+    def test_stub_route_passes_orthogonal_model(self) -> None:
+        _, view, conn = _two_node_view(a_xy=(400, 40), b_xy=(40, 300))
+        conn.add_bendpoint(_bp(387, 52), _bp(300, 52), _bp(300, 327.5), _bp(173, 327.5))
+        assert validate_routing(view, anchor_model="orthogonal").ok
+
+    def test_archi_center_integer_division(self) -> None:
+        from src.pyArchimate.view.layout.routing.validation import archi_center
+
+        c = archi_center(BOX)
+        assert (c.x, c.y) == (100, 67)

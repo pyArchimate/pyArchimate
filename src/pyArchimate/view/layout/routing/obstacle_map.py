@@ -63,6 +63,8 @@ class ObstacleMap:
         self._cells: set[tuple[int, int]] = set()
         self._routed: set[tuple[int, int]] = set()
         self.last_visited = 0  # states expanded by the most recent find_corridor call
+        self._relaxed: ObstacleMap | None = None  # cached clearance-0 twin (feature 018)
+        self.unroutable: set[str] = set()  # conn uuids that needed the geometric fallback
         if config is None:
             config = RoutingConfig()
         self._node_clearance = config.node_clearance
@@ -190,6 +192,19 @@ class ObstacleMap:
                 cells.add((cx, cy))
         return cells
 
+    def relaxed_map(self, obstacles: list[Rectangle]) -> ObstacleMap:
+        """Clearance-0 twin of this map sharing the routed-segment set (feature 018, RC-6).
+
+        Used as a first fallback when an anchor sits inside a neighbour's clearance zone:
+        the route still avoids every node body. Cached until nodes move.
+        """
+        if self._relaxed is None:
+            twin = ObstacleMap(obstacles, resolution=self.resolution, config=RoutingConfig(node_clearance=0))
+            twin._canvas_w, twin._canvas_h = self._canvas_w, self._canvas_h
+            twin._routed = self._routed
+            self._relaxed = twin
+        return self._relaxed
+
     def rebuild_for_moved_nodes(self, node_moves: list[Any], nodes_dict: dict[str, Any]) -> None:
         """Update obstacle map after node repositioning.
 
@@ -200,6 +215,7 @@ class ObstacleMap:
             node_moves: List of NodeMove records with old/new positions and node uuid.
             nodes_dict: Dict mapping node uuid to node object with x, y, w, h attributes.
         """
+        self._relaxed = None
         for move in node_moves:
             node = nodes_dict.get(move.uuid)
             if node is None:
@@ -293,6 +309,11 @@ class ObstacleMap:
 
         if sc == ec:
             return [Point(start.x, start.y)]
+        if ec in self._cells:
+            # _expand_neighbour never enters a blocked cell, so a blocked goal is unreachable:
+            # fail fast instead of exhausting the search budget (feature 018).
+            self.last_visited = 0
+            return None
 
         # Budget: allow up to 36× Manhattan distance in visited states.
         # When crossing_penalty > 0, the fallback (penalty=0) guarantees a path is

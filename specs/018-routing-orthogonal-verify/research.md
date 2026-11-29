@@ -40,3 +40,33 @@ The evidence comes from a scratch verifier and instrumented runs of `examples/tu
 ## R-6 — Test strictness (RC-5)
 
 - **Decision**: Remove the allowances in `tests/integration/test_tutorial_svg_requirements.py`: `<= 9` skipped, `num_skipped*6` diagonals, `num_skipped*4` corner violations. Replace them with `== 0` assertions and add `validate_routing` assertions on the `.archimate`, `.xml` and `.svg` round-trip outputs.
+
+## R-7: Conflicting feature-013 quality rules (added 2026-11-29)
+
+- **Decision**: SC-008 (minimum gap) wins over SC-012 (minimum post-turn length). The router first tries forward extension, then backward shifts of +0, +20 and +40 px, and skips any shift that crosses a node or crowds another route. Label crossings are not routed around yet.
+- **Evidence**: in the tutorial, the two remaining short segments (7 px and 31.5 px) could only be lengthened by running 2 px from another route.
+- **Alternatives rejected**: label-aware A\* costs (deferred: larger scope than feature 018); relaxing SC-008 (it would bring back the overlaps feature 013 removed).
+
+## R-8: Final outcome (added 2026-11-29)
+
+- **A\***: tie-break on larger g **plus** an admissible turn term in the heuristic (`_heuristic` / `_min_turns`). The tie-break alone gave no gain (4537 visited states), because the unmodelled turn penalty kept every 0- or 1-turn state below the goal's f. An area-based budget was not needed. Blocked goal cells now fail at once.
+- **Fallback chain**: A\* → A\* with clearance 0 (anchors pulled back to one cell plus 3 px from their edge) → outer-corridor route. On the corpus the relaxed retry rescues nearly all blocked anchors; the geometric route is used only on hand-drawn layouts (12 connections in the ecommerce route-only runs).
+- **Timings**:
+  - Tutorial `auto_route`: ~88 ms.
+  - Corpus (110 runs): median 141 ms, p90 265 ms, max 770 ms.
+  - 500-node / 1000-connection benchmark: ~9.5 s.
+  - See plan.md Complexity Tracking.
+- **Lossless round-trip**: final routes are snapped to exactly orthogonal whole pixels, and `archiWriter` rounds .5 offsets away from the node centre.
+
+## R-4 (revised after T038, 2026-11-29): Archi's real anchor
+
+- **Finding**: In Archi, most line starts and some line ends were drawn to the node centre or a corner.
+- **Archi source**: `AbstractConnectedEditPart.getSourceConnectionAnchor` returns `new OrthogonalAnchor(...)` when `IPreferenceConstants.USE_ORTHOGONAL_ANCHOR` ("orthogonalAnchor") is set, and `PreferenceInitializer` sets it `true` by default. `OrthogonalAnchor` uses draw2d half-open boxes (`x <= rx < right`):
+  - a reference outside the node and within its span → perpendicular projection;
+  - a diagonal reference → corner;
+  - a reference on the left/top border or inside the node → edge/corner snap.
+- **Bendpoint offsets**: they are draw2d `RelativeBendpoint` offsets from `getReferencePoint()` = `Rectangle.getCenter()` = `x + w/2` with **integer** division.
+- **Decision (supersedes the border-point decision)**:
+  - Keep the anchor stub point (`node_clearance + resolution + 3` px outside the edge, within its span) as the first/last bendpoint, snapped to whole pixels.
+  - The writer and reader measure offsets from the integer centre (`Node.archi_reference_point`), so whole-pixel routes round-trip exactly.
+  - The gate is `anchor_model="orthogonal"`. `chopbox` remains available but is not gated: chopbox and orthogonal anchors cannot both render off-centre stubs straight.

@@ -140,3 +140,10 @@ class TestAStarTieBreak:
         assert path is not None
         manhattan_cells = (abs(start.x - end.x) + abs(start.y - end.y)) / 10.0
         assert om.last_visited <= 4 * manhattan_cells
+
+
+def test_blocked_goal_fails_fast() -> None:
+    """Feature 018: a goal inside an obstacle is unreachable — return None without searching."""
+    om = ObstacleMap([rect(500, 500, 100, 100)], resolution=10.0)
+    assert om.find_corridor(Point(0, 0), Point(550, 550), 0.0) is None
+    assert om.last_visited == 0

@@ -187,3 +187,43 @@ class TestMinTurnNeverCreatesDiagonals:
             out = _enforce_min_turn_segment(pts, 40)
             assert _diagonals(out) == [], (pts, out)
             assert (out[0], out[-1]) == (pts[0], pts[-1])
+
+
+class TestMinTurnBackwardShift:
+    """Feature 018: when the target anchor blocks forward extension, lengthen backwards."""
+
+    def test_v_then_h_shifts_previous_vertical_away(self) -> None:
+        pts = [Point(413, 68), Point(740, 68), Point(740, 28), Point(747, 28), Point(747, 88)]
+        out = _enforce_min_turn_segment(pts, 40)
+        assert out == [Point(413, 68), Point(707, 68), Point(707, 28), Point(747, 28), Point(747, 88)]
+
+    def test_h_then_v_shifts_previous_horizontal_away(self) -> None:
+        pts = [Point(173, 1048), Point(173, 1080), Point(970, 1080), Point(970, 1048), Point(987, 1048)]
+        out = _enforce_min_turn_segment(pts, 40)
+        assert out[2] == Point(970, 1088)
+        assert out[1] == Point(173, 1088)
+        assert (out[0], out[-1]) == (pts[0], pts[-1])
+
+    def test_backward_shift_skipped_when_it_hits_obstacle(self) -> None:
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        pts = [Point(173, 1048), Point(173, 1080), Point(970, 1080), Point(970, 1048), Point(987, 1048)]
+        blocker = Rectangle(500, 1084, 50, 80)  # covers every candidate shift (1088, 1108, 1128)
+        out = _enforce_min_turn_segment(pts, 40, obstacles=[blocker])
+        assert out == pts
+
+    def test_backward_shift_steps_past_obstacle(self) -> None:
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        pts = [Point(173, 1048), Point(173, 1080), Point(970, 1080), Point(970, 1048), Point(987, 1048)]
+        blocker = Rectangle(500, 1084, 50, 20)  # blocks the minimal shift to y=1088 only
+        out = _enforce_min_turn_segment(pts, 40, obstacles=[blocker])
+        assert out[1] == Point(173, 1108) and out[2] == Point(970, 1108)
+
+    def test_is_blocked_callback_rejects_shift(self) -> None:
+        pts = [Point(173, 1048), Point(173, 1080), Point(970, 1080), Point(970, 1048), Point(987, 1048)]
+        assert _enforce_min_turn_segment(pts, 40, is_blocked=lambda segs: True) == pts
+
+    def test_start_anchor_never_moves(self) -> None:
+        pts = [Point(0, 0), Point(100, 0), Point(100, 30), Point(150, 30)]
+        assert _enforce_min_turn_segment(pts, 40) == pts

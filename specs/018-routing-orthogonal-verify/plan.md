@@ -102,4 +102,7 @@ examples/tutorial_*                       # regenerate + commit after fixes
 
 ## Complexity Tracking
 
-None.
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|---|---|---|
+| `auto_route` > 200 ms on 26/110 corpus runs (median 141 ms, p90 265 ms, max 770 ms; all slow runs have 26–50 connections; 20 of 26 are route-only on scattered positions). Tutorial: ~88 ms. | FR-001/FR-004 require routing every connection. Before feature 018 these views were "fast" only because A\* exhausted its budget and skipped most connections (264/264 skipped on random views with the default config). | Restoring the budget-limited search brings back skipped/diagonal connections. Making the call asynchronous does not fit the library's synchronous API. Follow-up: per-connection caching of the obstacle map, plus a coarser grid for views over 40 connections. |
+| 500-node / 1000-connection unit benchmark: ~8 s with coverage (limit 15 s); it was ~1 s when nearly every connection was skipped. | Same as above: fallback routes now exist and are post-processed. | O(n²) passes were already replaced by spatial indexes (`SegmentGrid`, `RectGrid`, bucketed overlap detection). The remaining cost is A\* on a deliberately blocked mock grid. |

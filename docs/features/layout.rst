@@ -281,6 +281,58 @@ Connections overlap too much
 - Try different routing style (``mixed_45``)
 - Check if element exclusion is inadvertently skipping elements
 
+Verifying Routes
+================
+
+``validate_routing`` checks that every connection is strictly orthogonal and attaches to
+each node edge inside an allowed range of that edge's length. It accepts an in-memory view
+or a saved ``.archimate``, ``.xml`` (Open Group exchange) or ``.svg`` file, and never
+modifies its input.
+
+.. code-block:: python
+
+   from pyArchimate.view.layout import RoutingConfig, auto_route, validate_routing
+
+   config = RoutingConfig(corner_clearance_pct=0.20)
+   auto_route(view, config)
+
+   report = validate_routing(view, config=config)              # SVG semantics
+   archi = validate_routing("model.archimate", anchor_model="orthogonal", config=config)
+   assert report.ok and archi.ok, report.format()
+
+Rules:
+
+- **Orthogonality**: every segment is horizontal or vertical (0.5 px tolerance).
+- **Edge range**: each endpoint lies on a source or target edge at a fraction in
+  ``[p, 1 - p]`` with ``p = max(corner_clearance_pct, 0.05)``. Endpoints therefore never
+  leave the 5 %–95 % band of an edge. Pass ``edge_range=(lo, hi)`` to override (clamped to
+  ``[0.05, 0.95]``).
+- **Anchor models**: model files store only bendpoints.
+  - ``projection`` drops the adjacent bendpoint perpendicularly onto the facing edge, as the SVG exporter does.
+  - ``orthogonal`` reproduces Archi's default ``OrthogonalAnchor``: a perpendicular projection when the bendpoint is outside the node within its span, and a corner or centre snap when it is on the left/top border or inside the node.
+  - ``chopbox`` reproduces Archi with orthogonal anchors disabled.
+
+  ``auto_route`` keeps its first and last bendpoints just outside each node, within the node's span, on whole pixels, so ``projection`` and ``orthogonal`` agree.
+
+From the command line:
+
+.. code-block:: bash
+
+   poetry run python scripts/validate_routing.py model.archimate --anchor-model orthogonal
+   # exit code 0 = all pass, 1 = violations, 2 = usage error
+
+Routing guarantees and limits
+-----------------------------
+
+- Connections that A* cannot route are retried with node clearance relaxed to 0, and
+  then sent around the outside of all nodes. The result is always orthogonal; each
+  fallback is reported in ``LayoutResult.warnings``.
+- ``RoutingConfig(strict_invariants=True)`` raises ``RoutingInvariantError`` naming the
+  first post-processing stage that produced a diagonal segment.
+- Groups and other containers are not obstacles: routes may cross a group's area.
+- In dense layouts the 20 px gap between parallel routes takes precedence over the
+  40 px minimum post-turn segment, and routing is not label-aware yet.
+
 See Also
 ========
 

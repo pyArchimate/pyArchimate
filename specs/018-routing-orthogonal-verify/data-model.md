@@ -33,7 +33,7 @@ Validation: `fraction` must be in `[lo, hi]`, derived as `[p, 1-p]` with `p = ma
 | Field | Type | Notes |
 |---|---|---|
 | `source_kind` | `Literal["view","archimate","xml","svg"]` | |
-| `anchor_model` | `Literal["projection","chopbox"]` | |
+| `anchor_model` | `Literal["projection","orthogonal","chopbox"]` | |
 | `connections` | `tuple[ConnectionReport, ...]` | |
 | `passed` / `failed` | `int` (properties) | |
 | `ok` | `bool` | True when `failed == 0` |

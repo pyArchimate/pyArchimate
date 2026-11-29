@@ -85,5 +85,5 @@ these project-specific pairings matter enough to call out explicitly:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at `specs/014-complexity-precommit/plan.md`.
+at `specs/018-routing-orthogonal-verify/plan.md`.
 <!-- SPECKIT END -->

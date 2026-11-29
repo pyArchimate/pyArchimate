@@ -9,8 +9,13 @@ Two anchor models are supported for model files (which store only bendpoints):
 
 * ``projection`` — the endpoint is the perpendicular drop of the adjacent
   bendpoint onto the facing node edge (what the SVG exporter draws).
-* ``chopbox`` — the endpoint is where the ray from the node centre towards the
-  adjacent bendpoint crosses the node border (Archi's native rendering).
+* ``orthogonal`` — Archi's default ``OrthogonalAnchor`` (preference ``orthogonalAnchor``,
+  default on): perpendicular projection when the adjacent bendpoint lies outside the node
+  within its span, the nearest corner when it is diagonal, and an edge/corner snap when it
+  is on the left/top border or inside the node (draw2d boxes include left/top, exclude
+  right/bottom). This is what Archi renders out of the box.
+* ``chopbox`` — draw2d ``ChopboxAnchor`` (Archi with orthogonal anchors switched off): the
+  ray from the node centre towards the adjacent bendpoint, clipped at the border.
 
 Layer rule: this module must not import pyArchimate readers/writers; files are
 parsed directly with lxml/zipfile.
@@ -37,7 +42,7 @@ EDGE_TOL = 1.0
 SVG_MARKER_LEN = 8.0
 BENDPOINT_CONSISTENCY_TOL = 1.01
 
-AnchorModel = Literal["projection", "chopbox"]
+AnchorModel = Literal["projection", "orthogonal", "chopbox"]
 Edge = Literal["left", "right", "top", "bottom"]
 ViolationKind = Literal[
     "diagonal",
@@ -164,6 +169,39 @@ def edge_hit(box: Rectangle, p: Point, tol: float = EDGE_TOL) -> tuple[Edge, flo
     return edge, frac
 
 
+def archi_center(box: Rectangle) -> Point:
+    """Archi/draw2d ``Rectangle.getCenter()``: integer division of width and height."""
+    return Point(int(box.x) + int(box.width) // 2, int(box.y) + int(box.height) // 2)
+
+
+def _orthogonal_position(v: float, lo: float, hi: float) -> int:
+    """-1 before ``lo``, 0 within ``[lo, hi)``, +1 at/after ``hi`` (draw2d half-open boxes)."""
+    if v < lo:
+        return -1
+    return 0 if v < hi else 1
+
+
+def orthogonal_anchor(box: Rectangle, reference: Point) -> Point:
+    """Archi ``OrthogonalAnchor.getLocation`` for a plain rectangle (no rounded corners).
+
+    Ported from com.archimatetool.editor.diagram.editparts.OrthogonalAnchor (Archi master).
+    """
+    x0, y0 = float(box.x), float(box.y)
+    x1, y1 = x0 + float(box.width), y0 + float(box.height)
+    px = _orthogonal_position(reference.x, x0, x1)
+    py = _orthogonal_position(reference.y, y0, y1)
+    if px == 0 and py != 0:  # above/below within the x-range: vertical projection
+        return Point(reference.x, y0 if py < 0 else y1)
+    if py == 0 and px != 0:  # left/right within the y-range: horizontal projection
+        return Point(x0 if px < 0 else x1, reference.y)
+    if px != 0 and py != 0:  # diagonal: nearest corner
+        return Point(x0 if px < 0 else x1, y0 if py < 0 else y1)
+    c = archi_center(box)  # inside (or on the left/top border): edge/corner snap
+    x = x0 if reference.x < c.x else x1 if reference.x > c.x else c.x
+    y = y0 if reference.y < c.y else y1 if reference.y > c.y else c.y
+    return Point(x, y)
+
+
 def chopbox_anchor(box: Rectangle, toward: Point) -> Point:
     """Archi/GEF ChopboxAnchor: intersect the ray centre→``toward`` with the box border."""
     c = _center(box)
@@ -268,6 +306,8 @@ class _Rules:
 def _anchor(box: _Box | None, neighbour: Point, model: AnchorModel) -> Point:
     if box is None:
         return neighbour
+    if model == "orthogonal":
+        return orthogonal_anchor(box.rect, neighbour)
     if model == "projection":
         proj = projection_anchor(box.rect, neighbour)
         if proj is not None:
@@ -384,9 +424,10 @@ def _archi_bendpoints(sc: Any, src: _Box | None, tgt: _Box | None) -> tuple[list
     for i, bp in enumerate(sc.findall("bendpoint")):
         sx, sy = float(bp.get("startX", 0)), float(bp.get("startY", 0))
         ex, ey = float(bp.get("endX", 0)), float(bp.get("endY", 0))
-        a = Point(_center(src.rect).x + sx, _center(src.rect).y + sy) if src else Point(sx, sy)
+        # Archi measures offsets from the integer centre (draw2d Rectangle.getCenter()).
+        a = Point(archi_center(src.rect).x + sx, archi_center(src.rect).y + sy) if src else Point(sx, sy)
         if src and tgt:
-            b = Point(_center(tgt.rect).x + ex, _center(tgt.rect).y + ey)
+            b = Point(archi_center(tgt.rect).x + ex, archi_center(tgt.rect).y + ey)
             if max(abs(a.x - b.x), abs(a.y - b.y)) > BENDPOINT_CONSISTENCY_TOL:
                 msg = f"bendpoint#{i} start-relative {_fmt(a)} != end-relative {_fmt(b)}"
                 issues.append(Violation("inconsistent_bendpoint", None, None, msg))
@@ -568,7 +609,8 @@ def validate_routing(
     Args:
         target: an in-memory View, or a path to an ``.archimate``, ``.xml`` or ``.svg`` file.
         view_name: restrict model files to the view with this name (default: all views).
-        anchor_model: ``"projection"`` (SVG semantics) or ``"chopbox"`` (Archi rendering).
+        anchor_model: ``"projection"`` (SVG semantics), ``"orthogonal"`` (Archi default
+            rendering) or ``"chopbox"`` (Archi with orthogonal anchors disabled).
         config: RoutingConfig whose ``corner_clearance_pct`` defines the edge range.
         edge_range: explicit ``(lo, hi)`` override, clamped to ``[0.05, 0.95]``.
         ortho_tol: px tolerance for a segment to count as horizontal/vertical.
@@ -594,7 +636,9 @@ __all__ = [
     "EdgeHit",
     "RoutingReport",
     "Violation",
+    "archi_center",
     "chopbox_anchor",
+    "orthogonal_anchor",
     "diagonal_segments",
     "edge_hit",
     "edge_range",
