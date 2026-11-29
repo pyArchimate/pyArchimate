@@ -22,6 +22,7 @@ from .routing.segment_separation import (
     _snap_route_to_pixels,
     displace_collinear_segments,
     remove_uturn_waypoints,
+    separate_terminal_runs,
 )
 from .routing.segment_separation import (
     _intervals_overlap as _ivl_overlap,
@@ -576,6 +577,13 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
         ]
         _check_invariants("displace_collinear_segments", conn_refs, final_separated, config)
 
+        # Routes that reach their anchor by running ALONG the node edge share the stub column;
+        # push all but one outward with a perpendicular stub (feature 018, post-T038).
+        final_separated = separate_terminal_runs(
+            final_separated, _end_rects(conn_refs, nodes_dict), config.min_segment_gap, obstacles
+        )
+        _check_invariants("separate_terminal_runs", conn_refs, final_separated, config)
+
         # Archi fidelity (US4): keep the anchor stub (strictly outside the node, within its
         # span) as first/last bendpoint — Archi's default OrthogonalAnchor then projects it
         # perpendicularly onto the edge. Snap to whole pixels so .archimate offsets are exact.
@@ -920,6 +928,17 @@ def _find_route(
     for i in range(len(wps) - 1):
         om.mark_routed_segment(wps[i], wps[i + 1])
     return wps, kind
+
+
+def _end_rects(conns: list[Any], nodes_dict: dict[str, Any]) -> dict[tuple[int, int], Rectangle]:
+    """``(route_index, 0 | -1)`` → rectangle of the source / target node of each routed connection."""
+    ends: dict[tuple[int, int], Rectangle] = {}
+    for ci, conn in enumerate(conns):
+        for end, attr in ((0, "_source"), (-1, "_target")):
+            node = nodes_dict.get(getattr(conn, attr, None) or "")
+            if node is not None:
+                ends[(ci, end)] = Rectangle(float(node.x), float(node.y), float(node.w), float(node.h))
+    return ends
 
 
 def _finalize_route(wps: list[Point]) -> list[Point]:

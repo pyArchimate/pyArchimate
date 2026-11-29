@@ -4,7 +4,7 @@
 **Prerequisites**: plan.md, spec.md (incl. Clarifications 2026-11-29), research.md, data-model.md, contracts/validate_routing.md, quickstart.md
 
 
-**Progress (2026-11-29)**: 48/49 planned tasks done. T038 (manual check in Archi) failed on the first attempt, the design was corrected (see session 4 log), and it is waiting for a re-check in Archi.
+**Progress (2026-11-29)**: 49/49 planned tasks done (T038 passed on the re-check in Archi), plus the unplanned fixes in the Implementation Logs.
 
 **Tests**: REQUIRED. Constitution II mandates TDD: write each test first, confirm it fails, then implement.
 
@@ -171,7 +171,7 @@
 - [X] T035 [US4] In `src/pyArchimate/view/layout/__init__.py`, after `final_separated` (line ~538), prepend the on-edge anchor `(anchor projected back onto the node border)` and append the on-edge target anchor to each connection's waypoints. Skip a point when it duplicates the existing first or last point. Then call `_merge_collinear_adjacent`. Makes T033 pass and keeps US1 and US2 tests green.
 - [X] T036 [US4] Fix rounding in `src/pyArchimate/writers/archiWriter.py` (lines ~227–235). Snap each bendpoint to an integer pixel before computing offsets. Round the offset with `math.floor(v + 0.5)` instead of banker's `round()`, and for points on a node's border round away from the node interior. Check the `.xml` writer (`src/pyArchimate/writers/archimateWriter.py`) for the same issue. Makes T034 pass.
 - [X] T037 [US4] Run `poetry run pytest tests/integration/test_tutorial_routing_validation.py -q`. All anchor-model cases must pass, plus the round-trip suites `tests/integration/test_layout_round_trip.py tests/integration/test_archimate_roundtrip.py`.
-- [ ] T038 [US4] Manual check: regenerate `examples/tutorial_result.archimate`, open it in Archi, and confirm every stub is horizontal or vertical and every arrowhead points into its target edge. Record the result, with a screenshot path if one is available, in `specs/018-routing-orthogonal-verify/quickstart.md` under a new "Manual verification log" heading.
+- [X] T038 [US4] Manual check: regenerate `examples/tutorial_result.archimate`, open it in Archi, and confirm every stub is horizontal or vertical and every arrowhead points into its target edge. Record the result, with a screenshot path if one is available, in `specs/018-routing-orthogonal-verify/quickstart.md` under a new "Manual verification log" heading.
 
 **Checkpoint**: US4 is done. The tutorial passes 20/20 in every file and both anchor models.
 
@@ -329,3 +329,25 @@ Open legacy failures in `test_tutorial_svg_requirements.py`, both genuine trade-
 - Gates switched from chopbox to orthogonal: corpus, tutorial acceptance test, tutorial Step 6. Unit tests now reproduce the T038 defect (`TestOrthogonalAnchor::test_border_bendpoint_route_fails_orthogonal_model`).
 - Results: tutorial `.archimate`/`.xml` orthogonal 20/20 (chopbox 2/20, report-only); corpus 110/110; all suites green.
 - **T038 is open again**: re-check `examples/tutorial_result.archimate` in Archi with default preferences.
+
+## Implementation Log (2026-11-29, session 5): overlapping parallel segments
+
+- **Finding after T038**: vertical segments of several connections overlapped in Archi.
+- **Measured** (exact collinear overlaps):
+  - Tutorial: 7 at grid 60 and 7 at grid 240.
+  - (a) Middle segments: the final displacement landed a segment exactly on a third route it did not consider.
+  - (b) First/last segments: routes reaching their anchor by running *along* the node edge shared the stub column; terminal segments were never displaced.
+- [X] T022d `displace_collinear_segments` → `_choose_shift`:
+  - Tries ±offset, then one and two extra gaps.
+  - Rejects candidates that hit nodes.
+  - Takes the first with at least `min_gap` clearance from other routes' parallel segments (`_parallel_clearance`, `SegmentGrid` index); otherwise the best improvement.
+- [X] T022e `separate_terminal_runs`:
+  - Groups along-edge first/last runs on the same line.
+  - Keeps one run in place and pushes the others k × gap outward, adding a perpendicular stub to the fixed anchor.
+  - Never reverses the feeding segment, never crosses nodes, and prefers clearance ≥ gap (else the best non-zero clearance).
+  - The keeper is chosen to maximise successful pushes.
+- SC-012 test: a pushed run plus its stub counts as the terminal attachment (`_is_pushed_stub`).
+- Result:
+  - Tutorial: 0 exact overlaps at grid 60, 120 and 240; `test_no_overlapping_parallel_segments` added.
+  - Corpus: views with overlaps went from 63/110 to 49/110 (112 pairs); these are the cramped scattered random layouts (40 px node gaps, default clearance). Still open.
+  - 500-node benchmark: ~10.4 s with coverage (limit 15 s).

@@ -201,7 +201,7 @@ def run_auto_layout(view) -> None:
     """
     config = LayoutConfig(
         algorithm="hierarchical",
-        grid_size=240.0,        # Phase 2B default; optimal for routing 16-node model
+        grid_size=60.0,        # Phase 2B default; optimal for routing 16-node model
         margin=40.0,            # canvas border
         layer_direction="vertical",  # Business on top
     )

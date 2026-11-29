@@ -91,3 +91,35 @@ def test_auto_route_within_budget(tutorial_outputs) -> None:
             module.run_auto_route(view)  # type: ignore[attr-defined]
         timings.append((time.perf_counter() - start) * 1000)
     assert statistics.median(timings) <= ROUTE_BUDGET_MS, f"auto_route median {statistics.median(timings):.0f} ms"
+
+
+def _exact_overlaps(view) -> list[str]:
+    """Pairs of segments from different connections lying on the same line with overlapping range."""
+    segs = [(c, a, b) for c in view.conns for a, b in zip(c.bendpoints, c.bendpoints[1:], strict=False)]
+    found = []
+    for i, (c1, a1, b1) in enumerate(segs):
+        for c2, a2, b2 in segs[i + 1 :]:
+            if c1 is c2:
+                continue
+            if a1.x == b1.x == a2.x == b2.x and a1.y != b1.y and a2.y != b2.y:
+                lo, hi = max(min(a1.y, b1.y), min(a2.y, b2.y)), min(max(a1.y, b1.y), max(a2.y, b2.y))
+            elif a1.y == b1.y == a2.y == b2.y and a1.x != b1.x and a2.x != b2.x:
+                lo, hi = max(min(a1.x, b1.x), min(a2.x, b2.x)), min(max(a1.x, b1.x), max(a2.x, b2.x))
+            else:
+                continue
+            if hi > lo:
+                found.append(f"{c1.uuid[:8]}/{c2.uuid[:8]} at ({a1.x},{a1.y})")
+    return found
+
+
+@pytest.mark.parametrize("grid_size", [60.0, 120.0, 240.0])
+def test_no_overlapping_parallel_segments(tutorial_outputs, grid_size: float) -> None:
+    """Post-T038 finding: segments of different connections must never share a line (any grid)."""
+    module = tutorial_outputs["module"]
+    with contextlib.redirect_stdout(io.StringIO()):
+        _model, view = module.build_messy_model()  # type: ignore[attr-defined]
+        from pyArchimate.view.layout import LayoutConfig, auto_layout
+
+        auto_layout(view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical"))
+        module.run_auto_route(view)  # type: ignore[attr-defined]
+    assert _exact_overlaps(view) == []

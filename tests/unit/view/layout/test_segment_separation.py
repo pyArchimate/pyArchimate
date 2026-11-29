@@ -188,3 +188,49 @@ class TestPixelSnap:
                 pts.append(Point(last.x + step, last.y + jitter) if k % 2 else Point(last.x + jitter, last.y + step))
             out = _snap_route_to_pixels(pts)
             assert all(p.x == q.x or p.y == q.y for p, q in zip(out, out[1:], strict=False)), (pts, out)
+
+
+class TestDisplacementAvoidsNeighbours:
+    """Feature 018 (post-T038): a displaced segment must not land on another route."""
+
+    def test_does_not_land_on_third_route(self) -> None:
+        # a and b share y=580 (x 410..740 / 650..1220); c already sits at y=590 (650..980).
+        a = [Point(747, 563), Point(747, 580), Point(413, 580), Point(413, 548)]
+        b = [Point(653, 563), Point(653, 580), Point(1227, 580), Point(1227, 553)]
+        c = [Point(987, 548), Point(987, 590), Point(653, 590), Point(653, 548)]
+        out = displace_collinear_segments([a, b, c], 10.0)
+        ys = sorted({out[0][1].y, out[1][1].y, out[2][1].y})
+        assert len(ys) == 3, f"segments still share a y: {[o[1].y for o in out]}"
+        assert all(abs(p - q) >= 10.0 - 0.5 for p, q in zip(ys, ys[1:], strict=False)), ys
+
+
+class TestTerminalRunSeparation:
+    """Feature 018 (post-T038): routes arriving ALONG a node edge must not share the stub column."""
+
+    def test_parallel_terminal_runs_pushed_outward(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import separate_terminal_runs
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        node = Rectangle(280, 520, 120, 55)  # right edge x = 400; stub column x = 413
+        # route 1 arrives at (413, 548) coming down x=413; route 2 leaves (413, 563) going down x=413
+        r1 = [Point(747, 563), Point(747, 590), Point(413, 590), Point(413, 548)]
+        r2 = [Point(413, 563), Point(413, 600), Point(1227, 600), Point(1227, 553)]
+        ends = {(0, -1): node, (1, 0): node}
+        out = separate_terminal_runs([r1, r2], ends, 10.0)
+        # anchors unchanged
+        assert out[0][-1] == r1[-1] and out[1][0] == r2[0]
+        # still orthogonal
+        for w in out:
+            assert all(p.x == q.x or p.y == q.y for p, q in zip(w, w[1:], strict=False)), w
+        # the two vertical runs beside the node no longer share x
+        def run_x(w, end):
+            """x of the first vertical segment met walking from the anchor (at most 2 segments in)."""
+            pts = w if end == 0 else list(reversed(w))
+            for p, q in zip(pts[:3], pts[1:3], strict=False):
+                if p.x == q.x and p.y != q.y:
+                    return p.x
+            return None
+
+        xs = {run_x(out[0], -1), run_x(out[1], 0)}
+        assert None not in xs and len(xs) == 2, out
+        assert all(x is not None and x >= 400 for x in xs), "runs must be pushed AWAY from the node"

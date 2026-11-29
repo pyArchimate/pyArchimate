@@ -162,15 +162,84 @@ def displace_collinear_segments(
     # Apply offsets
     result = [list(wps) for wps in all_waypoints]
     rect_index = RectGrid(obstacles or [], cell=100.0)
-    for (ci, si), offset in offsets.items():
-        if ci >= len(result) or si >= len(result[ci]) - 1:
+    seg_index = SegmentGrid(all_waypoints, cell=max(4.0 * min_gap, 100.0))
+    for (ci, si), offset in sorted(offsets.items()):
+        if ci >= len(result) or si >= len(result[ci]) - 1 or offset == 0:
             continue
-        moved = _safe_shift(result[ci][si], result[ci][si + 1], offset, rect_index)
-        if moved is None or not _endpoints_allowed(ci, si, len(result[ci]), moved, can_move_endpoint):
-            continue
-        result[ci][si], result[ci][si + 1] = moved
+        moved = _choose_shift(result, ci, si, offset, min_gap, rect_index, seg_index, can_move_endpoint)
+        if moved is not None:
+            result[ci][si], result[ci][si + 1] = moved
 
     return result
+
+
+def _choose_shift(
+    routes: list[list[Point]],
+    ci: int,
+    si: int,
+    offset: float,
+    gap: float,
+    rect_index: RectGrid,
+    seg_index: SegmentGrid,
+    can_move_endpoint: Callable[[int, int, Point], bool] | None,
+) -> tuple[Point, Point] | None:
+    """Pick the shift for segment ``si`` of route ``ci`` (feature 018).
+
+    The first candidate clear of nodes and at least ``gap`` from every other parallel route
+    wins; otherwise the candidate with the largest clearance, provided it improves on staying.
+    """
+    p1, p2 = routes[ci][si], routes[ci][si + 1]
+    best: tuple[float, tuple[Point, Point]] | None = None
+    for a, b in _shift_candidates(p1, p2, offset, gap):
+        if any(_segment_hits_rect(a, b, r) for r in rect_index.query(a, b)):
+            continue
+        if not _endpoints_allowed(ci, si, len(routes[ci]), (a, b), can_move_endpoint):
+            continue
+        clearance = _parallel_clearance(a, b, ci, routes, seg_index, gap)
+        if clearance >= gap - 0.5:
+            return a, b
+        if best is None or clearance > best[0]:
+            best = (clearance, (a, b))
+    if best is not None and best[0] > _parallel_clearance(p1, p2, ci, routes, seg_index, gap):
+        return best[1]
+    return None
+
+
+def _shift_candidates(p1: Point, p2: Point, offset: float, gap: float) -> list[tuple[Point, Point]]:
+    """Shifts to try, nearest first: ±offset, then one and two extra gaps further out."""
+    sign = 1.0 if offset > 0 else -1.0
+    deltas = [offset, -offset, offset + sign * gap, -(offset + sign * gap), offset + 2 * sign * gap]
+    return [_shift_segment(p1, p2, d) for d in deltas]
+
+
+def _parallel_clearance(
+    a: Point, b: Point, ci: int, routes: list[list[Point]], index: SegmentGrid, gap: float
+) -> float:
+    """Distance from segment a→b to the nearest parallel, range-overlapping segment of another route.
+
+    Capped at ``gap``. Candidates come from ``index`` (built on the original routes, padded by
+    three gaps to cover segments that already moved); coordinates are read from ``routes``.
+    """
+    horizontal = _seg_is_horizontal(a, b)
+    nearest = gap
+    rescanned: set[int] = set()
+    for cj, sj in index.query(a, b, 3.0 * gap):
+        if cj == ci:
+            continue
+        route = routes[cj]
+        if len(route) == index.lengths[cj]:
+            pairs = [(route[sj], route[sj + 1])]  # unchanged route: indexed segment is current
+        elif cj not in rescanned:
+            rescanned.add(cj)  # points were inserted since indexing: scan the current route
+            pairs = list(zip(route, route[1:], strict=False))
+        else:
+            continue
+        for c, d in pairs:
+            if horizontal and _seg_is_horizontal(c, d) and _intervals_overlap(a.x, b.x, c.x, d.x):
+                nearest = min(nearest, abs(a.y - c.y))
+            elif not horizontal and _seg_is_vertical(c, d) and _intervals_overlap(a.y, b.y, c.y, d.y):
+                nearest = min(nearest, abs(a.x - c.x))
+    return nearest
 
 
 def _endpoints_allowed(
@@ -484,6 +553,7 @@ class SegmentGrid:
         """Index every segment of ``all_waypoints`` into square cells of size ``cell``."""
         self._cell = max(cell, 1.0)
         self._grid: dict[tuple[int, int], list[tuple[int, int]]] = {}
+        self.lengths = [len(w) for w in all_waypoints]  # point counts at indexing time
         for ci, wps in enumerate(all_waypoints):
             for si in range(len(wps) - 1):
                 for key in self._cells(wps[si], wps[si + 1], 0.0):
@@ -518,3 +588,160 @@ def _snap_route_to_pixels(waypoints: list[Point]) -> list[Point]:
     exact = _repair_orthogonality(waypoints, _EXACT_TOL)
     snapped = [Point(float(math.floor(p.x + 0.5)), float(math.floor(p.y + 0.5))) for p in exact]
     return [p for k, p in enumerate(snapped) if k == 0 or (p.x, p.y) != (snapped[k - 1].x, snapped[k - 1].y)]
+
+
+def _terminal_edge(anchor: Point, node: Rectangle) -> str | None:
+    """Which side of ``node`` the anchor (just outside it) faces, or None if diagonal/inside."""
+    in_x = node.x <= anchor.x <= node.x + node.width
+    in_y = node.y <= anchor.y <= node.y + node.height
+    if in_y and anchor.x < node.x:
+        return "left"
+    if in_y and anchor.x > node.x + node.width:
+        return "right"
+    if in_x and anchor.y < node.y:
+        return "top"
+    if in_x and anchor.y > node.y + node.height:
+        return "bottom"
+    return None
+
+
+_OUTWARD = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "top": (0.0, -1.0), "bottom": (0.0, 1.0)}
+
+
+def _terminal_run(route: list[Point], end: int, node: Rectangle) -> tuple[str, float, float, float] | None:
+    """(edge, coordinate, lo, hi) of a first/last segment that runs ALONG its node's edge."""
+    if len(route) < 3:
+        return None
+    anchor, nxt = (route[0], route[1]) if end == 0 else (route[-1], route[-2])
+    edge = _terminal_edge(anchor, node)
+    if edge in ("left", "right") and _seg_is_vertical(anchor, nxt) and not _seg_is_horizontal(anchor, nxt):
+        return edge, anchor.x, min(anchor.y, nxt.y), max(anchor.y, nxt.y)
+    if edge in ("top", "bottom") and _seg_is_horizontal(anchor, nxt) and not _seg_is_vertical(anchor, nxt):
+        return edge, anchor.y, min(anchor.x, nxt.x), max(anchor.x, nxt.x)
+    return None
+
+
+def _push_terminal_run(route: list[Point], end: int, edge: str, amount: float) -> list[Point] | None:
+    """Move the along-edge end segment outward by ``amount`` and add a perpendicular stub to the anchor."""
+    pts = list(route) if end == -1 else list(reversed(route))
+    anchor, run_start, before = pts[-1], pts[-2], pts[-3]
+    dx, dy = (v * amount for v in _OUTWARD[edge])
+    vertical = edge in ("left", "right")
+    # the segment feeding the run must be perpendicular to it, so it absorbs the shift
+    if vertical and not _seg_is_horizontal(before, run_start):
+        return None
+    if not vertical and not _seg_is_vertical(before, run_start):
+        return None
+    moved = Point(run_start.x + dx, run_start.y + dy)
+    # never reverse the feeding segment (that would create a U-turn-like step back)
+    old_dir = (run_start.x - before.x) if vertical else (run_start.y - before.y)
+    new_dir = (moved.x - before.x) if vertical else (moved.y - before.y)
+    if old_dir * new_dir <= 0:
+        return None
+    stub = Point(anchor.x + dx, anchor.y + dy)
+    pts[-2:] = [moved, stub, anchor]
+    return pts if end == -1 else list(reversed(pts))
+
+
+def separate_terminal_runs(
+    all_waypoints: list[list[Point]],
+    ends: dict[tuple[int, int], Rectangle],
+    gap: float,
+    obstacles: list[Rectangle] | None = None,
+) -> list[list[Point]]:
+    """Separate first/last segments that run along a node edge on the same line (feature 018).
+
+    A route may reach its anchor (just outside a node edge) by running parallel to that edge;
+    several routes on the same edge then share the stub column/row and overlap. For every
+    group of such runs that overlap on the same line, the k-th run (in a stable order) is
+    pushed k × ``gap`` away from its node and joined to its fixed anchor by a perpendicular
+    stub. A push that would cross an obstacle is skipped.
+
+    Args:
+        all_waypoints: routes (first/last point = anchor).
+        ends: ``(route_index, 0 | -1)`` → rectangle of the node at that end.
+        gap: separation between parallel runs.
+        obstacles: node rectangles a pushed run must not cross.
+    """
+    runs: list[tuple[tuple[int, int], str, float, float, float]] = []
+    for (ci, end), node in sorted(ends.items()):
+        info = _terminal_run(all_waypoints[ci], end, node)
+        if info is not None:
+            runs.append(((ci, end), *info))
+    result = [list(w) for w in all_waypoints]
+    if not runs:
+        return result
+    index = SegmentGrid(all_waypoints, cell=max(4.0 * gap, 100.0))
+    claimed: set[tuple[int, int]] = set()
+    for idx, (key, edge, coord, lo, hi) in enumerate(runs):
+        if key in claimed:
+            continue
+        axis = edge in ("left", "right")
+        group = [key] + [
+            k2
+            for k2, e2, c2, l2, h2 in runs[idx + 1 :]
+            if k2 not in claimed and (e2 in ("left", "right")) == axis and abs(c2 - coord) < _EPSILON and l2 < hi and lo < h2
+        ]
+        claimed.update(group)
+        if len(group) > 1:
+            edge_of = {k: e for k, e, *_ in runs}
+            _apply_best_push(result, group, edge_of, gap, obstacles or [], index)
+    return result
+
+
+def _try_push(
+    routes: list[list[Point]],
+    key: tuple[int, int],
+    edge: str,
+    rank: int,
+    gap: float,
+    obstacles: list[Rectangle],
+    index: SegmentGrid,
+) -> list[Point] | None:
+    """Push run ``key`` outward by rank, rank+1 or rank+2 gaps.
+
+    Returns the first push clear of nodes and at least ``gap`` from other routes; in a crowded
+    corridor where none qualifies, the push with the largest non-zero clearance (no exact
+    overlap) — a near-miss is better than collinear overlap (feature 018).
+    """
+    ci, end = key
+    best: tuple[float, list[Point]] | None = None
+    for steps in (rank, rank + 1, rank + 2):
+        pushed = _push_terminal_run(routes[ci], end, edge, steps * gap)
+        if pushed is None:
+            return None
+        segs = list(zip(pushed, pushed[1:], strict=False))
+        if any(_segment_hits_rect(a, b, r) for a, b in segs for r in obstacles):
+            continue
+        run = segs[1] if end == 0 else segs[-2]
+        clearance = _parallel_clearance(run[0], run[1], ci, routes, index, gap)
+        if clearance >= gap - 0.5:
+            return pushed
+        if clearance > _EPSILON and (best is None or clearance > best[0]):
+            best = (clearance, pushed)
+    return best[1] if best is not None else None
+
+
+def _apply_best_push(
+    routes: list[list[Point]],
+    group: list[tuple[int, int]],
+    edge_of: dict[tuple[int, int], str],
+    gap: float,
+    obstacles: list[Rectangle],
+    index: SegmentGrid,
+) -> None:
+    """Keep one run in place and push the others k × gap outward; pick the keeper that lets most move."""
+    best: list[tuple[int, list[Point]]] = []
+    for keeper in group:
+        others = [k for k in group if k != keeper]
+        moves = []
+        for rank, key in enumerate(others, start=1):
+            pushed = _try_push(routes, key, edge_of[key], rank, gap, obstacles, index)
+            if pushed is not None:
+                moves.append((key[0], pushed))
+        if len(moves) > len(best):
+            best = moves
+        if len(moves) == len(others):
+            break
+    for ci, pushed in best:
+        routes[ci] = pushed

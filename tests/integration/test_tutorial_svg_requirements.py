@@ -250,13 +250,40 @@ def _on_border(node, pt: tuple, tol: float = 0.6) -> bool:
     return on_v or on_h
 
 
+def _is_pushed_stub(node, pts: list[tuple]) -> bool:
+    """True if pts = [anchor, stub_end, run_end, ...] is a run pushed off the node edge plus its stub.
+
+    feature 018 separate_terminal_runs: the run along the edge is joined to the fixed anchor by a
+    short stub perpendicular to the edge; together they are the connection's attachment.
+    """
+    if len(pts) < 3:
+        return False
+    anchor, stub_end, run_end = pts[0], pts[1], pts[2]
+    beside_lr = node.y <= anchor[1] <= node.y + node.h and (anchor[0] < node.x or anchor[0] > node.x + node.w)
+    beside_tb = node.x <= anchor[0] <= node.x + node.w and (anchor[1] < node.y or anchor[1] > node.y + node.h)
+    if beside_lr:  # stub horizontal, run vertical
+        return anchor[1] == stub_end[1] and stub_end[0] == run_end[0] and stub_end[1] != run_end[1]
+    if beside_tb:  # stub vertical, run horizontal
+        return anchor[0] == stub_end[0] and stub_end[1] == run_end[1] and stub_end[0] != run_end[0]
+    return False
+
+
 def _strip_border_points(conn, nodes) -> list[tuple]:
-    """Bendpoints without the leading/trailing border attachment points (feature 018, US4)."""
+    """Bendpoints without attachment-only points (feature 018).
+
+    Drops a leading/trailing border point, and the anchor of a pushed-out terminal run, so the
+    run plus its stub count as the terminal attachment (excluded from SC-012 like the plain
+    terminal segment).
+    """
     wps = [(p.x, p.y) for p in conn.bendpoints]
     src, tgt = nodes.get(conn._source), nodes.get(conn._target)
     if wps and src is not None and _on_border(src, wps[0]):
         wps = wps[1:]
     if wps and tgt is not None and _on_border(tgt, wps[-1]):
+        wps = wps[:-1]
+    if src is not None and _is_pushed_stub(src, wps):
+        wps = wps[1:]
+    if tgt is not None and _is_pushed_stub(tgt, list(reversed(wps))):
         wps = wps[:-1]
     return wps
 
