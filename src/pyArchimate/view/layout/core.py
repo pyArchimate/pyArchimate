@@ -5,6 +5,16 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
+class RoutingInvariantError(RuntimeError):
+    """Raised by auto_route (with RoutingConfig.strict_invariants) when a stage breaks orthogonality."""
+
+    def __init__(self, stage: str, detail: str) -> None:
+        """Store the offending stage name and a human-readable detail."""
+        self.stage = stage
+        self.detail = detail
+        super().__init__(f"routing invariant violated after {stage}: {detail}")
+
+
 @dataclass
 class NodeMove:
     """Records a single node repositioning made by routing-driven node move (FR-023).
@@ -112,6 +122,8 @@ class RoutingConfig:
     - allow_node_move: Opt-in last-resort: shift a blocking node ≤ max_node_displacement
       cells to open a routing corridor. Off by default (preserves SC-010).
     - max_node_displacement: Max cells a node may be shifted per move (default 1)
+    - strict_invariants: When True, auto_route asserts every waypoint list stays strictly
+      orthogonal after each post-processing stage and raises RoutingInvariantError (feature 018)
     """
 
     node_clearance: int = 25
@@ -123,6 +135,7 @@ class RoutingConfig:
     max_routing_passes: int = 3
     allow_node_move: bool = False
     max_node_displacement: int = 1
+    strict_invariants: bool = False
 
     def __post_init__(self) -> None:
         """Validate RoutingConfig parameters after initialization."""

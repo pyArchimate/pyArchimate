@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from ..utils.geometry import Point
+from collections.abc import Callable
+
+from ..utils.geometry import Point, Rectangle
 
 _EPSILON = 0.5  # tolerance for coordinate comparison (only detect truly collinear segments)
+_ORTHO_TOL = 0.5  # px: a segment is horizontal/vertical when one delta is within this (feature 018)
 
 
 def _segments_from_waypoints(waypoints: list[Point]) -> list[tuple[Point, Point]]:
@@ -108,12 +111,21 @@ def _find_overlap_components(
 def displace_collinear_segments(
     all_waypoints: list[list[Point]],
     min_gap: float,
+    obstacles: list[Rectangle] | None = None,
+    can_move_endpoint: Callable[[int, int, Point], bool] | None = None,
 ) -> list[list[Point]]:
     """Displace overlapping collinear segments so all are separated by at least min_gap.
 
     Groups segments that share the same corridor (same axis-coordinate and overlapping
     range) into clusters, then spreads the whole cluster evenly around the original
     coordinate. This handles N > 2 concurrent overlapping segments correctly.
+
+    Feature 018 safety rules:
+    * terminal segments (first/last) move the connection's anchor; they are displaced only
+      when ``can_move_endpoint(conn_idx, 0 | -1, new_point)`` approves the new anchor
+      (default: never), so endpoints stay inside the allowed edge range;
+    * when ``obstacles`` is given, a displacement that would push the segment through a
+      node is retried with the opposite sign, and skipped if that is blocked too.
     """
     if min_gap <= 0:
         return all_waypoints
@@ -142,18 +154,52 @@ def displace_collinear_segments(
     for (ci, si), offset in offsets.items():
         if ci >= len(result) or si >= len(result[ci]) - 1:
             continue
-        wps = result[ci]
-        p1, p2 = wps[si], wps[si + 1]
-        if _seg_is_horizontal(p1, p2):
-            new_p1 = Point(p1.x, p1.y + offset)
-            new_p2 = Point(p2.x, p2.y + offset)
-        else:
-            new_p1 = Point(p1.x + offset, p1.y)
-            new_p2 = Point(p2.x + offset, p2.y)
-        result[ci][si] = new_p1
-        result[ci][si + 1] = new_p2
+        moved = _safe_shift(result[ci][si], result[ci][si + 1], offset, obstacles or [])
+        if moved is None or not _endpoints_allowed(ci, si, len(result[ci]), moved, can_move_endpoint):
+            continue
+        result[ci][si], result[ci][si + 1] = moved
 
     return result
+
+
+def _endpoints_allowed(
+    ci: int,
+    si: int,
+    n_points: int,
+    moved: tuple[Point, Point],
+    can_move_endpoint: Callable[[int, int, Point], bool] | None,
+) -> bool:
+    """A terminal segment may move only if the caller approves each displaced anchor."""
+    first, last = si == 0, si == n_points - 2
+    if not (first or last):
+        return True
+    if can_move_endpoint is None:
+        return False
+    if first and not can_move_endpoint(ci, 0, moved[0]):
+        return False
+    return not (last and not can_move_endpoint(ci, -1, moved[1]))
+
+
+def _shift_segment(p1: Point, p2: Point, offset: float) -> tuple[Point, Point]:
+    if _seg_is_horizontal(p1, p2):
+        return Point(p1.x, p1.y + offset), Point(p2.x, p2.y + offset)
+    return Point(p1.x + offset, p1.y), Point(p2.x + offset, p2.y)
+
+
+def _segment_hits_rect(p1: Point, p2: Point, r: Rectangle) -> bool:
+    """True if the axis-aligned segment passes through the open interior of ``r``."""
+    x0, x1 = min(p1.x, p2.x), max(p1.x, p2.x)
+    y0, y1 = min(p1.y, p2.y), max(p1.y, p2.y)
+    return x0 < r.x + r.width and x1 > r.x and y0 < r.y + r.height and y1 > r.y
+
+
+def _safe_shift(p1: Point, p2: Point, offset: float, obstacles: list[Rectangle]) -> tuple[Point, Point] | None:
+    """Shift by ``offset``, or by ``-offset`` if that collides; None when both enter a node."""
+    for delta in (offset, -offset):
+        a, b = _shift_segment(p1, p2, delta)
+        if not any(_segment_hits_rect(a, b, r) for r in obstacles):
+            return a, b
+    return None
 
 
 def _merge_collinear_adjacent(waypoints: list[Point]) -> list[Point]:
@@ -245,8 +291,23 @@ def _maybe_extend_post_turn(result: list[Point], i: int, min_len: float) -> None
     if i + 2 == len(result) - 1:
         return
     curr_len = abs(p3.y - p2.y) if seg_h_then_v else abs(p3.x - p2.x)
-    if curr_len < min_len:
-        result[i + 2] = _extend_post_turn_point(p2, p3, min_len, seg_h_then_v)
+    if curr_len >= min_len:
+        return
+    new_p3 = _extend_post_turn_point(p2, p3, min_len, seg_h_then_v)
+    # Moving p3 alone would tilt the following segment p3→p4 when it is perpendicular
+    # to p2→p3 (feature 018, RC-2). Shift the whole segment: p4 moves with p3 on the
+    # extended axis. The final point is a fixed target anchor, so never move it.
+    p4_index = i + 3
+    p4 = result[p4_index]
+    if seg_h_then_v and abs(p3.y - p4.y) < _EPSILON:
+        if p4_index == len(result) - 1:
+            return
+        result[p4_index] = Point(p4.x, new_p3.y)
+    elif seg_v_then_h and abs(p3.x - p4.x) < _EPSILON:
+        if p4_index == len(result) - 1:
+            return
+        result[p4_index] = Point(new_p3.x, p4.y)
+    result[i + 2] = new_p3
 
 
 def _enforce_min_turn_segment(waypoints: list[Point], min_len: float) -> list[Point]:
@@ -277,3 +338,41 @@ def _enforce_min_turn_segment(waypoints: list[Point], min_len: float) -> list[Po
         _maybe_extend_post_turn(result, i, min_len)
 
     return result
+
+
+def _is_vertical(a: Point, b: Point) -> bool:
+    return abs(a.x - b.x) <= _ORTHO_TOL
+
+
+def _fix_first_diagonal(pts: list[Point], i: int) -> None:
+    """Make segment ``pts[i]→pts[i+1]`` axis-aligned without tilting its neighbours (in place)."""
+    a, b = pts[i], pts[i + 1]
+    if i > 0:
+        # Slide a along the axis of its (orthogonal) incoming segment.
+        pts[i] = Point(a.x, b.y) if _is_vertical(pts[i - 1], a) else Point(b.x, a.y)
+    elif i + 2 < len(pts):
+        # a is the fixed start anchor: slide b along the axis of its outgoing segment.
+        pts[i + 1] = Point(b.x, a.y) if _is_vertical(b, pts[i + 2]) else Point(a.x, b.y)
+    else:
+        # Both ends are fixed anchors: insert an elbow.
+        pts.insert(i + 1, Point(b.x, a.y))
+
+
+def _repair_orthogonality(waypoints: list[Point]) -> list[Point]:
+    """Last-resort repair: remove every diagonal segment while keeping both endpoints fixed (feature 018).
+
+    Each fix makes the first diagonal segment axis-aligned and only moves a point along the
+    axis of its other (already orthogonal) segment, so the number of diagonals strictly
+    decreases and the loop terminates.
+    """
+    pts = list(waypoints)
+    for _ in range(4 * len(pts) + 4):
+        bad = [
+            i
+            for i in range(len(pts) - 1)
+            if abs(pts[i].x - pts[i + 1].x) > _ORTHO_TOL and abs(pts[i].y - pts[i + 1].y) > _ORTHO_TOL
+        ]
+        if not bad:
+            break
+        _fix_first_diagonal(pts, bad[0])
+    return [p for k, p in enumerate(pts) if k == 0 or p != pts[k - 1]]

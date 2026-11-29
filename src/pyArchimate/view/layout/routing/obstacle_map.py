@@ -12,6 +12,32 @@ from ..utils.geometry import Point, Rectangle
 _MAX_CANVAS = 4000  # default canvas bound when no obstacles provided
 
 
+_TURN_COST_FACTOR = 0.1  # extra cost per 90° turn, as a fraction of one cell move
+
+
+def _min_turns(cell: tuple[int, int], direction: str, goal: tuple[int, int]) -> int:
+    """Lower bound on the 90° turns still needed to reach ``goal`` from ``cell`` heading ``direction``."""
+    dx, dy = goal[0] - cell[0], goal[1] - cell[1]
+    if dx and dy:
+        return 1
+    if dx and direction == "v":
+        return 1
+    if dy and direction == "h":
+        return 1
+    return 0
+
+
+def _heuristic(cell: tuple[int, int], direction: str, goal: tuple[int, int], res: float) -> float:
+    """Admissible A* heuristic: Manhattan distance plus the unavoidable turn penalty.
+
+    Without the turn term every 0/1-turn state inside the start/goal rectangle has
+    f below the goal's f and A* floods the rectangle, exhausting its budget on long
+    connections (feature 018, RC-1).
+    """
+    manhattan = abs(goal[0] - cell[0]) + abs(goal[1] - cell[1])
+    return (manhattan + _TURN_COST_FACTOR * _min_turns(cell, direction, goal)) * res
+
+
 @dataclass
 class ObstacleMap:
     """Rasterized obstacle map for orthogonal connection routing.
@@ -36,6 +62,7 @@ class ObstacleMap:
         self.resolution = resolution
         self._cells: set[tuple[int, int]] = set()
         self._routed: set[tuple[int, int]] = set()
+        self.last_visited = 0  # states expanded by the most recent find_corridor call
         if config is None:
             config = RoutingConfig()
         self._node_clearance = config.node_clearance
@@ -213,17 +240,18 @@ class ObstacleMap:
         if ncell in self._routed:
             move_cost += crossing_penalty * res
         if direction not in ("n", ndir):
-            move_cost += res * 0.1
+            move_cost += res * _TURN_COST_FACTOR
         new_g = cost + move_cost
         nstate = (ncell, ndir)
         inf = float("inf")
         if new_g < dist.get(nstate, inf):
             dist[nstate] = new_g
             prev[nstate] = cur_state
-            # A* priority: f = g + Manhattan heuristic
-            hx, hy = self._ec
-            h = (abs(nx - hx) + abs(ny - hy)) * res
-            heapq.heappush(heap, (new_g + h, new_g, ncell, ndir))
+            # A* priority: f = g + Manhattan + minimum remaining turn cost (admissible).
+            h = _heuristic(ncell, ndir, self._ec, res)
+            # Tie-break equal f on LARGER g (stored negated): prefer states closer to the goal,
+            # otherwise A* floods the whole Manhattan rectangle on open grids (feature 018, RC-1).
+            heapq.heappush(heap, (new_g + h, -new_g, ncell, ndir))
 
     def _init_search(
         self,
@@ -244,8 +272,8 @@ class ObstacleMap:
             state = (sc, d)
             dist[state] = 0.0
             prev[state] = None
-            h0 = (abs(sc[0] - hx) + abs(sc[1] - hy)) * res
-            heapq.heappush(heap, (h0, 0.0, sc, d))
+            h0 = _heuristic(sc, d, (hx, hy), res)
+            heapq.heappush(heap, (h0, -0.0, sc, d))
         return dist, prev, heap
 
     def find_corridor(
@@ -288,7 +316,8 @@ class ObstacleMap:
         visited = 0
 
         while heap:
-            _f, g, cell, direction = heapq.heappop(heap)
+            _f, neg_g, cell, direction = heapq.heappop(heap)
+            g = -neg_g
             state = (cell, direction)
             if g > dist.get(state, inf):
                 continue
@@ -309,6 +338,7 @@ class ObstacleMap:
             for ncell, ndir in neighbours:
                 self._expand_neighbour(ncell, ndir, g, direction, res, crossing_penalty, dist, prev, heap, state)
 
+        self.last_visited = visited
         if found_state is None and crossing_penalty > 0:
             # Fallback: retry without penalty to guarantee a path is always found.
             # This means the connection may share a corridor with another, but the

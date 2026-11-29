@@ -4,6 +4,8 @@ Verify that segments following 90° bends are enforced to minimum length,
 except the terminal arrival segment.
 """
 
+import pytest
+
 from src.pyArchimate.view.layout.routing.segment_separation import _enforce_min_turn_segment
 from src.pyArchimate.view.layout.utils.geometry import Point
 
@@ -18,8 +20,8 @@ class TestEnforceMinTurnSegment40px:
                     → (100,30) [vertical 30px—short post-turn, NOT terminal]
                     → (150,30) [horizontal—terminal, not extended]
 
-        After enforce: middle segment extended to 40px:
-          (0,0) → (100,0) → (100,40) → (150,40)
+        Feature 018: the only way to extend is to move the fixed arrival point, so the
+        extension is skipped and the path is returned unchanged.
         """
         waypoints = [
             Point(0, 0),
@@ -30,13 +32,10 @@ class TestEnforceMinTurnSegment40px:
 
         result = _enforce_min_turn_segment(waypoints, min_len=40)
 
-        assert len(result) == 4
-        assert result[0] == Point(0, 0)
-        assert result[1] == Point(100, 0)
-        # First L-turn post-turn (not terminal) should extend to 40px
-        assert result[2] == Point(100, 40), f"First post-turn segment should extend to 40px, got {result[2]}"
-        # Second L-turn IS terminal — should NOT be extended
-        assert result[3] == Point(150, 30), f"Terminal segment should NOT be extended, got {result[3]}"
+        # Feature 018 (RC-2): extending p2→p3 would require moving the fixed target
+        # anchor (150,30) to keep p3→p4 horizontal; moving p3 alone created a diagonal
+        # (100,40)→(150,30). The extension is therefore skipped: path stays orthogonal.
+        assert result == waypoints, f"Extension must be skipped when it would tilt the arrival, got {result}"
 
     def test_conforming_path_unchanged(self) -> None:
         """Path with post-turn segment ≥ 40px unchanged."""
@@ -59,6 +58,7 @@ class TestEnforceMinTurnSegment40px:
         Second L-turn: terminal (should NOT extend even if short)
 
         After enforce: (0,0) → (100,0) → (100,40) → (200,40) → (200,50)
+        (feature 018: the horizontal segment moves as a whole, so it stays orthogonal)
         """
         waypoints = [
             Point(0, 0),
@@ -72,8 +72,8 @@ class TestEnforceMinTurnSegment40px:
 
         # First L-turn: extends y=30 → y=40 at point 2
         assert result[2] == Point(100, 40), f"First post-turn should extend to 40px, got {result[2]}"
-        # Intermediate point stays where it is (not moved by first extension)
-        assert result[3] == Point(200, 30), f"Intermediate point unchanged, got {result[3]}"
+        # Intermediate point moves with p3 so (100,40)→(200,40) stays horizontal (RC-2)
+        assert result[3] == Point(200, 40), f"Intermediate point must shift with p3, got {result[3]}"
         # Terminal segment: unchanged (do not extend short final segment)
         assert result[4] == Point(200, 50), f"Terminal segment should remain at 50, got {result[4]}"
 
@@ -114,23 +114,76 @@ class TestEnforceMinTurnSegmentCustom:
     def test_custom_20px_floor_not_40px(self) -> None:
         """Custom min_turn_segment=20 enforces 20px, not 40px (for non-terminal L-turns).
 
-        Path: (0,0) → (100,0) → (100,15) → (200,15)
+        Path: (0,0) → (100,0) → (100,15) → (200,15) → (200,80)
         First L-turn post-turn: 15px (should extend to 20px with min_len=20)
-        Terminal segment: 0-100px horizontal (not extended)
 
         With min_turn_segment=20:
-        Expected: (0,0) → (100,0) → (100,20) → (200,20) [20px floor, not 40px]
+        Expected: (0,0) → (100,0) → (100,20) → (200,20) → (200,80) [20px floor, not 40px]
         """
         waypoints = [
             Point(0, 0),
             Point(100, 0),
             Point(100, 15),  # 15px post-turn — should extend to 20px
-            Point(200, 15),  # Terminal — not extended
+            Point(200, 15),  # Intermediate — shifts with p3 to stay orthogonal (feature 018)
+            Point(200, 80),  # Terminal anchor — never moved
         ]
 
         result = _enforce_min_turn_segment(waypoints, min_len=20)
 
         # Should extend to 20px (not 40px) — respects custom min_len
         assert result[2] == Point(100, 20), f"With min_len=20, should extend to 20px; got {result[2]}"
-        # Terminal segment: remains at original position
-        assert result[3] == Point(200, 15), f"Terminal segment should remain unchanged; got {result[3]}"
+        assert result[3] == Point(200, 20), f"Intermediate point must shift with p3; got {result[3]}"
+        assert result[4] == Point(200, 80), f"Terminal anchor must remain unchanged; got {result[4]}"
+
+
+# ---------------------------------------------------------------------------
+# Feature 018 / T017 — extension must never introduce diagonal segments (RC-2)
+# ---------------------------------------------------------------------------
+
+_REGRESSION_JOGS = [
+    [(413, 68), (413, 80), (410, 80), (410, 83), (747, 83)],
+    [(747, 563), (650, 563), (650, 590), (413, 590), (413, 548)],
+    [(987, 548), (987, 580), (750, 580), (750, 548), (653, 548)],
+    [(413, 563), (510, 563), (510, 600), (1210, 600), (1210, 542), (1227, 542)],
+    [(653, 563), (653, 570), (730, 570), (730, 590), (1200, 590), (1200, 553), (1227, 553)],
+    [(1227, 563), (1227, 560), (1230, 560), (1230, 990), (413, 990), (413, 1012)],
+    [(413, 1043), (413, 1070), (730, 1070), (730, 1043), (747, 1043)],
+]
+
+
+def _diagonals(pts: list[Point]) -> list[int]:
+    return [i for i in range(len(pts) - 1) if abs(pts[i].x - pts[i + 1].x) > 0.5 and abs(pts[i].y - pts[i + 1].y) > 0.5]
+
+
+def _random_orthogonal(rng) -> list[Point]:
+    pts = [Point(float(rng.randrange(0, 1000)), float(rng.randrange(0, 1000)))]
+    horizontal = rng.random() < 0.5
+    for _ in range(rng.randint(2, 8)):
+        step = float(rng.choice([-1, 1]) * rng.randint(1, 120))
+        last = pts[-1]
+        pts.append(Point(last.x + step, last.y) if horizontal else Point(last.x, last.y + step))
+        horizontal = not horizontal
+    return pts
+
+
+class TestMinTurnNeverCreatesDiagonals:
+    @pytest.mark.parametrize("jog", _REGRESSION_JOGS)
+    def test_regression_jogs(self, jog) -> None:
+        out = _enforce_min_turn_segment([Point(float(x), float(y)) for x, y in jog], 40)
+        assert _diagonals(out) == [], out
+
+    @pytest.mark.parametrize("jog", _REGRESSION_JOGS)
+    def test_endpoints_preserved(self, jog) -> None:
+        pts = [Point(float(x), float(y)) for x, y in jog]
+        out = _enforce_min_turn_segment(pts, 40)
+        assert (out[0], out[-1]) == (pts[0], pts[-1])
+
+    def test_randomized_orthogonal_polylines(self) -> None:
+        import random
+
+        rng = random.Random(18)
+        for _ in range(500):
+            pts = _random_orthogonal(rng)
+            out = _enforce_min_turn_segment(pts, 40)
+            assert _diagonals(out) == [], (pts, out)
+            assert (out[0], out[-1]) == (pts[0], pts[-1])

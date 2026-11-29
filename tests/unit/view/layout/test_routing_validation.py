@@ -1,0 +1,338 @@
+"""Tests for routing validation (feature 018): geometry helpers, reports, validate_routing."""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+import zipfile
+
+import pytest
+
+from src.pyArchimate import ArchiType, Model
+from src.pyArchimate.view.layout import RoutingConfig
+from src.pyArchimate.view.layout.routing.validation import (
+    ConnectionReport,
+    EdgeHit,
+    RoutingReport,
+    Violation,
+    chopbox_anchor,
+    diagonal_segments,
+    edge_hit,
+    edge_range,
+    projection_anchor,
+    validate_routing,
+)
+from src.pyArchimate.view.layout.utils.geometry import Point, Rectangle
+
+BOX = Rectangle(40, 40, 120, 55)  # centre (100, 67.5)
+
+
+# ---------------------------------------------------------------------------
+# T004 — geometry helpers
+# ---------------------------------------------------------------------------
+
+
+class TestEdgeHit:
+    @pytest.mark.parametrize(
+        ("pt", "edge", "frac"),
+        [
+            (Point(40, 67.5), "left", 0.5),
+            (Point(160, 51), "right", 0.2),
+            (Point(70, 40), "top", 0.25),
+            (Point(130, 95), "bottom", 0.75),
+        ],
+    )
+    def test_each_edge(self, pt: Point, edge: str, frac: float) -> None:
+        hit = edge_hit(BOX, pt, tol=0.5)
+        assert hit is not None
+        assert hit[0] == edge
+        assert hit[1] == pytest.approx(frac)
+
+    @pytest.mark.parametrize("pt", [Point(100, 67.5), Point(300, 300), Point(40, 200)])
+    def test_interior_or_far_is_none(self, pt: Point) -> None:
+        assert edge_hit(BOX, pt, tol=0.5) is None
+
+
+class TestAnchors:
+    def test_chopbox_horizontal(self) -> None:
+        p = chopbox_anchor(BOX, Point(173, 67.5))
+        assert (p.x, p.y) == pytest.approx((160, 67.5))
+
+    def test_chopbox_diagonal_hits_border(self) -> None:
+        p = chopbox_anchor(BOX, Point(747, 52))
+        assert p.x == pytest.approx(160)
+        assert 40 < p.y < 95
+
+    def test_chopbox_point_on_border_is_itself(self) -> None:
+        p = chopbox_anchor(BOX, Point(160, 52))
+        assert (p.x, p.y) == pytest.approx((160, 52))
+
+    def test_projection_facing_edge(self) -> None:
+        p = projection_anchor(BOX, Point(173, 52))
+        assert p is not None
+        assert (p.x, p.y) == (160, 52)
+
+    def test_projection_below(self) -> None:
+        p = projection_anchor(BOX, Point(80, 120))
+        assert p is not None
+        assert (p.x, p.y) == (80, 95)
+
+    def test_projection_diagonal_neighbour_is_none(self) -> None:
+        assert projection_anchor(BOX, Point(300, 300)) is None
+
+
+class TestDiagonalSegments:
+    def test_orthogonal_has_none(self) -> None:
+        pts = [Point(0, 0), Point(10, 0), Point(10, 10), Point(10, 10)]
+        assert diagonal_segments(pts, tol=0.5) == []
+
+    def test_reports_indices(self) -> None:
+        pts = [Point(0, 0), Point(10, 0), Point(20, 5), Point(20, 30)]
+        assert diagonal_segments(pts, tol=0.5) == [1]
+
+    def test_tolerance(self) -> None:
+        assert diagonal_segments([Point(0, 0), Point(10, 0.4)], tol=0.5) == []
+
+
+class TestEdgeRange:
+    @pytest.mark.parametrize(
+        ("pct", "expected"),
+        [(0.20, (0.20, 0.80)), (0.10, (0.10, 0.90)), (0.01, (0.05, 0.95)), (0.45, (0.45, 0.55))],
+    )
+    def test_from_config(self, pct: float, expected: tuple[float, float]) -> None:
+        lo, hi = edge_range(RoutingConfig(corner_clearance_pct=pct))
+        assert (lo, hi) == pytest.approx(expected)
+
+    def test_default_config(self) -> None:
+        assert edge_range(None) == pytest.approx((0.10, 0.90))
+
+
+# ---------------------------------------------------------------------------
+# T005 — report dataclasses
+# ---------------------------------------------------------------------------
+
+
+class TestReports:
+    def _conn(self, violations: tuple[Violation, ...]) -> ConnectionReport:
+        return ConnectionReport(
+            conn_id="c1",
+            view="V",
+            source="A",
+            target="B",
+            points=(Point(0, 0), Point(10, 0)),
+            start=EdgeHit("A", "right", 0.5),
+            end=EdgeHit("B", "left", 0.5),
+            violations=violations,
+        )
+
+    def test_ok_and_counts(self) -> None:
+        good = self._conn(())
+        bad = self._conn((Violation("diagonal", 0, None, "seg 0 diagonal"),))
+        rep = RoutingReport("view", "projection", (good, bad))
+        assert good.ok and not bad.ok
+        assert rep.passed == 1
+        assert rep.failed == 1
+        assert not rep.ok
+
+    def test_frozen(self) -> None:
+        hit = EdgeHit("A", "top", 0.3)
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            hit.fraction = 0.9  # type: ignore[misc]
+
+    def test_format_lists_failures(self) -> None:
+        bad = self._conn((Violation("edge_fraction", None, "start", "start on A.right at 4.0%"),))
+        text = RoutingReport("svg", "projection", (bad,)).format()
+        assert "FAIL" in text
+        assert "A -> B" in text
+        assert "4.0%" in text
+        assert "0/1 pass" in text
+
+
+# ---------------------------------------------------------------------------
+# T006 — validate_routing on in-memory views
+# ---------------------------------------------------------------------------
+
+
+def _two_node_view(a_xy=(40, 40), b_xy=(400, 40)):
+    model = Model("v")
+    a = model.add(ArchiType.ApplicationComponent, "A")
+    b = model.add(ArchiType.ApplicationComponent, "B")
+    rel = model.add_relationship(source=a, target=b, rel_type="Serving")
+    view = model.add(ArchiType.View, "V")
+    na = view.add(a, x=a_xy[0], y=a_xy[1], w=120, h=55)
+    nb = view.add(b, x=b_xy[0], y=b_xy[1], w=120, h=55)
+    conn = view.add_connection(ref=rel, source=na, target=nb)
+    return model, view, conn
+
+
+def _bp(x: float, y: float):
+    from src.pyArchimate.view import Point as ViewPoint
+
+    return ViewPoint(x, y)
+
+
+class TestValidateView:
+    def test_straight_aligned_passes(self) -> None:
+        _, view, _ = _two_node_view()
+        rep = validate_routing(view)
+        assert rep.ok, rep.format()
+        assert rep.connections[0].start is not None
+        assert rep.connections[0].start.edge == "right"
+
+    def test_l_route_passes(self) -> None:
+        _, view, conn = _two_node_view(b_xy=(400, 300))
+        conn.add_bendpoint(_bp(200, 67.5), _bp(200, 327.5))
+        assert validate_routing(view).ok
+
+    def test_zero_bendpoint_diagonal(self) -> None:
+        _, view, _ = _two_node_view(b_xy=(400, 300))
+        rep = validate_routing(view)
+        kinds = {v.kind for v in rep.connections[0].violations}
+        assert "diagonal" in kinds
+
+    def test_endpoint_out_of_range(self) -> None:
+        _, view, conn = _two_node_view(b_xy=(400, 300))
+        # stub leaves A's right edge at y = 42 → (42-40)/55 = 3.6 %
+        conn.add_bendpoint(_bp(200, 42), _bp(200, 327.5))
+        rep = validate_routing(view)
+        kinds = [v.kind for v in rep.connections[0].violations]
+        assert kinds == ["edge_fraction"]
+
+    def test_bendpoint_inside_node(self) -> None:
+        _, view, conn = _two_node_view()
+        conn.add_bendpoint(_bp(100, 67.5))
+        kinds = {v.kind for v in validate_routing(view).connections[0].violations}
+        assert "bendpoint_inside_node" in kinds
+
+    def test_chopbox_flags_off_centre_stub(self) -> None:
+        _, view, conn = _two_node_view(b_xy=(400, 300))
+        conn.add_bendpoint(_bp(200, 52), _bp(200, 327.5))
+        assert validate_routing(view, anchor_model="projection").ok
+        rep = validate_routing(view, anchor_model="chopbox")
+        assert {v.kind for v in rep.connections[0].violations} == {"diagonal"}
+
+    def test_chopbox_on_border_bendpoint_passes(self) -> None:
+        _, view, conn = _two_node_view(b_xy=(400, 300))
+        conn.add_bendpoint(_bp(160, 52), _bp(200, 52), _bp(200, 327.5), _bp(400, 327.5))
+        assert validate_routing(view, anchor_model="chopbox").ok
+
+    def test_nested_child_uses_absolute_bounds(self) -> None:
+        model = Model("n")
+        g = model.add(ArchiType.Grouping, "G")
+        a = model.add(ArchiType.ApplicationComponent, "A")
+        b = model.add(ArchiType.ApplicationComponent, "B")
+        rel = model.add_relationship(source=a, target=b, rel_type="Serving")
+        view = model.add(ArchiType.View, "V")
+        ng = view.add(g, x=100, y=100, w=400, h=200)
+        na = ng.add(a, x=120, y=150, w=120, h=55)
+        nb = view.add(b, x=700, y=150, w=120, h=55)
+        view.add_connection(ref=rel, source=na, target=nb)
+        rep = validate_routing(view)
+        assert rep.ok, rep.format()
+        assert rep.connections[0].source == "A"
+
+    def test_junction_skips_edge_fraction(self) -> None:
+        model = Model("j")
+        a = model.add(ArchiType.ApplicationComponent, "A")
+        j = model.add(ArchiType.Junction, "J")
+        rel = model.add_relationship(source=a, target=j, rel_type="Serving")
+        view = model.add(ArchiType.View, "V")
+        na = view.add(a, x=40, y=40, w=120, h=55)
+        nj = view.add(j, x=400, y=42, w=15, h=15)
+        view.add_connection(ref=rel, source=na, target=nj)
+        conn = view.conns[0]
+        conn.add_bendpoint(_bp(300, 67.5), _bp(300, 49.5))
+        rep = validate_routing(view)
+        assert all(v.kind != "edge_fraction" for v in rep.connections[0].violations), rep.format()
+
+    def test_explicit_range_clamped(self) -> None:
+        _, view, conn = _two_node_view(b_xy=(400, 300))
+        conn.add_bendpoint(_bp(200, 42), _bp(200, 327.5))  # 3.6 %
+        rep = validate_routing(view, edge_range=(0.0, 1.0))
+        assert not rep.ok  # clamped to [0.05, 0.95]
+
+    def test_invalid_range(self) -> None:
+        _, view, _ = _two_node_view()
+        with pytest.raises(ValueError, match="edge_range"):
+            validate_routing(view, edge_range=(0.6, 0.4))
+
+    def test_config_range_used(self) -> None:
+        _, view, conn = _two_node_view(b_xy=(400, 300))
+        conn.add_bendpoint(_bp(200, 50), _bp(200, 327.5))  # 18.2 %
+        assert validate_routing(view, config=RoutingConfig(corner_clearance_pct=0.10)).ok
+        assert not validate_routing(view, config=RoutingConfig(corner_clearance_pct=0.20)).ok
+
+    def test_does_not_mutate(self) -> None:
+        _, view, conn = _two_node_view(b_xy=(400, 300))
+        conn.add_bendpoint(_bp(200, 67.5), _bp(200, 327.5))
+        before = [(p.x, p.y) for p in conn.bendpoints]
+        validate_routing(view, anchor_model="chopbox")
+        assert [(p.x, p.y) for p in conn.bendpoints] == before
+
+
+# ---------------------------------------------------------------------------
+# T007 — file loaders
+# ---------------------------------------------------------------------------
+
+
+def _routed_model():
+    model, view, conn = _two_node_view(b_xy=(400, 300))
+    conn.add_bendpoint(_bp(200, 52), _bp(200, 320), _bp(400, 320))
+    return model, view
+
+
+def _summary(rep: RoutingReport) -> list[tuple[str, str, bool]]:
+    return sorted((c.source, c.target, c.ok) for c in rep.connections)
+
+
+class TestFileLoaders:
+    @pytest.mark.parametrize("ext", [".archimate", ".xml"])
+    @pytest.mark.parametrize("anchor_model", ["projection", "chopbox"])
+    def test_model_files_match_view(self, tmp_path, ext: str, anchor_model: str) -> None:
+        model, view = _routed_model()
+        path = tmp_path / f"m{ext}"
+        model.write(str(path))
+        from_view = validate_routing(view, anchor_model=anchor_model)
+        from_file = validate_routing(path, anchor_model=anchor_model)
+        assert _summary(from_file) == _summary(from_view)
+        assert from_file.source_kind == ext.lstrip(".")
+
+    def test_svg_matches_view(self, tmp_path) -> None:
+        _, view = _routed_model()
+        path = tmp_path / "v.svg"
+        view.to_svg(str(path))
+        rep = validate_routing(path)
+        assert rep.source_kind == "svg"
+        assert _summary(rep) == _summary(validate_routing(view))
+
+    def test_svg_detects_diagonal(self, tmp_path) -> None:
+        _, view, _ = _two_node_view(b_xy=(400, 300))
+        path = tmp_path / "d.svg"
+        view.to_svg(str(path))
+        rep = validate_routing(path)
+        assert {v.kind for v in rep.connections[0].violations} >= {"diagonal"}
+
+    def test_archimate_inconsistent_bendpoint(self, tmp_path) -> None:
+        model, _ = _routed_model()
+        path = tmp_path / "m.archimate"
+        model.write(str(path))
+        with zipfile.ZipFile(path) as z:
+            xml = z.read("model.xml").decode()
+        xml = re.sub(r'endX="-?\d+"', 'endX="999"', xml, count=1)
+        broken = tmp_path / "broken.archimate"
+        with zipfile.ZipFile(broken, "w") as z:
+            z.writestr("model.xml", xml)
+        rep = validate_routing(broken)
+        kinds = {v.kind for c in rep.connections for v in c.violations}
+        assert "inconsistent_bendpoint" in kinds
+
+    def test_unsupported_extension(self, tmp_path) -> None:
+        with pytest.raises(ValueError, match=r"unsupported file type '\.png' \(expected \.archimate, \.xml or \.svg\)"):
+            validate_routing(tmp_path / "x.png")
+
+    def test_view_name_filter(self, tmp_path) -> None:
+        model, _ = _routed_model()
+        path = tmp_path / "m.archimate"
+        model.write(str(path))
+        assert len(validate_routing(path, view_name="V").connections) == 1
+        assert len(validate_routing(path, view_name="nope").connections) == 0

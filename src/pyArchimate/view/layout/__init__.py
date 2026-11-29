@@ -6,16 +6,18 @@ This module provides layout algorithms and formatting utilities for ArchiMate vi
 import time
 from typing import Any
 
-from .core import LayoutConfig, LayoutResult, NodeMove, RoutingConfig
+from .core import LayoutConfig, LayoutResult, NodeMove, RoutingConfig, RoutingInvariantError
 from .format import FormatService
 from .layout_engine import apply_node_positions, assign_grid_cells
 from .routing.obstacle_map import ObstacleMap
 from .routing.segment_separation import (
     _enforce_min_turn_segment,
     _merge_collinear_adjacent,
+    _repair_orthogonality,
     displace_collinear_segments,
     remove_uturn_waypoints,
 )
+from .routing.validation import RoutingReport, diagonal_segments, validate_routing
 from .utils.geometry import Point, Rectangle, compute_corner_clearance
 
 
@@ -323,7 +325,7 @@ def _multi_pass_route(
     if config.max_routing_passes < 2:
         return node_moves, om
 
-    spread_anchors = _precompute_spread_anchors(conns, nodes_dict, config)
+    spread_anchors = _precompute_spread_anchors(conns, nodes_dict, config, om.resolution)
     for pass_num in range(1, config.max_routing_passes):
         conflicts = _detect_node_crossings(all_waypoints, nodes_dict) | _detect_double_crossings(all_waypoints)
         if not conflicts:
@@ -348,9 +350,10 @@ def _multi_pass_route(
 def _post_process_waypoints(
     all_waypoints: list[list[Point]],
     config: RoutingConfig,
+    obstacles: list[Rectangle] | None = None,
 ) -> list[list[Point]]:
     """Displace collinear overlaps, restore anchors, revert unsafe displacements."""
-    separated = displace_collinear_segments(all_waypoints, config.min_segment_gap)
+    separated = displace_collinear_segments(all_waypoints, config.min_segment_gap, obstacles)
     _apply_anchor_restore_and_safety(separated, all_waypoints)
     return _revert_new_close_pairs(separated, all_waypoints, config.min_segment_gap)
 
@@ -502,6 +505,7 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
 
         # Pass 0: route all connections (existing penalty-based BFS routing).
         conn_refs, all_waypoints = _route_connections(conns, nodes_dict, om, config, warnings)
+        _check_invariants("_route_connections", conn_refs, all_waypoints, config)
 
         # Multi-pass conflict resolution + node-move fallback (P2-T16/T26).
         node_moves, om = _multi_pass_route(
@@ -513,28 +517,26 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
             config,
             warnings,
         )
+        _check_invariants("_multi_pass_route", conn_refs, all_waypoints, config)
 
         # Post-processing: separation, anchor restore, cleanup.
-        separated = _post_process_waypoints(all_waypoints, config)
+        separated = _post_process_waypoints(all_waypoints, config, obstacles)
+        _check_invariants("_post_process_waypoints", conn_refs, separated, config)
 
         # Collect all processed waypoints for final collinear overlap detection
         all_final_wps = []
         for conn, wps in zip(conn_refs, separated, strict=False):
             conn.remove_all_bendpoints()
-            # Post-processing: stub fix → merge → enforce (P1) → u-turn removal → enforce (P2) → snap diagonals → remove interior waypoints
-            wps_fixed = _fix_endpoint_stubs(wps)
-            wps_merged = _merge_collinear_adjacent(wps_fixed)
-            wps_enforced_p1 = _enforce_min_turn_segment(wps_merged, config.min_turn_segment)
-            wps_no_uturns = remove_uturn_waypoints(wps_enforced_p1)
-            wps_enforced_p2 = _enforce_min_turn_segment(wps_no_uturns, config.min_turn_segment)
-            wps_snapped = _snap_near_orthogonal_segments(wps_enforced_p2)
-            wps_cleaned = _remove_waypoints_inside_nodes(wps_snapped, nodes_dict)
-            all_final_wps.append(wps_cleaned)
+            all_final_wps.append(_cleanup_waypoints(conn, wps, nodes_dict, config))
 
         # Final pass: detect and separate remaining collinear overlaps
         from .routing.segment_separation import displace_collinear_segments
 
-        final_separated = displace_collinear_segments(all_final_wps, config.min_segment_gap)
+        final_separated = [
+            _repair_orthogonality(w)
+            for w in displace_collinear_segments(all_final_wps, config.min_segment_gap, obstacles)
+        ]
+        _check_invariants("displace_collinear_segments", conn_refs, final_separated, config)
 
         # Add bendpoints to connections
         for conn, wps in zip(conn_refs, final_separated, strict=False):
@@ -553,6 +555,8 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
             node_moves=node_moves,
         )
 
+    except RoutingInvariantError:
+        raise  # strict_invariants: surface the offending stage to the caller (feature 018)
     except Exception as e:
         elapsed_ms = (time.time() - start_time) * 1000
         return LayoutResult(
@@ -578,12 +582,16 @@ def _exit_edge(node: Any, other_node: Any) -> str:
     return "bottom" if dy >= 0 else "top"
 
 
+_ANCHOR_OUT_MARGIN = 3.0  # px beyond clearance + one grid cell, so the anchor cell is free
+
+
 def _spread_positions(
     node: Any,
     edge: str,
     count: int,
     index: int,
     config: RoutingConfig,
+    resolution: float = 10.0,
 ) -> tuple[float, float]:
     """Return (x, y) anchor on `edge` of `node` for connection at `index` of `count`.
 
@@ -594,8 +602,10 @@ def _spread_positions(
     cx = compute_corner_clearance(nw, config.corner_clearance_pct, config.corner_clearance_min)
     cy = compute_corner_clearance(nh, config.corner_clearance_pct, config.corner_clearance_min)
 
-    # Must clear inflated obstacle zone: inflate(2px) + resolution(10px) + 1px = 13px minimum.
-    _out = 13.0
+    # The anchor must sit outside the inflated obstacle zone (node_clearance) in a free grid
+    # cell, otherwise A* starts boxed in and every connection is skipped (feature 018, RC-6).
+    # 13px at node_clearance=0 / 10px grid, as before.
+    _out = float(config.node_clearance) + resolution + _ANCHOR_OUT_MARGIN
 
     # Keep 1px back from the hard boundary so SVG float rounding doesn't push into corner zone
     _margin = 1.0
@@ -609,8 +619,6 @@ def _spread_positions(
         else:
             y = ny + nh / 2
         y = max(ny + cy + _margin, min(ny + nh - cy - _margin, y))
-        # _out must clear the inflated obstacle zone (2px inflate + resolution + 1px).
-        # Use 13px — safe for both 10px and 20px BFS resolutions without overshooting gaps.
         x = (nx + nw + _out) if edge == "right" else (nx - _out)
         return x, y
     else:
@@ -630,6 +638,7 @@ def _precompute_spread_anchors(
     conns: list[Any],
     nodes_dict: dict[str, Any],
     config: RoutingConfig,
+    resolution: float = 10.0,
 ) -> dict[tuple[str, str], Point]:
     """Pre-assign spread anchor positions for all connection endpoints.
 
@@ -665,7 +674,7 @@ def _precompute_spread_anchors(
         n = len(members)
         for i, (conn, role) in enumerate(members):
             conn_uuid = getattr(conn, "uuid", str(id(conn)))
-            x, y = _spread_positions(node, edge, n, i, config)
+            x, y = _spread_positions(node, edge, n, i, config, resolution)
             anchors[(conn_uuid, role)] = Point(x, y)
 
     return anchors
@@ -737,6 +746,39 @@ def _append_dedup(pts: list[Point], p: Point) -> None:
         pts.append(p)
 
 
+def _check_invariants(stage: str, conns: list[Any], all_wps: list[list[Point]], config: RoutingConfig) -> None:
+    """With ``config.strict_invariants``, raise if any waypoint list has a diagonal segment (feature 018)."""
+    if not config.strict_invariants:
+        return
+    for conn, wps in zip(conns, all_wps, strict=False):
+        bad = diagonal_segments(wps)
+        if bad:
+            i = bad[0]
+            detail = (
+                f"connection {getattr(conn, 'uuid', '?')} segment {i} "
+                f"({wps[i].x:.1f},{wps[i].y:.1f})->({wps[i + 1].x:.1f},{wps[i + 1].y:.1f}) is diagonal"
+            )
+            raise RoutingInvariantError(stage, detail)
+
+
+def _cleanup_waypoints(conn: Any, wps: list[Point], nodes_dict: dict[str, Any], config: RoutingConfig) -> list[Point]:
+    """Per-connection cleanup: stub fix → merge → min-turn → u-turn removal → min-turn → snap → interior removal."""
+    stages: list[tuple[str, Any]] = [
+        ("_fix_endpoint_stubs", _fix_endpoint_stubs),
+        ("_merge_collinear_adjacent", _merge_collinear_adjacent),
+        ("_enforce_min_turn_segment", lambda w: _enforce_min_turn_segment(w, config.min_turn_segment)),
+        ("remove_uturn_waypoints", remove_uturn_waypoints),
+        ("_enforce_min_turn_segment#2", lambda w: _enforce_min_turn_segment(w, config.min_turn_segment)),
+        ("_snap_near_orthogonal_segments", _snap_near_orthogonal_segments),
+        ("_remove_waypoints_inside_nodes", lambda w: _remove_waypoints_inside_nodes(w, nodes_dict)),
+        ("_repair_orthogonality", _repair_orthogonality),
+    ]
+    for name, fn in stages:
+        wps = fn(wps)
+        _check_invariants(name, [conn], [wps], config)
+    return wps
+
+
 def _route_one_connection(
     conn: Any,
     nodes_dict: dict[str, Any],
@@ -780,7 +822,7 @@ def _route_connections(
 ) -> tuple[list[Any], list[list[Point]]]:
     # Pre-compute spread anchors so each (node, edge) group has evenly distributed
     # departure/arrival points across all four edges.
-    spread_anchors = _precompute_spread_anchors(conns, nodes_dict, config)
+    spread_anchors = _precompute_spread_anchors(conns, nodes_dict, config, om.resolution)
 
     conn_refs: list[Any] = []
     all_waypoints: list[list[Point]] = []
@@ -1774,4 +1816,7 @@ __all__ = [
     "LayoutConfig",
     "RoutingConfig",
     "LayoutResult",
+    "RoutingInvariantError",
+    "RoutingReport",
+    "validate_routing",
 ]
