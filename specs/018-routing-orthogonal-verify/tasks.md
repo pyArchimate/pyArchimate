@@ -363,3 +363,17 @@ Open legacy failures in `test_tutorial_svg_requirements.py`, both genuine trade-
   A candidate is used only if the route, including the line end Archi draws, has no U-turn and no diagonal.
 - [X] T022f `_choose_shift` rejects candidates that touch a node border (closed box, `_segment_touches_rect`) or that create a U-turn (`_creates_backtrack`). One of these had pushed a segment past its anchor onto the target's border.
 - Result: Archi draws `(220,248) → (207,248) → (207,372) → (173,372) → (173,412) → (160,412)`; all 2173 tests pass, the corpus has 0 U-turns, the tutorial still has 0 overlaps, and the 500-node benchmark takes ~10.4 s.
+
+## Implementation Log (2026-11-29, session 7): default grid 80 and double crossings
+
+- [X] Default `LayoutConfig.grid_size` changed from 240 to **80** (user request). Nodes larger than one cell widen their column or row, so 120×55 nodes sit on a 160 px pitch without overlap. The tutorial keeps its explicit `grid_size=60`.
+- **Finding**: two connections could cross each other twice, e.g. App Server→Cache Service and DB Server→Database Service formed nested U shapes.
+- [X] T022g `resolve_double_crossings` (segment_separation.py), wired after `separate_terminal_runs`:
+  - For each pair of routes crossing ≥ 2 times (`_tangled_pairs`, spatial index), it tries exchanging the normal coordinates of two parallel, range-overlapping interior segments (`_swap_coordinates`, at most 80 px apart).
+  - A swap is accepted if it lowers the pair's crossings, adds no crossings with other routes (scored only on the 3 changed segments, `_local_crossings`), and touches no node, creates no U-turn and no zero-length segment.
+  - The best swap is the one with the fewest crossings, then the smallest move.
+  - Work is bounded to max(200, 4 × routes) attempts.
+- Result:
+  - Tutorial: 0 double crossings at grid 60, 80 and 240 (was 7/4/5); `test_no_pair_of_connections_crosses_twice` added.
+  - Corpus: 1318 → 801 double-crossing pairs. The rest need non-swap moves or involve terminal segments.
+  - 500-node benchmark: ~11.6 s with coverage (limit 15 s).

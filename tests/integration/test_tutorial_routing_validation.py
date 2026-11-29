@@ -123,3 +123,21 @@ def test_no_overlapping_parallel_segments(tutorial_outputs, grid_size: float) ->
         auto_layout(view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical"))
         module.run_auto_route(view)  # type: ignore[attr-defined]
     assert _exact_overlaps(view) == []
+
+
+@pytest.mark.parametrize("grid_size", [60.0, 80.0, 240.0])
+def test_no_pair_of_connections_crosses_twice(tutorial_outputs, grid_size: float) -> None:
+    """Two connections must not cross each other twice (e.g. App Server→Cache Service and
+    DB Server→Database Service formed nested U shapes); resolve_double_crossings swaps them."""
+    from src.pyArchimate.view.layout.routing.segment_separation import count_crossings
+
+    module = tutorial_outputs["module"]
+    with contextlib.redirect_stdout(io.StringIO()):
+        _model, view = module.build_messy_model()  # type: ignore[attr-defined]
+        from pyArchimate.view.layout import LayoutConfig, auto_layout
+
+        auto_layout(view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical"))
+        module.run_auto_route(view)  # type: ignore[attr-defined]
+    routes = [list(c.bendpoints) for c in view.conns]
+    twice = [(i, j) for i in range(len(routes)) for j in range(i + 1, len(routes)) if count_crossings(routes[i], routes[j]) >= 2]
+    assert twice == []

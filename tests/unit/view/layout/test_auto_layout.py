@@ -204,28 +204,35 @@ class TestPerformance:
 
 
 # ---------------------------------------------------------------------------
-# P2-T10 — Default grid_size=240 snapping
+# P2-T10 — Default grid_size snapping (default changed 240 → 80 after feature 018)
 # ---------------------------------------------------------------------------
 
 
 class TestDefaultGridSize:
-    def test_default_grid_size_is_240(self) -> None:
-        """P2-T10: Default LayoutConfig.grid_size is 240px."""
-        assert LayoutConfig().grid_size == 240.0
+    def test_default_grid_size_is_80(self) -> None:
+        """Default LayoutConfig.grid_size is 80px."""
+        assert LayoutConfig().grid_size == 80.0
 
-    def test_nodes_snap_to_240px_grid(self) -> None:
-        """P2-T10: auto_layout with default config snaps all node origins to 240px multiples."""
+    def test_nodes_snap_to_80px_grid_without_overlap(self) -> None:
+        """auto_layout with default config snaps node origins to 80px multiples.
+
+        A 120x55 node is larger than one 80px cell, so its column/row widens to two cells
+        (layout_engine._track_offsets) and nodes never overlap.
+        """
         nodes = [
             mock_node("b1", "BusinessActor"),
             mock_node("b2", "BusinessActor"),
             mock_node("a1", "ApplicationComponent"),
         ]
         view = make_view(nodes)
-        config = LayoutConfig(margin=0.0)  # default grid_size=240
+        config = LayoutConfig(margin=0.0)  # default grid_size=80
         auto_layout(view, config)
         for node in nodes:
-            assert node.x % 240 == 0, f"node.x={node.x} not multiple of 240"
-            assert node.y % 240 == 0, f"node.y={node.y} not multiple of 240"
+            assert node.x % 80 == 0, f"node.x={node.x} not multiple of 80"
+            assert node.y % 80 == 0, f"node.y={node.y} not multiple of 80"
+        for i, a in enumerate(nodes):
+            for b in nodes[i + 1 :]:
+                assert not (a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h)
 
 
 # ---------------------------------------------------------------------------

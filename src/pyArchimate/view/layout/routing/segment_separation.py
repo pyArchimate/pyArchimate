@@ -771,3 +771,191 @@ def _apply_best_push(
             break
     for ci, pushed in best:
         routes[ci] = pushed
+
+
+# ---------------------------------------------------------------------------
+# Double crossings: two routes crossing each other twice (feature 018, post-T038)
+# ---------------------------------------------------------------------------
+
+
+def _crossing_points(r1: list[Point], r2: list[Point]) -> set[tuple[float, float]]:
+    """Points where a horizontal segment of one route strictly crosses a vertical one of the other."""
+    pts: set[tuple[float, float]] = set()
+    for a, b in zip(r1, r1[1:], strict=False):
+        for c, d in zip(r2, r2[1:], strict=False):
+            for h1, h2, v1, v2 in ((a, b, c, d), (c, d, a, b)):
+                if not (_seg_is_horizontal(h1, h2) and _seg_is_vertical(v1, v2)):
+                    continue
+                if _seg_is_vertical(h1, h2) or _seg_is_horizontal(v1, v2):
+                    continue  # zero-length segment
+                hx0, hx1 = min(h1.x, h2.x), max(h1.x, h2.x)
+                vy0, vy1 = min(v1.y, v2.y), max(v1.y, v2.y)
+                if hx0 < v1.x < hx1 and vy0 < h1.y < vy1:
+                    pts.add((round(v1.x, 1), round(h1.y, 1)))
+    return pts
+
+
+def count_crossings(r1: list[Point], r2: list[Point]) -> int:
+    """Number of distinct points where two orthogonal routes cross each other."""
+    return len(_crossing_points(r1, r2))
+
+
+_MAX_SWAP_DISTANCE = 80.0  # px: farthest apart two parallel segments may be and still be exchanged
+_UNTANGLE_MIN_BUDGET = 200  # untangling attempts always allowed per resolve_double_crossings call
+_UNTANGLE_BUDGET_PER_ROUTE = 4  # extra attempts per route (bounds work on huge views)
+
+
+def _swap_coordinates(
+    ra: list[Point], sa: int, rb: list[Point], sb: int
+) -> tuple[list[Point], list[Point]] | None:
+    """Exchange the normal coordinate of parallel interior segments ``ra[sa]`` and ``rb[sb]``."""
+    a1, a2, b1, b2 = ra[sa], ra[sa + 1], rb[sb], rb[sb + 1]
+    if a1 == a2 or b1 == b2:
+        return None  # zero-length segment
+    horizontal = _seg_is_horizontal(a1, a2)
+    if horizontal != _seg_is_horizontal(b1, b2):
+        return None
+    if horizontal and not _intervals_overlap(a1.x, a2.x, b1.x, b2.x):
+        return None
+    if not horizontal and not _intervals_overlap(a1.y, a2.y, b1.y, b2.y):
+        return None
+    if abs((a1.y - b1.y) if horizontal else (a1.x - b1.x)) > _MAX_SWAP_DISTANCE:
+        return None  # only exchange segments that are genuinely close
+    na, nb = list(ra), list(rb)
+    if horizontal:
+        na[sa], na[sa + 1] = Point(a1.x, b1.y), Point(a2.x, b1.y)
+        nb[sb], nb[sb + 1] = Point(b1.x, a1.y), Point(b2.x, a1.y)
+    else:
+        na[sa], na[sa + 1] = Point(b1.x, a1.y), Point(b1.x, a2.y)
+        nb[sb], nb[sb + 1] = Point(a1.x, b1.y), Point(a1.x, b2.y)
+    return na, nb
+
+
+def _swap_is_clean(route: list[Point], si: int, obstacles: RectGrid) -> bool:
+    """Moved segment and its two neighbours: no node contact, no U-turn, no zero-length segment."""
+    for k in range(max(0, si - 1), min(len(route) - 1, si + 2)):
+        p, q = route[k], route[k + 1]
+        if p == q or any(_segment_touches_rect(p, q, r) for r in obstacles.query(p, q)):
+            return False
+    return not _creates_backtrack(route, si, route[si], route[si + 1])
+
+
+def _seg_cross(a: Point, b: Point, c: Point, d: Point) -> tuple[float, float] | None:
+    """Strict crossing point of two perpendicular axis-aligned segments, else None."""
+    if a == b or c == d:
+        return None
+    for h1, h2, v1, v2 in ((a, b, c, d), (c, d, a, b)):
+        if _seg_is_horizontal(h1, h2) and _seg_is_vertical(v1, v2):
+            hx0, hx1 = min(h1.x, h2.x), max(h1.x, h2.x)
+            vy0, vy1 = min(v1.y, v2.y), max(v1.y, v2.y)
+            if hx0 < v1.x < hx1 and vy0 < h1.y < vy1:
+                return (round(v1.x, 1), round(h1.y, 1))
+            return None
+    return None
+
+
+def _local_crossings(
+    route: list[Point], seg_ids: range, owner: int, skip: int, routes: list[list[Point]], index: SegmentGrid
+) -> int:
+    """Crossings between segments ``seg_ids`` of ``route`` and every other route except owner/skip."""
+    pts: set[tuple[int, tuple[float, float]]] = set()
+    for k in seg_ids:
+        a, b = route[k], route[k + 1]
+        for cj, sj in index.query(a, b, _MAX_SWAP_DISTANCE):
+            if cj in (owner, skip) or sj >= len(routes[cj]) - 1:
+                continue
+            pt = _seg_cross(a, b, routes[cj][sj], routes[cj][sj + 1])
+            if pt is not None:
+                pts.add((cj, pt))
+    return len(pts)
+
+
+def _try_untangle(
+    routes: list[list[Point]], i: int, j: int, obstacles: RectGrid, index: SegmentGrid
+) -> tuple[list[Point], list[Point]] | None:
+    """Best coordinate swap between interior segments of routes i and j, or None.
+
+    Only the three segments a swap changes (the moved one and its two neighbours) are
+    re-scored against other routes, via the spatial index.
+    """
+    ri, rj = routes[i], routes[j]
+    base_pair = count_crossings(ri, rj)
+    best: tuple[tuple[int, float], tuple[list[Point], list[Point]]] | None = None
+    for si in range(1, len(ri) - 2):
+        for sj in range(1, len(rj) - 2):
+            swapped = _swap_coordinates(ri, si, rj, sj)
+            if swapped is None:
+                continue
+            ni, nj = swapped
+            pair = count_crossings(ni, nj)
+            if pair >= base_pair:
+                continue
+            if not (_swap_is_clean(ni, si, obstacles) and _swap_is_clean(nj, sj, obstacles)):
+                continue
+            ids_i, ids_j = range(si - 1, si + 2), range(sj - 1, sj + 2)
+            delta = (
+                _local_crossings(ni, ids_i, i, j, routes, index)
+                - _local_crossings(ri, ids_i, i, j, routes, index)
+                + _local_crossings(nj, ids_j, j, i, routes, index)
+                - _local_crossings(rj, ids_j, j, i, routes, index)
+            )
+            if delta > 0:
+                continue
+            moved = abs(ni[si].x - ri[si].x) + abs(ni[si].y - ri[si].y)
+            score = (pair - base_pair + delta, moved)  # most crossings removed, then smallest move
+            if best is None or score < best[0]:
+                best = (score, (ni, nj))
+    return best[1] if best is not None else None
+
+
+def _tangled_pairs(routes: list[list[Point]], index: SegmentGrid) -> list[tuple[int, int]]:
+    """Pairs (i < j) of routes that cross each other at two or more distinct points."""
+    pairs: list[tuple[int, int]] = []
+    for i, route in enumerate(routes):
+        pts: dict[int, set[tuple[float, float]]] = {}
+        for k in range(len(route) - 1):
+            a, b = route[k], route[k + 1]
+            for cj, sj in index.query(a, b, 0.5):
+                if cj <= i or sj >= len(routes[cj]) - 1:
+                    continue
+                pt = _seg_cross(a, b, routes[cj][sj], routes[cj][sj + 1])
+                if pt is not None:
+                    pts.setdefault(cj, set()).add(pt)
+        pairs.extend((i, j) for j in sorted(pts) if len(pts[j]) >= 2)
+    return pairs
+
+
+def resolve_double_crossings(
+    all_waypoints: list[list[Point]],
+    obstacles: list[Rectangle] | None = None,
+    max_passes: int = 3,
+) -> list[list[Point]]:
+    """Untangle pairs of routes that cross each other two or more times (feature 018).
+
+    Two nested U/Z shapes often cross twice: the outer route's parallel segment lies inside
+    the inner one. Exchanging the normal coordinates of a pair of parallel, range-overlapping
+    interior segments (one per route) keeps their mutual gap but can remove both crossings.
+    A swap is applied only if it lowers the pair's crossings, does not add crossings with any
+    nearby route, and the moved segments touch no node, create no U-turn and no zero-length
+    segment. Endpoints (anchors) never move; orthogonality is preserved because segments move
+    along their normal only. Work is bounded to max(200, 4 × routes) untangling attempts.
+    """
+    result = [list(w) for w in all_waypoints]
+    rects = RectGrid(obstacles or [], cell=100.0)
+    budget = max(_UNTANGLE_MIN_BUDGET, _UNTANGLE_BUDGET_PER_ROUTE * len(result))
+    for _ in range(max_passes):
+        index = SegmentGrid(result, cell=100.0)  # swaps never change route lengths
+        changed = False
+        for i, j in _tangled_pairs(result, index):
+            if budget <= 0:
+                return result  # bounded work on huge, heavily tangled views
+            if count_crossings(result[i], result[j]) < 2:
+                continue  # already untangled by an earlier swap in this pass
+            budget -= 1
+            untangled = _try_untangle(result, i, j, rects, index)
+            if untangled is not None:
+                result[i], result[j] = untangled
+                changed = True
+        if not changed:
+            break
+    return result

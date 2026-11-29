@@ -332,6 +332,9 @@ Routing guarantees and limits
 - ``RoutingConfig(strict_invariants=True)`` raises ``RoutingInvariantError`` naming the
   first post-processing stage that produced a diagonal segment.
 - Groups and other containers are not obstacles: routes may cross a group's area.
+- Two routes that cross each other twice (typically nested U shapes) are untangled by
+  exchanging the positions of a pair of their parallel segments, when that is collision-free
+  and adds no crossing elsewhere.
 - In dense layouts the 20 px gap between parallel routes takes precedence over the
   40 px minimum post-turn segment, and routing is not label-aware yet.
 

@@ -22,6 +22,7 @@ from .routing.segment_separation import (
     _snap_route_to_pixels,
     displace_collinear_segments,
     remove_uturn_waypoints,
+    resolve_double_crossings,
     separate_terminal_runs,
 )
 from .routing.segment_separation import (
@@ -583,6 +584,10 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
             final_separated, _end_rects(conn_refs, nodes_dict), config.min_segment_gap, obstacles
         )
         _check_invariants("separate_terminal_runs", conn_refs, final_separated, config)
+
+        # Two routes crossing each other twice: swap their parallel segments (feature 018).
+        final_separated = resolve_double_crossings(final_separated, obstacles)
+        _check_invariants("resolve_double_crossings", conn_refs, final_separated, config)
 
         # Archi fidelity (US4): keep the anchor stub (strictly outside the node, within its
         # span) as first/last bendpoint — Archi's default OrthogonalAnchor then projects it

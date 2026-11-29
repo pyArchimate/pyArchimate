@@ -255,3 +255,61 @@ class TestShiftNeverBacktracks:
             if same_y:
                 assert (q.x - p.x) * (r.x - q.x) >= 0, route
         assert all(not (s.y == 980 and 500 <= s.x <= 620) for s in route[1:-1]), "touches target border"
+
+
+class TestResolveDoubleCrossings:
+    """Two routes crossing twice: exchanging their parallel segments' coordinates untangles them."""
+
+    A = [Point(173, 443), Point(210, 443), Point(210, 490), Point(747, 490), Point(747, 443)]  # wide U
+    B = [Point(353, 443), Point(353, 503), Point(550, 503), Point(550, 443), Point(567, 443)]  # narrow U
+
+    def test_nested_u_shapes_swapped(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import count_crossings, resolve_double_crossings
+
+        assert count_crossings(self.A, self.B) == 2
+        out = resolve_double_crossings([self.A, self.B])
+        assert count_crossings(out[0], out[1]) == 0
+        assert out[0][2].y == 503 and out[0][3].y == 503  # wide U now outside
+        assert out[1][1].y == 490 and out[1][2].y == 490
+        assert (out[0][0], out[0][-1], out[1][0], out[1][-1]) == (self.A[0], self.A[-1], self.B[0], self.B[-1])
+
+    def test_swap_rejected_when_it_adds_crossings_elsewhere(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import resolve_double_crossings
+
+        # C is a horizontal route at y=497 between the two lines, spanning everything: any swap would
+        # not change its crossings, but a vertical blocker hit only by y=503 makes the swap worse.
+        blocker = [Point(400, 400), Point(400, 498), Point(380, 498), Point(380, 600)]
+        out = resolve_double_crossings([self.A, self.B, blocker])
+        from src.pyArchimate.view.layout.routing.segment_separation import count_crossings
+
+        before = sum(count_crossings(x, y) for x, y in ((self.A, self.B), (self.A, blocker), (self.B, blocker)))
+        after = sum(count_crossings(x, y) for x, y in ((out[0], out[1]), (out[0], out[2]), (out[1], out[2])))
+        assert after <= before
+
+    def test_swap_rejected_when_it_hits_a_node(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import resolve_double_crossings
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        node = Rectangle(600, 500, 50, 20)  # y=503 would cross this node for A (x 210..747)
+        out = resolve_double_crossings([self.A, self.B], obstacles=[node])
+        assert out[0] == self.A and out[1] == self.B
+
+    def test_unrelated_routes_untouched(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import resolve_double_crossings
+
+        r1 = [Point(0, 0), Point(0, 100), Point(100, 100)]
+        r2 = [Point(500, 0), Point(500, 100), Point(600, 100)]
+        assert resolve_double_crossings([r1, r2]) == [r1, r2]
+
+
+class TestResolveDoubleCrossingsVertical:
+    def test_vertical_segments_swapped(self) -> None:
+        """CRM→Order DB turns up at x=910 inside Order DB→DB Server's turn at x=890: swap them."""
+        from src.pyArchimate.view.layout.routing.segment_separation import count_crossings, resolve_double_crossings
+
+        crm = [Point(173, 263), Point(173, 300), Point(910, 300), Point(910, 232), Point(927, 232)]
+        od = [Point(927, 263), Point(890, 263), Point(890, 380), Point(353, 380), Point(353, 412)]
+        assert count_crossings(crm, od) == 2
+        out = resolve_double_crossings([crm, od])
+        assert count_crossings(out[0], out[1]) == 0
+        assert (out[0][0], out[0][-1], out[1][0], out[1][-1]) == (crm[0], crm[-1], od[0], od[-1])
