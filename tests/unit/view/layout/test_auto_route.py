@@ -565,7 +565,7 @@ class TestOrthogonalFallback:
 
         view = _real_view()
         before = {n.uuid: (n.x, n.y) for n in view.nodes}
-        monkeypatch.setattr(ObstacleMap, "find_corridor", lambda self, s, e, crossing_penalty=1.0: None)
+        monkeypatch.setattr(ObstacleMap, "find_corridor", lambda self, s, e, crossing_penalty=1.0, passable=None, budget_scale=1.0: None)
         result = auto_route(view, RoutingConfig(node_clearance=0))
         assert result.success is True
         assert all(_no_diagonals(c) for c in view.conns)
@@ -734,3 +734,40 @@ class TestFinalizeNoBacktrack:
         tgt = Rectangle(40, 400, 120, 55)
         wps = [Point(207, 248), Point(207, 412), Point(173, 412)]
         assert layout_mod._finalize_route(wps, src, tgt) == wps
+
+
+def test_finalize_collapses_hairpin_with_drawn_line_end() -> None:
+    """Corpus case: the hairpin is formed with the line end Archi draws onto the node edge."""
+    import src.pyArchimate.view.layout as layout_mod
+    from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+    src = Rectangle(1640, 1013, 120, 55)  # top edge y=1013; first bendpoint (1696,975) above it
+    tgt = Rectangle(1550, 887, 120, 55)  # bottom edge y=942
+    wps = [Point(1696, 975), Point(1600, 975), Point(1600, 980), Point(1607, 980)]
+    out = layout_mod._finalize_route(wps, src, tgt, 20.0, [])
+    drawn = [layout_mod._edge_projection(out[0], src), *out, layout_mod._edge_projection(out[-1], tgt)]
+    assert layout_mod.hairpin_points(drawn, 20.0) == []
+    assert len(out) == 2  # a single horizontal run between the two stubs
+    assert out[0].x == 1696 and out[-1].x == 1607  # end points keep their position along the edges
+
+
+class TestTrappedEndPoints:
+    """Route-only ecommerce run: a view-title Note overlapping elements trapped their anchors."""
+
+    def test_note_over_anchor_does_not_force_corridor_fallback(self) -> None:
+        from src.pyArchimate import ArchiType, Model
+        from src.pyArchimate.view.layout.routing.validation import validate_routing
+
+        model = Model("note")
+        view = model.add(ArchiType.View, "V")
+        a = model.add(ArchiType.BusinessActor, "Customer")
+        b = model.add(ArchiType.BusinessRole, "Shopper")
+        rel = model.add_relationship(source=a, target=b, rel_type="Assignment")
+        na = view.add(a, x=40, y=60, w=120, h=55)
+        nb = view.add(b, x=400, y=60, w=120, h=55)
+        view.add_connection(ref=rel, source=na, target=nb)
+        # a title note covering the space right of Customer (where its anchor goes)
+        view.add(x=150, y=40, w=200, h=100, node_type="Label", label="View title")
+        result = auto_route(view, RoutingConfig())
+        assert not [w for w in result.warnings if "orthogonal fallback applied" in w], result.warnings
+        assert validate_routing(view, anchor_model="orthogonal").ok

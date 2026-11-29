@@ -65,6 +65,7 @@ class ObstacleMap:
         self.last_visited = 0  # states expanded by the most recent find_corridor call
         self._relaxed: ObstacleMap | None = None  # cached clearance-0 twin (feature 018)
         self.unroutable: set[str] = set()  # conn uuids that needed the geometric fallback
+        self._passable: set[tuple[int, int]] = set()  # cells free for the current search only
         if config is None:
             config = RoutingConfig()
         self._node_clearance = config.node_clearance
@@ -250,7 +251,7 @@ class ObstacleMap:
         nx, ny = ncell
         if nx < 0 or ny < 0 or nx > self._canvas_w or ny > self._canvas_h:
             return
-        if ncell in self._cells:
+        if ncell in self._cells and ncell not in self._passable:
             return
         move_cost = res
         if ncell in self._routed:
@@ -297,19 +298,26 @@ class ObstacleMap:
         start: Point,
         end: Point,
         crossing_penalty: float = 1.0,
+        passable: set[tuple[int, int]] | None = None,
+        budget_scale: float = 1.0,
     ) -> list[Point] | None:
         """Find shortest orthogonal path from start to end avoiding blocked cells.
 
         Uses A* with Manhattan heuristic and optional crossing_penalty.
+        ``passable`` cells are treated as free for this search only (feature 018: obstacles
+        that trap a connection's own end point, e.g. a note overlapping the element).
+        ``budget_scale`` multiplies the visited-state budget (used for the last A* attempt
+        before the geometric fallback).
         Returns None if no path exists or search exceeds the cell budget.
         """
+        self._passable = passable or set()
         res = self.resolution
         sc = self._to_cell(start.x, start.y)
         ec = self._to_cell(end.x, end.y)
 
         if sc == ec:
             return [Point(start.x, start.y)]
-        if ec in self._cells:
+        if ec in self._cells and ec not in self._passable:
             # _expand_neighbour never enters a blocked cell, so a blocked goal is unreachable:
             # fail fast instead of exhausting the search budget (feature 018).
             self.last_visited = 0
@@ -322,9 +330,9 @@ class ObstacleMap:
         # Minimum 500 ensures tiny connections always get enough budget.
         manhattan = abs(sc[0] - ec[0]) + abs(sc[1] - ec[1])
         if crossing_penalty > 0:
-            max_visited = max(500, manhattan * 20)
+            max_visited = int(max(500, manhattan * 20) * budget_scale)
         else:
-            max_visited = max(1000, manhattan * 36)
+            max_visited = int(max(1000, manhattan * 36) * budget_scale)
 
         # A* with direction state to prefer straight segments.
         # Heap entries: (f=g+h, g, cell, direction)
@@ -364,7 +372,7 @@ class ObstacleMap:
             # Fallback: retry without penalty to guarantee a path is always found.
             # This means the connection may share a corridor with another, but the
             # displacement pass will separate them afterward.
-            return self.find_corridor(start, end, crossing_penalty=0.0)
+            return self.find_corridor(start, end, crossing_penalty=0.0, passable=passable, budget_scale=budget_scale)
         if found_state is None:
             return None
 

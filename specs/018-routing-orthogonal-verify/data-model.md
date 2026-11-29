@@ -14,7 +14,7 @@ Validation: `fraction` must be in `[lo, hi]`, derived as `[p, 1-p]` with `p = ma
 ## Violation
 | Field | Type | Notes |
 |---|---|---|
-| `kind` | `Literal["diagonal","edge_fraction","off_edge","bendpoint_inside_node","unroutable","inconsistent_bendpoint","uturn"]` | |
+| `kind` | `Literal["diagonal","edge_fraction","off_edge","bendpoint_inside_node","unroutable","inconsistent_bendpoint","uturn","self_crossing","hairpin"]` | |
 | `segment_index` | `int \| None` | for `diagonal` |
 | `role` | `Literal["start","end"] \| None` | for endpoint checks |
 | `detail` | `str` | readable message, coordinates rounded to 0.1 px |

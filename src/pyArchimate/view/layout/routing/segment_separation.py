@@ -197,6 +197,10 @@ def _choose_shift(
             continue
         if _creates_backtrack(routes[ci], si, a, b):
             continue
+        trial = list(routes[ci])
+        trial[si], trial[si + 1] = a, b
+        if _self_crosses(trial) or _has_diagonal(trial):
+            continue
         clearance = _parallel_clearance(a, b, ci, routes, seg_index, gap)
         if clearance >= gap - 0.5:
             return a, b
@@ -437,17 +441,25 @@ def _maybe_extend_post_turn(
     # extended axis. The final point is a fixed target anchor, so never move it.
     p4_index = i + 3
     p4 = result[p4_index]
+    trial = list(result)
     if seg_h_then_v and abs(p3.y - p4.y) < _EPSILON:
         if p4_index == len(result) - 1:
             _shift_back(result, i, min_len - curr_len, seg_h_then_v, obstacles or [], is_blocked)
             return
-        result[p4_index] = Point(p4.x, new_p3.y)
+        trial[p4_index] = Point(p4.x, new_p3.y)
     elif seg_v_then_h and abs(p3.x - p4.x) < _EPSILON:
         if p4_index == len(result) - 1:
             _shift_back(result, i, min_len - curr_len, seg_h_then_v, obstacles or [], is_blocked)
             return
-        result[p4_index] = Point(new_p3.x, p4.y)
-    result[i + 2] = new_p3
+        trial[p4_index] = Point(new_p3.x, p4.y)
+    trial[i + 2] = new_p3
+    # never grow a jog into a loop, nor drag a segment through a node (feature 018)
+    if _self_crosses(trial):
+        return
+    moved = list(zip(trial[i + 1 : i + 5], trial[i + 2 : i + 5], strict=False))
+    if any(_segment_hits_rect(a, b, r) for a, b in moved for r in obstacles or []):
+        return
+    result[:] = trial
 
 
 def _shift_back(
@@ -478,6 +490,10 @@ def _shift_back(
         if any(_segment_hits_rect(a, b, r) for a, b in moved for r in obstacles):
             continue
         if is_blocked is not None and is_blocked(moved):
+            continue
+        candidate = list(result)
+        candidate[i], candidate[i + 1] = moved_pts
+        if _self_crosses(candidate):
             continue
         result[i], result[i + 1] = moved_pts
         return
@@ -737,7 +753,7 @@ def _try_push(
         if pushed is None:
             return None
         segs = list(zip(pushed, pushed[1:], strict=False))
-        if any(_segment_hits_rect(a, b, r) for a, b in segs for r in obstacles):
+        if any(_segment_hits_rect(a, b, r) for a, b in segs for r in obstacles) or _self_crosses(pushed):
             continue
         run = segs[1] if end == 0 else segs[-2]
         clearance = _parallel_clearance(run[0], run[1], ci, routes, index, gap)
@@ -837,7 +853,9 @@ def _swap_is_clean(route: list[Point], si: int, obstacles: RectGrid) -> bool:
         p, q = route[k], route[k + 1]
         if p == q or any(_segment_touches_rect(p, q, r) for r in obstacles.query(p, q)):
             return False
-    return not _creates_backtrack(route, si, route[si], route[si + 1])
+    if _has_diagonal(route):
+        return False
+    return not _creates_backtrack(route, si, route[si], route[si + 1]) and not _self_crosses(route)
 
 
 def _seg_cross(a: Point, b: Point, c: Point, d: Point) -> tuple[float, float] | None:
@@ -959,3 +977,150 @@ def resolve_double_crossings(
         if not changed:
             break
     return result
+
+
+# ---------------------------------------------------------------------------
+# Loops and hairpins (feature 018, route-only ecommerce run)
+# ---------------------------------------------------------------------------
+
+
+def _has_diagonal(route: list[Point]) -> bool:
+    """True if any segment is neither horizontal nor vertical."""
+    return any(
+        abs(p.x - q.x) >= _ORTHO_TOL and abs(p.y - q.y) >= _ORTHO_TOL for p, q in zip(route, route[1:], strict=False)
+    )
+
+
+def _self_crosses(route: list[Point]) -> bool:
+    """True if two non-adjacent segments of the same route cross each other (a loop)."""
+    for i in range(len(route) - 1):
+        for j in range(i + 2, len(route) - 1):
+            if _seg_cross(route[i], route[i + 1], route[j], route[j + 1]) is not None:
+                return True
+    return False
+
+
+def _has_uturn(route: list[Point]) -> bool:
+    for i in range(1, len(route) - 1):
+        p, q, r = route[i - 1], route[i], route[i + 1]
+        if abs(p.x - q.x) < _EPSILON and abs(q.x - r.x) < _EPSILON:
+            d1, d2 = q.y - p.y, r.y - q.y
+        elif abs(p.y - q.y) < _EPSILON and abs(q.y - r.y) < _EPSILON:
+            d1, d2 = q.x - p.x, r.x - q.x
+        else:
+            continue
+        if abs(d1) > _EPSILON and abs(d2) > _EPSILON and d1 * d2 < 0:
+            return True
+    return False
+
+
+def _route_is_clean(route: list[Point], obstacles: RectGrid, ignore: set[int] | None = None) -> bool:
+    """Orthogonal, no U-turn, no self-crossing, no zero-length segment, no segment through a node.
+
+    Obstacles whose ``id`` is in ``ignore`` do not count (already crossed by the original route).
+    """
+    ignore = ignore or set()
+    for p, q in zip(route, route[1:], strict=False):
+        if p == q or (abs(p.x - q.x) >= _ORTHO_TOL and abs(p.y - q.y) >= _ORTHO_TOL):
+            return False
+        if any(id(r) not in ignore and _segment_hits_rect(p, q, r) for r in obstacles.query(p, q)):
+            return False
+    return not _has_uturn(route) and not _self_crosses(route)
+
+
+def _hairpin_at(pts: list[Point], k: int, min_gap: float) -> bool | None:
+    """True for vertical legs, False for horizontal legs, None if no hairpin starts at k."""
+    a, b, c, d = pts[k], pts[k + 1], pts[k + 2], pts[k + 3]
+    if abs(a.x - b.x) < _EPSILON and abs(c.x - d.x) < _EPSILON and abs(b.y - c.y) < _EPSILON:
+        d1, d2, mid, vertical = b.y - a.y, d.y - c.y, abs(c.x - b.x), True
+    elif abs(a.y - b.y) < _EPSILON and abs(c.y - d.y) < _EPSILON and abs(b.x - c.x) < _EPSILON:
+        d1, d2, mid, vertical = b.x - a.x, d.x - c.x, abs(c.y - b.y), False
+    else:
+        return None
+    if abs(d1) > _EPSILON and abs(d2) > _EPSILON and d1 * d2 < 0 and _EPSILON < mid < min_gap:
+        return vertical
+    return None
+
+
+def _hairpin_fixes(pts: list[Point], k: int, vertical: bool) -> list[list[Point]]:
+    """Candidate routes removing the hairpin a→b→c→d starting at index k."""
+    a, c, d = pts[k], pts[k + 2], pts[k + 3]
+    out = []
+    # 1) slide the outer corner a onto the second leg's line (needs a perpendicular feed into a)
+    if k > 0:
+        feed = pts[k - 1]
+        if (vertical and abs(feed.y - a.y) < _EPSILON) or (not vertical and abs(feed.x - a.x) < _EPSILON):
+            a2 = Point(c.x, a.y) if vertical else Point(a.x, c.y)
+            out.append([*pts[:k], a2, *pts[k + 3 :]])
+    # 2) mirror: slide the far corner d onto the first leg's line (d must not be the fixed end)
+    if k + 4 < len(pts):
+        nxt = pts[k + 4]
+        if (vertical and abs(d.y - nxt.y) < _EPSILON) or (not vertical and abs(d.x - nxt.x) < _EPSILON):
+            d2 = Point(a.x, d.y) if vertical else Point(d.x, a.y)
+            out.append([*pts[: k + 1], d2, *pts[k + 4 :]])
+    # 3) move the segment FEEDING leg 1 onto the hairpin's middle line (route overshoots, then
+    #    comes back): ..., P, F, a, b(=middle), c, d → ..., P, F', b, c, d with F' on the middle line
+    b = pts[k + 1]
+    if k >= 2:
+        prev, feed = pts[k - 2], pts[k - 1]
+        if vertical:  # legs vertical, middle horizontal at y=b.y; feed→a horizontal, prev→feed vertical
+            ok = abs(feed.y - a.y) < _EPSILON and abs(prev.x - feed.x) < _EPSILON
+            moved = Point(feed.x, b.y)
+        else:  # legs horizontal, middle vertical at x=b.x; feed→a vertical, prev→feed horizontal
+            ok = abs(feed.x - a.x) < _EPSILON and abs(prev.y - feed.y) < _EPSILON
+            moved = Point(b.x, feed.y)
+        if ok:
+            out.append([*pts[: k - 1], moved, *pts[k + 1 :]])
+    # 4) mirror of 3 on the far side: move the segment leaving leg 2 onto the middle line
+    if k + 5 < len(pts):
+        nxt, nxt2 = pts[k + 4], pts[k + 5]
+        if vertical:
+            ok = abs(d.y - nxt.y) < _EPSILON and abs(nxt.x - nxt2.x) < _EPSILON
+            moved = Point(nxt.x, c.y)
+        else:
+            ok = abs(d.x - nxt.x) < _EPSILON and abs(nxt.y - nxt2.y) < _EPSILON
+            moved = Point(c.x, nxt.y)
+        if ok:
+            out.append([*pts[: k + 3], moved, *pts[k + 5 :]])
+    return out
+
+
+def _collapse_hairpins(
+    waypoints: list[Point],
+    min_gap: float,
+    obstacles: list[Rectangle] | RectGrid | None = None,
+    accept: Callable[[list[Point]], bool] | None = None,
+) -> list[Point]:
+    """Remove narrow hairpins: two opposite legs joined by a segment shorter than ``min_gap``.
+
+    Such jogs come from snapping A*'s grid path onto exact anchors; later stages used to
+    amplify them into hooks and self-crossing loops. A fix is applied only if the resulting
+    route stays orthogonal, has no U-turn or self-crossing, and crosses no obstacle. The
+    route's first and last points (anchors) never move.
+    """
+    pts = list(waypoints)
+    grid = obstacles if isinstance(obstacles, RectGrid) else RectGrid(obstacles or [], cell=100.0)
+    # obstacles the route already crosses were made passable for it (trapped end point):
+    # do not let them veto a fix
+    crossed = {
+        id(r) for p, q in zip(pts, pts[1:], strict=False) for r in grid.query(p, q) if _segment_hits_rect(p, q, r)
+    }
+    for _ in range(len(pts)):
+        for k in range(len(pts) - 3):
+            vertical = _hairpin_at(pts, k, min_gap)
+            if vertical is None:
+                continue
+            fixed = next(
+                (
+                    c
+                    for c in _hairpin_fixes(pts, k, vertical)
+                    if _route_is_clean(c, grid, crossed) and (accept is None or accept(c))
+                ),
+                None,
+            )
+            if fixed is not None:
+                pts = fixed
+                break
+        else:
+            break
+    return pts

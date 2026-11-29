@@ -313,3 +313,86 @@ class TestResolveDoubleCrossingsVertical:
         out = resolve_double_crossings([crm, od])
         assert count_crossings(out[0], out[1]) == 0
         assert (out[0][0], out[0][-1], out[1][0], out[1][-1]) == (crm[0], crm[-1], od[0], od[-1])
+
+
+class TestCollapseHairpins:
+    """Tiny jogs between opposite legs (A* grid snapping near anchors) are collapsed."""
+
+    def test_kubernetes_jog(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import _collapse_hairpins
+
+        wps = [Point(662, 64), Point(560, 64), Point(560, 60), Point(568, 60), Point(568, 220)]
+        assert _collapse_hairpins(wps, 20.0) == [Point(662, 64), Point(568, 64), Point(568, 220)]
+
+    def test_corpus_jog(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import _collapse_hairpins
+
+        wps = [Point(1696, 1013), Point(1696, 975), Point(1600, 975), Point(1600, 980), Point(1607, 980), Point(1607, 942)]
+        out = _collapse_hairpins(wps, 20.0)
+        from src.pyArchimate.view.layout.routing.segment_separation import _hairpin_at
+
+        assert (out[0], out[-1]) == (wps[0], wps[-1])
+        assert len(out) == 4
+        assert all(_hairpin_at(out, k, 20.0) is None for k in range(len(out) - 3)), out
+        assert all(p.x == q.x or p.y == q.y for p, q in zip(out, out[1:], strict=False))
+
+    def test_anchor_side_mirror(self) -> None:
+        """When the outer corner is the fixed start anchor, the far corner moves instead."""
+        from src.pyArchimate.view.layout.routing.segment_separation import _collapse_hairpins
+
+        wps = [Point(560, 64), Point(560, 60), Point(568, 60), Point(568, 220), Point(700, 220)]
+        out = _collapse_hairpins(wps, 20.0)
+        assert out[0] == wps[0] and out[-1] == wps[-1]
+        assert out == [Point(560, 64), Point(560, 220), Point(700, 220)]
+
+    def test_refused_when_it_hits_a_node(self) -> None:
+        """The mirror fix covers new ground (x=560 from 64 to 220); a node there vetoes it."""
+        from src.pyArchimate.view.layout.routing.segment_separation import _collapse_hairpins
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        wps = [Point(560, 64), Point(560, 60), Point(568, 60), Point(568, 220), Point(700, 220)]
+        node = Rectangle(555, 150, 10, 20)  # crossed by the fix's x=560 leg, not by the original
+        assert _collapse_hairpins(wps, 20.0, [node]) == wps
+
+    def test_wide_u_untouched(self) -> None:
+        from src.pyArchimate.view.layout.routing.segment_separation import _collapse_hairpins
+
+        wps = [Point(0, 0), Point(0, 100), Point(50, 100), Point(50, 0)]  # 50 px wide: a real detour
+        assert _collapse_hairpins(wps, 20.0) == wps
+
+
+class TestNoSelfCrossingMoves:
+    def test_terminal_push_keeps_routes_loop_free(self) -> None:
+        """A clean route stays loop-free after its end run is pushed off the node edge."""
+        from src.pyArchimate.view.layout.routing.segment_separation import _self_crosses, separate_terminal_runs
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        broker = Rectangle(370, 180, 160, 80)
+        r1 = [Point(700, 64), Point(600, 64), Point(600, 24), Point(568, 24), Point(568, 220)]
+        assert not _self_crosses(r1)
+        r2 = [Point(568, 230), Point(568, 400), Point(900, 400)]
+        out = separate_terminal_runs([r1, r2], {(0, -1): broker, (1, 0): broker}, 20.0)
+        assert not _self_crosses(out[0]) and not _self_crosses(out[1])
+
+    def test_min_turn_backward_shift_rejects_self_crossing(self) -> None:
+        """Traced cause: the backward shift grew an 8 px jog into a hook crossing the first leg."""
+        from src.pyArchimate.view.layout.routing.segment_separation import _enforce_min_turn_segment, _self_crosses
+
+        # the traced jog is already a tiny 4 px loop; min-turn must not GROW it into a hook
+        # (removing it is _collapse_hairpins' job, which runs earlier in the pipeline)
+        wps = [Point(662, 64), Point(560, 64), Point(560, 60), Point(568, 60), Point(568, 220)]
+        assert _self_crosses(wps)
+        assert _enforce_min_turn_segment(wps, 40) == wps
+
+
+def test_collapse_hairpin_by_moving_feed_segment() -> None:
+    """ecommerce case: route overshoots past the target edge, comes back and drops 9 px into the end."""
+    from src.pyArchimate.view.layout.routing.segment_separation import _collapse_hairpins
+    from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+    node = Rectangle(2180, 345, 120, 55)  # target: left edge x=2180, top y=345
+    wps = [Point(1920, 300), Point(2197, 300), Point(2197, 340), Point(2157, 340), Point(2157, 349), Point(2180, 349)]
+    from src.pyArchimate.view.layout.routing.segment_separation import _merge_collinear_adjacent
+
+    out = _merge_collinear_adjacent(_collapse_hairpins(wps, 20.0, [node]))
+    assert out == [Point(1920, 300), Point(2157, 300), Point(2157, 349), Point(2180, 349)]

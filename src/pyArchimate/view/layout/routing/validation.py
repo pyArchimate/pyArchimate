@@ -52,6 +52,8 @@ ViolationKind = Literal[
     "unroutable",
     "inconsistent_bendpoint",
     "uturn",
+    "self_crossing",
+    "hairpin",
 ]
 
 _XSI_TYPE = "{http://www.w3.org/2001/XMLSchema-instance}type"
@@ -257,6 +259,36 @@ def uturn_points(points: list[Point] | tuple[Point, ...], tol: float = ORTHO_TOL
     return out
 
 
+def self_crossing_points(points: list[Point] | tuple[Point, ...]) -> list[tuple[int, int]]:
+    """Pairs (i, j) of non-adjacent segments of ONE route that strictly cross (a loop)."""
+    from .segment_separation import _seg_cross
+
+    out = []
+    for i in range(len(points) - 1):
+        for j in range(i + 2, len(points) - 1):
+            if _seg_cross(points[i], points[i + 1], points[j], points[j + 1]) is not None:
+                out.append((i, j))
+    return out
+
+
+def hairpin_points(points: list[Point] | tuple[Point, ...], min_gap: float, tol: float = ORTHO_TOL) -> list[int]:
+    """Indices k where segments k and k+2 are parallel, opposite, and joined by a segment < min_gap."""
+    out = []
+    for k in range(len(points) - 3):
+        a, b, c, d = points[k], points[k + 1], points[k + 2], points[k + 3]
+        vertical_legs = abs(a.x - b.x) <= tol and abs(c.x - d.x) <= tol and abs(b.y - c.y) <= tol
+        horizontal_legs = abs(a.y - b.y) <= tol and abs(c.y - d.y) <= tol and abs(b.x - c.x) <= tol
+        if vertical_legs:
+            d1, d2, mid = b.y - a.y, d.y - c.y, abs(c.x - b.x)
+        elif horizontal_legs:
+            d1, d2, mid = b.x - a.x, d.x - c.x, abs(c.y - b.y)
+        else:
+            continue
+        if abs(d1) > tol and abs(d2) > tol and d1 * d2 < 0 and tol < mid < min_gap:
+            out.append(k)
+    return out
+
+
 def edge_range(config: RoutingConfig | None) -> tuple[float, float]:
     """Allowed endpoint fraction range ``[p, 1-p]`` with ``p = max(corner_clearance_pct, 5 %)``."""
     pct = (config or RoutingConfig()).corner_clearance_pct
@@ -313,6 +345,7 @@ class _Rules:
     hi: float
     ortho_tol: float
     edge_tol: float
+    min_gap: float
 
 
 # ---------------------------------------------------------------------------
@@ -370,6 +403,10 @@ def _check_connection(conn: _Conn, geo: _Geometry, rules: _Rules) -> ConnectionR
                 )
     for i in uturn_points(pts, rules.ortho_tol):
         violations.append(Violation("uturn", i, None, f"route reverses at {_fmt(pts[i])}"))
+    for i, j in self_crossing_points(pts):
+        violations.append(Violation("self_crossing", i, None, f"segment {i} crosses segment {j} of the same route"))
+    for k in hairpin_points(pts, rules.min_gap, rules.ortho_tol):
+        violations.append(Violation("hairpin", k, None, f"route doubles back through a narrow loop at {_fmt(pts[k + 1])}"))
     for i in diagonal_segments(pts, rules.ortho_tol):
         violations.append(Violation("diagonal", i, None, f"segment {i} {_fmt(pts[i])}->{_fmt(pts[i + 1])}"))
     start, v_start = _check_endpoint("start", src, pts[0], rules)
@@ -644,7 +681,7 @@ def validate_routing(
     """
     lo, hi = _resolve_range(config, edge_range)
     source_kind, geo = _load(target, view_name, marker_len, edge_tol)
-    rules = _Rules(anchor_model, lo, hi, ortho_tol, edge_tol)
+    rules = _Rules(anchor_model, lo, hi, ortho_tol, edge_tol, (config or RoutingConfig()).min_segment_gap)
     reports = tuple(_check_connection(c, geo, rules) for c in geo.conns)
     return RoutingReport(source_kind, anchor_model, reports)  # type: ignore[arg-type]
 
@@ -663,5 +700,7 @@ __all__ = [
     "edge_range",
     "projection_anchor",
     "uturn_points",
+    "self_crossing_points",
+    "hairpin_points",
     "validate_routing",
 ]

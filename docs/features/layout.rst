@@ -303,8 +303,9 @@ modifies its input.
 Rules:
 
 - **Orthogonality**: every segment is horizontal or vertical (0.5 px tolerance).
-- **No U-turns**: the drawn route, including the line ends computed by the anchor model,
-  never doubles back on itself along one line.
+- **No U-turns, loops or hairpins**: the drawn route, including the line ends computed by
+  the anchor model, never doubles back on a line, never crosses itself, and never makes a
+  narrow loop (two opposite legs closer than ``min_segment_gap``).
 - **Edge range**: each endpoint lies on a source or target edge at a fraction in
   ``[p, 1 - p]`` with ``p = max(corner_clearance_pct, 0.05)``. Endpoints therefore never
   leave the 5 %–95 % band of an edge. Pass ``edge_range=(lo, hi)`` to override (clamped to
@@ -332,6 +333,8 @@ Routing guarantees and limits
 - ``RoutingConfig(strict_invariants=True)`` raises ``RoutingInvariantError`` naming the
   first post-processing stage that produced a diagonal segment.
 - Groups and other containers are not obstacles: routes may cross a group's area.
+- An obstacle that contains a connection's own end point (e.g. a note overlapping an
+  element in a hand-drawn view) is passable for that connection only.
 - Two routes that cross each other twice (typically nested U shapes) are untangled by
   exchanging the positions of a pair of their parallel segments, when that is collision-free
   and adds no crossing elsewhere.

@@ -147,3 +147,16 @@ def test_blocked_goal_fails_fast() -> None:
     om = ObstacleMap([rect(500, 500, 100, 100)], resolution=10.0)
     assert om.find_corridor(Point(0, 0), Point(550, 550), 0.0) is None
     assert om.last_visited == 0
+
+
+def test_passable_cells_let_route_reach_goal_inside_obstacle() -> None:
+    """Feature 018: an obstacle that traps a connection's end can be made passable for that route."""
+    from src.pyArchimate.view.layout.core import RoutingConfig
+
+    note = rect(400, 0, 200, 100)
+    om = ObstacleMap([note], resolution=10.0, config=RoutingConfig(node_clearance=0))
+    goal = Point(450, 50)  # inside the note
+    assert om.find_corridor(Point(0, 50), goal, 0.0) is None
+    passable = om._get_obstacle_cells(note)
+    path = om.find_corridor(Point(0, 50), goal, 0.0, passable=passable)
+    assert path is not None

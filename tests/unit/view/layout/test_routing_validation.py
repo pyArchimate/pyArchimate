@@ -411,3 +411,35 @@ class TestUTurnDetection:
         conn.add_bendpoint(_bp(207, 248), _bp(207, 372), _bp(167, 372), _bp(167, 412))
         rep = validate_routing(view, anchor_model="orthogonal")
         assert rep.ok, rep.format()
+
+
+class TestSelfCrossingAndHairpin:
+    """Route-only ecommerce run: Kubernetes Cluster → Message Broker crossed itself."""
+
+    def _view(self, bps):
+        model = Model("k")
+        a = model.add(ArchiType.Node, "Kubernetes Cluster")
+        b = model.add(ArchiType.SystemSoftware, "Message Broker")
+        rel = model.add_relationship(source=a, target=b, rel_type="Association")
+        view = model.add(ArchiType.View, "V")
+        na = view.add(a, x=700, y=40, w=160, h=80)
+        nb = view.add(b, x=370, y=180, w=160, h=80)
+        conn = view.add_connection(ref=rel, source=na, target=nb)
+        conn.add_bendpoint(*[_bp(x, y) for x, y in bps])
+        return view
+
+    def test_self_crossing_detected(self) -> None:
+        view = self._view([(662, 65), (560, 65), (560, 25), (608, 25), (608, 220), (568, 220)])
+        kinds = {v.kind for v in validate_routing(view, anchor_model="orthogonal").connections[0].violations}
+        assert "self_crossing" in kinds
+
+    def test_hairpin_detected(self) -> None:
+        # up 4 px, right 8 px, down: two opposite legs joined by an 8 px segment (< min_segment_gap 20)
+        view = self._view([(662, 64), (560, 64), (560, 60), (568, 60), (568, 220)])
+        kinds = {v.kind for v in validate_routing(view, anchor_model="orthogonal").connections[0].violations}
+        assert "hairpin" in kinds
+
+    def test_clean_route_passes(self) -> None:
+        view = self._view([(662, 64), (568, 64), (568, 220)])
+        rep = validate_routing(view, anchor_model="orthogonal")
+        assert rep.ok, rep.format()

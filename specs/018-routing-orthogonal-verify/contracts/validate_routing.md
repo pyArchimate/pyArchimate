@@ -29,3 +29,5 @@ CLI (dev script): `poetry run python scripts/validate_routing.py <file> [--ancho
 `auto_route` additions:
 - `RoutingConfig.strict_invariants: bool = False`. When True, `auto_route` asserts orthogonality after every post-processing stage and raises `RoutingInvariantError` naming the stage.
 - `LayoutResult.warnings` keeps the `skipped connection` text, now followed by `"; orthogonal fallback applied"`.
+
+Violations (feature 018, updated): `diagonal`, `edge_fraction`, `off_edge`, `bendpoint_inside_node`, `inconsistent_bendpoint`, `uturn` (doubling back on a line), `self_crossing` (a route crossing itself), and `hairpin` (two opposite legs joined by a segment shorter than `RoutingConfig.min_segment_gap`). All are evaluated on the route as drawn, line ends included.

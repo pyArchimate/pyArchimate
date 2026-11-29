@@ -377,3 +377,36 @@ Open legacy failures in `test_tutorial_svg_requirements.py`, both genuine trade-
   - Tutorial: 0 double crossings at grid 60, 80 and 240 (was 7/4/5); `test_no_pair_of_connections_crosses_twice` added.
   - Corpus: 1318 → 801 double-crossing pairs. The rest need non-swap moves or involve terminal segments.
   - 500-node benchmark: ~11.6 s with coverage (limit 15 s).
+
+## Implementation Log (2026-11-29, session 8): loops and huge detours in route-only runs
+
+- **Finding** (route-only on `examples/ecommerce.archimate`):
+  - 12 routes took huge U-turns around the diagram, 3–19× the direct length. Each was the outer-corridor fallback.
+  - 1 route crossed itself (Kubernetes Cluster→Message Broker).
+- **Root causes**:
+  - View-title Labels (380×85) overlap elements, so anchors were inside an obstacle and A* could never start or finish.
+  - Tiny A*/exact-anchor jogs (4–8 px) were grown by min-turn extension into hooks, then pushed or swapped into self-crossings.
+  - The validator checked neither loops nor hairpins.
+- [X] T008c `validate_routing`: new violations `self_crossing` (`self_crossing_points`) and `hairpin` (`hairpin_points`), checked on the drawn route.
+- [X] T024c Trapped end points: `ObstacleMap.find_corridor(passable=…, budget_scale=…)`. `_trap_cells` makes an obstacle that physically contains a connection's own anchor passable for that connection only (user decision). The last A* attempt before the geometric fallback gets a 4× budget.
+- [X] T022h `_collapse_hairpins` removes narrow hairpins with four candidate fixes:
+  1. slide the outer corner;
+  2. the mirror of 1;
+  3. move the feeding segment onto the middle line;
+  4. the mirror of 3.
+
+  A fix is used only if the route stays orthogonal, has no U-turn or self-crossing, and crosses no obstacle the original didn't cross. It runs in cleanup before min-turn, and in `_finalize_route`, including hairpins formed with the drawn line ends (`_collapse_drawn_hairpins`; ends move only along their normal, by at most `min_gap`).
+- [X] T022i Every move is guarded: no self-crossing and no diagonal. This covers min-turn forward and backward shifts, displacement, terminal pushes, swaps and backtrack fixes.
+- [X] T035e `_finalize_route` adopts each clean-up candidate only if the drawn route's defects (`_drawn_defects`: diagonals, U-turns, self-crossings, hairpins) improve, or stay at 0.
+- [X] T041c Safety net `_reroute_defective`: a connection whose drawn route still has defects is re-routed alone through a minimal pipeline, and the better result is kept.
+- Performance: a shared `RectGrid` for trap and hairpin checks; the 500-node benchmark takes ~9.6 s with coverage.
+- Result on ecommerce route-only:
+
+  | | Before | After |
+  |---|---|---|
+  | Geometric fallbacks | 12 | 0 |
+  | Self-crossings | 1 | 0 |
+  | Worst length/direct | 18.6 | 1.71 |
+  | `validate_routing` (both models) | – | 134/134 |
+
+  Corpus 110/110 with the new checks, plus `test_ecommerce_route_only_no_detours`.

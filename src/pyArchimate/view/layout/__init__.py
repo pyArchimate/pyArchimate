@@ -13,12 +13,15 @@ from .layout_engine import apply_node_positions, assign_grid_cells
 from .routing.fallback import orthogonal_fallback
 from .routing.obstacle_map import ObstacleMap
 from .routing.segment_separation import (
+    RectGrid,
     SegmentGrid,
+    _collapse_hairpins,
     _enforce_min_turn_segment,
     _merge_collinear_adjacent,
     _repair_orthogonality,
     _seg_is_horizontal,
     _seg_is_vertical,
+    _self_crosses,
     _snap_route_to_pixels,
     displace_collinear_segments,
     remove_uturn_waypoints,
@@ -28,7 +31,15 @@ from .routing.segment_separation import (
 from .routing.segment_separation import (
     _intervals_overlap as _ivl_overlap,
 )
-from .routing.validation import MIN_EDGE_FRACTION, RoutingReport, diagonal_segments, uturn_points, validate_routing
+from .routing.validation import (
+    MIN_EDGE_FRACTION,
+    RoutingReport,
+    diagonal_segments,
+    hairpin_points,
+    self_crossing_points,
+    uturn_points,
+    validate_routing,
+)
 from .utils.geometry import Point, Rectangle, compute_corner_clearance
 
 
@@ -563,11 +574,12 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
 
         # Collect all processed waypoints for final collinear overlap detection
         all_final_wps = []
+        obstacle_grid = RectGrid(obstacles, cell=100.0)
         route_index = SegmentGrid(separated, cell=max(4.0 * config.min_segment_gap, 100.0))
         for ci, (conn, wps) in enumerate(zip(conn_refs, separated, strict=False)):
             conn.remove_all_bendpoints()
             too_close = _too_close_to_others(ci, separated, route_index, config.min_segment_gap)
-            all_final_wps.append(_cleanup_waypoints(conn, wps, nodes_dict, config, too_close, obstacles))
+            all_final_wps.append(_cleanup_waypoints(conn, wps, nodes_dict, config, too_close, obstacles, obstacle_grid))
 
         # Final pass: detect and separate remaining collinear overlaps
         from .routing.segment_separation import displace_collinear_segments
@@ -594,10 +606,17 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
         # perpendicularly onto the edge. Snap to whole pixels so .archimate offsets are exact.
         end_rects = _end_rects(conn_refs, nodes_dict)
         final_separated = [
-            _finalize_route(wps, end_rects.get((ci, 0)), end_rects.get((ci, -1)))
+            _finalize_route(
+                wps, end_rects.get((ci, 0)), end_rects.get((ci, -1)), config.min_segment_gap, obstacle_grid
+            )
             for ci, wps in enumerate(final_separated)
         ]
         _check_invariants("_finalize_route", conn_refs, final_separated, config)
+
+        # Safety net: a connection whose drawn route still loops, doubles back or zig-zags is
+        # re-routed on its own through a minimal pipeline (no cross-route adjustments).
+        final_separated = _reroute_defective(final_separated, conn_refs, nodes_dict, om, config, end_rects, obstacle_grid)
+        _check_invariants("_reroute_defective", conn_refs, final_separated, config)
 
         # Add bendpoints to connections
         for conn, wps in zip(conn_refs, final_separated, strict=False):
@@ -643,6 +662,7 @@ def _exit_edge(node: Any, other_node: Any) -> str:
     return "bottom" if dy >= 0 else "top"
 
 
+_LAST_ATTEMPT_BUDGET_SCALE = 4.0  # larger A* budget before resorting to the outer-corridor route
 _ANCHOR_OUT_MARGIN = 3.0  # px beyond clearance + one grid cell, so the anchor cell is free
 
 
@@ -853,11 +873,14 @@ def _cleanup_waypoints(
     config: RoutingConfig,
     too_close: Any = None,
     obstacle_rects: list[Rectangle] | None = None,
+    rect_grid: RectGrid | None = None,
 ) -> list[Point]:
     """Per-connection cleanup: stub fix → merge → min-turn → u-turn removal → min-turn → snap → interior removal."""
     rects = obstacle_rects if obstacle_rects is not None else _obstacle_rects(nodes_dict)
+    grid = RectGrid(rects, cell=100.0) if rect_grid is None else rect_grid
     stages: list[tuple[str, Any]] = [
         ("_fix_endpoint_stubs", _fix_endpoint_stubs),
+        ("_collapse_hairpins", lambda w: _collapse_hairpins(w, config.min_segment_gap, grid)),
         ("_merge_collinear_adjacent", _merge_collinear_adjacent),
         (
             "_enforce_min_turn_segment",
@@ -893,6 +916,36 @@ def _with_penalty(om: ObstacleMap, penalty: float) -> RoutingConfig:
     return RoutingConfig(node_clearance=int(getattr(om, "_node_clearance", 0)), crossing_penalty=penalty)
 
 
+def _trap_cells(
+    om: ObstacleMap, anchors: tuple[Point, Point], req: _RouteRequest, nodes_dict: dict[str, Any]
+) -> set[tuple[int, int]] | None:
+    """Cells of obstacles that physically contain one of this connection's anchors (feature 018).
+
+    In hand-drawn views a note/label (or another element) can overlap the area where an end
+    point must go; A* could then never start or finish. Such an obstacle is passable for this
+    connection only. Obstacles merely near the anchor (clearance zone) are not affected.
+    """
+    grid = getattr(om, "node_grid", None)
+    if grid is None:
+        grid = RectGrid(getattr(om, "node_rects", None) or _obstacle_rects(nodes_dict), cell=100.0)
+        om.node_grid = grid  # type: ignore[attr-defined]
+    own = {_node_rect_key(req.src_node), _node_rect_key(req.tgt_node)}
+    cells: set[tuple[int, int]] = set()
+    for a in anchors:
+        if om._to_cell(a.x, a.y) not in om._cells:
+            continue
+        for r in grid.query(a, a):
+            if (r.x, r.y, r.width, r.height) in own:
+                continue
+            if r.x <= a.x <= r.x + r.width and r.y <= a.y <= r.y + r.height:
+                cells |= om._get_obstacle_cells(r)
+    return cells or None
+
+
+def _node_rect_key(node: Any) -> tuple[float, float, float, float]:
+    return float(node.x), float(node.y), float(node.w), float(node.h)
+
+
 def _find_route(
     req: _RouteRequest,
     om: ObstacleMap,
@@ -910,7 +963,7 @@ def _find_route(
     """
     kind: str | None = None
     src, tgt = req.src_anchor, req.tgt_anchor
-    path = om.find_corridor(src, tgt, penalty)
+    path = om.find_corridor(src, tgt, penalty, passable=_trap_cells(om, (src, tgt), req, nodes_dict))
     obstacles: list[Rectangle] = []
     if path is None:
         kind = "relaxed"
@@ -919,7 +972,15 @@ def _find_route(
         # not land on a neighbouring node that sits inside the normal clearance distance.
         near = om.resolution + _ANCHOR_OUT_MARGIN
         src, tgt = _pull_anchor(src, req.src_node, near), _pull_anchor(tgt, req.tgt_node, near)
-        path = om.relaxed_map(obstacles).find_corridor(src, tgt, penalty)
+        relaxed = om.relaxed_map(obstacles)
+        relaxed.node_grid = getattr(om, "node_grid", None) or RectGrid(obstacles, cell=100.0)  # type: ignore[attr-defined]
+        path = relaxed.find_corridor(
+            src,
+            tgt,
+            penalty,
+            passable=_trap_cells(relaxed, (src, tgt), req, nodes_dict),
+            budget_scale=_LAST_ATTEMPT_BUDGET_SCALE,
+        )
     if path is not None:
         wps = _apply_exact_anchors(path, src, tgt, req.src_node, req.tgt_node)
     else:
@@ -950,8 +1011,56 @@ def _end_rects(conns: list[Any], nodes_dict: dict[str, Any]) -> dict[tuple[int, 
     return ends
 
 
+def _reroute_defective(
+    routes: list[list[Point]],
+    conns: list[Any],
+    nodes_dict: dict[str, Any],
+    om: ObstacleMap,
+    config: RoutingConfig,
+    end_rects: dict[tuple[int, int], Rectangle],
+    obstacle_grid: RectGrid,
+) -> list[list[Point]]:
+    """Re-route connections whose drawn route still has defects, keeping the better result.
+
+    Defects = diagonals, U-turns, self-crossings and hairpins of the route as Archi draws it.
+    The minimal pipeline skips the cross-route separation steps, which are what occasionally
+    turn small jogs into loops on crowded views.
+    """
+    gap = config.min_segment_gap
+    defective = [
+        ci
+        for ci, w in enumerate(routes)
+        if _drawn_defects(w, end_rects.get((ci, 0)), end_rects.get((ci, -1)), gap) > 0
+    ]
+    if not defective:
+        return routes
+    anchors = _precompute_spread_anchors([conns[ci] for ci in defective], nodes_dict, config, om.resolution)
+    out = list(routes)
+    for ci in defective:
+        conn = conns[ci]
+        uid = getattr(conn, "uuid", str(id(conn)))
+        src_node = nodes_dict.get(getattr(conn, "_source", None) or "")
+        tgt_node = nodes_dict.get(getattr(conn, "_target", None) or "")
+        sa, ta = anchors.get((uid, "src")), anchors.get((uid, "tgt"))
+        if src_node is None or tgt_node is None or sa is None or ta is None:
+            continue
+        wps, _kind = _find_route(_RouteRequest(src_node, tgt_node, sa, ta), om, nodes_dict, config, config.crossing_penalty)
+        wps = _repair_orthogonality(
+            _merge_collinear_adjacent(_collapse_hairpins(_fix_endpoint_stubs(wps), gap, obstacle_grid))
+        )
+        src_r, tgt_r = end_rects.get((ci, 0)), end_rects.get((ci, -1))
+        candidate = _finalize_route(wps, src_r, tgt_r, gap, obstacle_grid)
+        if _drawn_defects(candidate, src_r, tgt_r, gap) < _drawn_defects(out[ci], src_r, tgt_r, gap):
+            out[ci] = candidate
+    return out
+
+
 def _finalize_route(
-    wps: list[Point], src_rect: Rectangle | None = None, tgt_rect: Rectangle | None = None
+    wps: list[Point],
+    src_rect: Rectangle | None = None,
+    tgt_rect: Rectangle | None = None,
+    min_gap: float = 20.0,
+    obstacles: list[Rectangle] | RectGrid | None = None,
 ) -> list[Point]:
     """Exactly orthogonal, whole-pixel route with redundant collinear points merged (feature 018).
 
@@ -963,11 +1072,93 @@ def _finalize_route(
     if not wps:
         return wps
     pts = _merge_collinear_adjacent(_snap_route_to_pixels(wps))
+
+    def defects(w: list[Point]) -> int:
+        return _drawn_defects(w, src_rect, tgt_rect, min_gap)
+
+    def better(candidates: list[list[Point]]) -> None:
+        # adopt the candidate with the fewest defects in the route Archi draws (both line
+        # ends), only if it improves on the current route or keeps it defect-free
+        nonlocal pts
+        current = defects(pts)
+        scored = sorted(((defects(c), i, c) for i, c in enumerate(candidates) if c and c != pts), key=lambda t: t[:2])
+        if scored and (scored[0][0] < current or scored[0][0] == current == 0):
+            pts = scored[0][2]
+
+    better([_merge_collinear_adjacent(_collapse_hairpins(pts, min_gap, obstacles))])
+    better([_collapse_drawn_hairpins(pts, src_rect, tgt_rect, min_gap, obstacles)])
     if tgt_rect is not None:
-        pts = _drop_backtracking_end(pts, tgt_rect)
+        better(_backtrack_candidates(pts, tgt_rect))
     if src_rect is not None:
-        pts = list(reversed(_drop_backtracking_end(list(reversed(pts)), src_rect)))
+        better([list(reversed(c)) for c in _backtrack_candidates(list(reversed(pts)), src_rect)])
     return pts
+
+
+def _drawn_defects(pts: list[Point], src_rect: Rectangle | None, tgt_rect: Rectangle | None, min_gap: float) -> int:
+    """Diagonals + U-turns + self-crossings + hairpins of the route as drawn, line ends included."""
+    drawn = list(pts)
+    if src_rect is not None and drawn and _faces_edge(drawn[0], src_rect):
+        drawn.insert(0, _edge_projection(drawn[0], src_rect))
+    if tgt_rect is not None and drawn and _faces_edge(drawn[-1], tgt_rect):
+        drawn.append(_edge_projection(drawn[-1], tgt_rect))
+    return (
+        len(diagonal_segments(drawn))
+        + len(uturn_points(drawn))
+        + len(self_crossing_points(drawn))
+        + len(hairpin_points(drawn, min_gap))
+    )
+
+
+def _collapse_drawn_hairpins(
+    pts: list[Point],
+    src_rect: Rectangle | None,
+    tgt_rect: Rectangle | None,
+    min_gap: float,
+    obstacles: list[Rectangle] | RectGrid | None,
+) -> list[Point]:
+    """Collapse hairpins that involve the line ends Archi draws (projection onto the edge).
+
+    The drawn ends are appended as fixed points, hairpins are collapsed, and the ends are
+    stripped again. The result is kept only if its new first/last bendpoints still face their
+    node edge (so Archi's OrthogonalAnchor keeps projecting them straight).
+    """
+    if src_rect is None or tgt_rect is None or len(pts) < 2:
+        return pts
+    if not (_faces_edge(pts[0], src_rect) and _faces_edge(pts[-1], tgt_rect)):
+        return pts
+    drawn = [_edge_projection(pts[0], src_rect), *pts, _edge_projection(pts[-1], tgt_rect)]
+    if not hairpin_points(drawn, min_gap):
+        return pts
+
+    def ends_ok(candidate: list[Point]) -> bool:
+        # each end may only move along its edge normal, by at most min_gap, and keep facing it
+        inner = candidate[1:-1]
+        return (
+            len(inner) >= 1
+            and _faces_edge(inner[0], src_rect)
+            and _faces_edge(inner[-1], tgt_rect)
+            and _same_edge_position(pts[0], inner[0], src_rect, min_gap)
+            and _same_edge_position(pts[-1], inner[-1], tgt_rect, min_gap)
+        )
+
+    collapsed = _collapse_hairpins(drawn, min_gap, obstacles, accept=ends_ok)
+    # strip the drawn ends BEFORE merging, so an anchor collinear with its stub is kept
+    inner = _merge_collinear_adjacent(collapsed[1:-1])
+    return inner if inner and ends_ok(collapsed) else pts
+
+
+def _same_edge_position(old: Point, new: Point, r: Rectangle, max_normal_move: float) -> bool:
+    """``new`` faces the same edge of ``r`` at the same along-edge coordinate as ``old``.
+
+    It may move only perpendicular to the edge (along the stub), by at most ``max_normal_move``.
+    """
+    if r.y <= old.y < r.y + r.height:  # left/right edge: along-edge coordinate is y
+        return (
+            abs(old.y - new.y) < _EPS_STUB
+            and (old.x < r.x) == (new.x < r.x)
+            and abs(old.x - new.x) <= max_normal_move
+        )
+    return abs(old.x - new.x) < _EPS_STUB and (old.y < r.y) == (new.y < r.y) and abs(old.y - new.y) <= max_normal_move
 
 
 def _faces_edge(pt: Point, r: Rectangle) -> bool:
@@ -977,18 +1168,19 @@ def _faces_edge(pt: Point, r: Rectangle) -> bool:
     return in_x != in_y
 
 
-def _drop_backtracking_end(pts: list[Point], r: Rectangle) -> list[Point]:
-    """Fix a route whose last segment points away from node ``r`` (Archi would draw a U-turn).
+def _backtrack_candidates(pts: list[Point], r: Rectangle) -> list[list[Point]]:
+    """Fixes for a route whose last segment points away from node ``r`` (Archi would draw a U-turn).
 
-    Preferred: slide the run before the stub out onto the anchor's line, then drop the stub,
-    so the end keeps its full stub length (the SVG arrow marker needs room). If that would
-    reverse the feeding segment, just drop the stub.
+    1. slide the run before the stub out onto the anchor's line and drop the stub (keeps a
+       full stub; the SVG arrow marker needs room);
+    2. just drop the stub (the previous point already faces the edge).
+    Returns [] when the end does not backtrack.
     """
     if len(pts) < 3:
-        return pts
+        return []
     prev, last = pts[-2], pts[-1]
     if not (_faces_edge(prev, r) and _faces_edge(last, r) and _moves_outward(prev, last, r)):
-        return pts
+        return []
     horizontal = abs(prev.y - last.y) < _EPS_STUB
     candidates: list[list[Point]] = []
     if len(pts) >= 4:
@@ -997,12 +1189,16 @@ def _drop_backtracking_end(pts: list[Point], r: Rectangle) -> list[Point]:
         slid_end = Point(last.x, prev.y) if horizontal else Point(prev.x, last.y)
         candidates.append(_merge_collinear_adjacent([*pts[:-3], slid_start, slid_end]))
     candidates.append(pts[:-1])
-    for cand in candidates:
+    return candidates
+
+
+def _drop_backtracking_end(pts: list[Point], r: Rectangle) -> list[Point]:
+    """First backtrack fix whose drawn end (towards ``r``) is clean, else ``pts`` unchanged."""
+    for cand in _backtrack_candidates(pts, r):
         drawn = [*cand, _edge_projection(cand[-1], r)]  # include the line end Archi draws
-        if not uturn_points(drawn) and not diagonal_segments(drawn):
+        if not uturn_points(drawn) and not diagonal_segments(drawn) and not _self_crosses(drawn):
             return cand
     return pts
-
 
 def _edge_projection(pt: Point, r: Rectangle) -> Point:
     """Perpendicular projection of a point facing an edge of ``r`` onto that edge."""
