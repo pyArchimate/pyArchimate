@@ -351,3 +351,15 @@ Open legacy failures in `test_tutorial_svg_requirements.py`, both genuine trade-
   - Tutorial: 0 exact overlaps at grid 60, 120 and 240; `test_no_overlapping_parallel_segments` added.
   - Corpus: views with overlaps went from 63/110 to 49/110 (112 pairs); these are the cramped scattered random layouts (40 px node gaps, default clearance). Still open.
   - 500-node benchmark: ~10.4 s with coverage (limit 15 s).
+
+## Implementation Log (2026-11-29, session 6): U-turn at a line end in Archi
+
+- **Finding**: the line end at App Server on Order Manager → App Server doubled back in Archi, but not in the SVG. The route ended `(167,412) → (173,412)`, moving *away* from the node to the anchor; Archi's OrthogonalAnchor then drew `(173,412) → (160,412)` back to the edge.
+- [X] T008b `validate_routing` reports a `uturn` violation (`uturn_points`) on the drawn route, line ends included. This gates the tutorial, the corpus and the CLI, and it exposed 21 more end U-turns in the corpus.
+- [X] T035d `_finalize_route(wps, src_rect, tgt_rect)` → `_drop_backtracking_end`. When the last or first segment moves outward along the edge normal and the point before it already faces the edge:
+  - first choice: slide the run before it onto the anchor's line and drop the stub, which keeps a full stub (the SVG arrow marker needs about 8 px);
+  - otherwise: drop the stub.
+
+  A candidate is used only if the route, including the line end Archi draws, has no U-turn and no diagonal.
+- [X] T022f `_choose_shift` rejects candidates that touch a node border (closed box, `_segment_touches_rect`) or that create a U-turn (`_creates_backtrack`). One of these had pushed a segment past its anchor onto the target's border.
+- Result: Archi draws `(220,248) → (207,248) → (207,372) → (173,372) → (173,412) → (160,412)`; all 2173 tests pass, the corpus has 0 U-turns, the tutorial still has 0 overlaps, and the 500-node benchmark takes ~10.4 s.

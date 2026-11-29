@@ -27,7 +27,7 @@ from .routing.segment_separation import (
 from .routing.segment_separation import (
     _intervals_overlap as _ivl_overlap,
 )
-from .routing.validation import MIN_EDGE_FRACTION, RoutingReport, diagonal_segments, validate_routing
+from .routing.validation import MIN_EDGE_FRACTION, RoutingReport, diagonal_segments, uturn_points, validate_routing
 from .utils.geometry import Point, Rectangle, compute_corner_clearance
 
 
@@ -587,7 +587,11 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
         # Archi fidelity (US4): keep the anchor stub (strictly outside the node, within its
         # span) as first/last bendpoint — Archi's default OrthogonalAnchor then projects it
         # perpendicularly onto the edge. Snap to whole pixels so .archimate offsets are exact.
-        final_separated = [_finalize_route(wps) for wps in final_separated]
+        end_rects = _end_rects(conn_refs, nodes_dict)
+        final_separated = [
+            _finalize_route(wps, end_rects.get((ci, 0)), end_rects.get((ci, -1)))
+            for ci, wps in enumerate(final_separated)
+        ]
         _check_invariants("_finalize_route", conn_refs, final_separated, config)
 
         # Add bendpoints to connections
@@ -941,13 +945,76 @@ def _end_rects(conns: list[Any], nodes_dict: dict[str, Any]) -> dict[tuple[int, 
     return ends
 
 
-def _finalize_route(wps: list[Point]) -> list[Point]:
+def _finalize_route(
+    wps: list[Point], src_rect: Rectangle | None = None, tgt_rect: Rectangle | None = None
+) -> list[Point]:
     """Exactly orthogonal, whole-pixel route with redundant collinear points merged (feature 018).
 
     No point is placed on a node border: Archi's OrthogonalAnchor treats a bendpoint on the
     left/top border as inside the figure and snaps the line end to a corner (T038 finding).
+    A final/initial stub that moves AWAY from its node is dropped when the point before it
+    already faces the edge, otherwise Archi draws the line back to the edge (U-turn).
     """
-    return _merge_collinear_adjacent(_snap_route_to_pixels(wps)) if wps else wps
+    if not wps:
+        return wps
+    pts = _merge_collinear_adjacent(_snap_route_to_pixels(wps))
+    if tgt_rect is not None:
+        pts = _drop_backtracking_end(pts, tgt_rect)
+    if src_rect is not None:
+        pts = list(reversed(_drop_backtracking_end(list(reversed(pts)), src_rect)))
+    return pts
+
+
+def _faces_edge(pt: Point, r: Rectangle) -> bool:
+    """Strictly outside ``r`` and within its x- or y-span: Archi projects it straight onto an edge."""
+    in_x = r.x <= pt.x < r.x + r.width
+    in_y = r.y <= pt.y < r.y + r.height
+    return in_x != in_y
+
+
+def _drop_backtracking_end(pts: list[Point], r: Rectangle) -> list[Point]:
+    """Fix a route whose last segment points away from node ``r`` (Archi would draw a U-turn).
+
+    Preferred: slide the run before the stub out onto the anchor's line, then drop the stub,
+    so the end keeps its full stub length (the SVG arrow marker needs room). If that would
+    reverse the feeding segment, just drop the stub.
+    """
+    if len(pts) < 3:
+        return pts
+    prev, last = pts[-2], pts[-1]
+    if not (_faces_edge(prev, r) and _faces_edge(last, r) and _moves_outward(prev, last, r)):
+        return pts
+    horizontal = abs(prev.y - last.y) < _EPS_STUB
+    candidates: list[list[Point]] = []
+    if len(pts) >= 4:
+        run_start = pts[-3]
+        slid_start = Point(last.x, run_start.y) if horizontal else Point(run_start.x, last.y)
+        slid_end = Point(last.x, prev.y) if horizontal else Point(prev.x, last.y)
+        candidates.append(_merge_collinear_adjacent([*pts[:-3], slid_start, slid_end]))
+    candidates.append(pts[:-1])
+    for cand in candidates:
+        drawn = [*cand, _edge_projection(cand[-1], r)]  # include the line end Archi draws
+        if not uturn_points(drawn) and not diagonal_segments(drawn):
+            return cand
+    return pts
+
+
+def _edge_projection(pt: Point, r: Rectangle) -> Point:
+    """Perpendicular projection of a point facing an edge of ``r`` onto that edge."""
+    if r.y <= pt.y < r.y + r.height:
+        return Point(r.x if pt.x < r.x else r.x + r.width, pt.y)
+    return Point(pt.x, r.y if pt.y < r.y else r.y + r.height)
+
+
+def _moves_outward(prev: Point, last: Point, r: Rectangle) -> bool:
+    """True if prev→last runs along the edge NORMAL and away from node ``r``."""
+    if r.y <= last.y < r.y + r.height:  # beside a left/right edge: normal is x
+        if abs(prev.y - last.y) >= _EPS_STUB:
+            return False
+        return (last.x - prev.x) * (last.x - (r.x + r.width / 2)) > 0
+    if abs(prev.x - last.x) >= _EPS_STUB:  # above/below: normal is y
+        return False
+    return (last.y - prev.y) * (last.y - (r.y + r.height / 2)) > 0
 
 
 def _pull_anchor(anchor: Point, node: Any, dist: float) -> Point:

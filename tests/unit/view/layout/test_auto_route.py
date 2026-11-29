@@ -700,3 +700,37 @@ def test_snap_near_orthogonal_never_moves_target_anchor() -> None:
     out = layout_mod._snap_near_orthogonal_segments(wps)
     assert out[-1] == wps[-1] and out[0] == wps[0]
     assert out[-2] == Point(305, 100)
+
+
+class TestFinalizeNoBacktrack:
+    """Feature 018: a route must not reach its anchor by moving away from the node (Archi U-turn)."""
+
+    def test_trailing_away_stub_dropped(self) -> None:
+        import src.pyArchimate.view.layout as layout_mod
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        src = Rectangle(220, 220, 120, 55)
+        tgt = Rectangle(40, 400, 120, 55)  # right edge x = 160
+        wps = [Point(207, 248), Point(207, 372), Point(167, 372), Point(167, 412), Point(173, 412)]
+        out = layout_mod._finalize_route(wps, src, tgt)
+        # the run slides out to the anchor line x=173 (full 13 px stub), stub dropped
+        assert out == [Point(207, 248), Point(207, 372), Point(173, 372), Point(173, 412)]
+
+    def test_leading_away_stub_dropped(self) -> None:
+        import src.pyArchimate.view.layout as layout_mod
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        src = Rectangle(40, 400, 120, 55)
+        tgt = Rectangle(220, 220, 120, 55)
+        wps = [Point(173, 412), Point(167, 412), Point(167, 372), Point(207, 372), Point(207, 248)]
+        out = layout_mod._finalize_route(wps, src, tgt)
+        assert out == [Point(173, 412), Point(173, 372), Point(207, 372), Point(207, 248)]
+
+    def test_normal_stub_kept(self) -> None:
+        import src.pyArchimate.view.layout as layout_mod
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        src = Rectangle(220, 220, 120, 55)
+        tgt = Rectangle(40, 400, 120, 55)
+        wps = [Point(207, 248), Point(207, 412), Point(173, 412)]
+        assert layout_mod._finalize_route(wps, src, tgt) == wps

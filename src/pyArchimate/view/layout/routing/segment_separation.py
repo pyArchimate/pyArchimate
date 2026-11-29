@@ -191,9 +191,11 @@ def _choose_shift(
     p1, p2 = routes[ci][si], routes[ci][si + 1]
     best: tuple[float, tuple[Point, Point]] | None = None
     for a, b in _shift_candidates(p1, p2, offset, gap):
-        if any(_segment_hits_rect(a, b, r) for r in rect_index.query(a, b)):
+        if any(_segment_touches_rect(a, b, r) for r in rect_index.query(a, b)):
             continue
         if not _endpoints_allowed(ci, si, len(routes[ci]), (a, b), can_move_endpoint):
+            continue
+        if _creates_backtrack(routes[ci], si, a, b):
             continue
         clearance = _parallel_clearance(a, b, ci, routes, seg_index, gap)
         if clearance >= gap - 0.5:
@@ -203,6 +205,30 @@ def _choose_shift(
     if best is not None and best[0] > _parallel_clearance(p1, p2, ci, routes, seg_index, gap):
         return best[1]
     return None
+
+
+def _segment_touches_rect(p1: Point, p2: Point, r: Rectangle) -> bool:
+    """Like _segment_hits_rect but a segment lying ON the border also counts (closed box)."""
+    x0, x1 = min(p1.x, p2.x), max(p1.x, p2.x)
+    y0, y1 = min(p1.y, p2.y), max(p1.y, p2.y)
+    return x0 <= r.x + r.width and x1 >= r.x and y0 <= r.y + r.height and y1 >= r.y
+
+
+def _creates_backtrack(route: list[Point], si: int, a: Point, b: Point) -> bool:
+    """True if replacing segment ``si`` by a→b makes the route double back on a line nearby."""
+    pts = list(route)
+    pts[si], pts[si + 1] = a, b
+    for i in range(max(1, si - 1), min(len(pts) - 1, si + 3)):
+        p, q, r = pts[i - 1], pts[i], pts[i + 1]
+        if abs(p.x - q.x) < _EPSILON and abs(q.x - r.x) < _EPSILON:
+            d1, d2 = q.y - p.y, r.y - q.y
+        elif abs(p.y - q.y) < _EPSILON and abs(q.y - r.y) < _EPSILON:
+            d1, d2 = q.x - p.x, r.x - q.x
+        else:
+            continue
+        if abs(d1) > _EPSILON and abs(d2) > _EPSILON and d1 * d2 < 0:
+            return True
+    return False
 
 
 def _shift_candidates(p1: Point, p2: Point, offset: float, gap: float) -> list[tuple[Point, Point]]:

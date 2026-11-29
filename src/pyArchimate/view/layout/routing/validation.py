@@ -51,6 +51,7 @@ ViolationKind = Literal[
     "bendpoint_inside_node",
     "unroutable",
     "inconsistent_bendpoint",
+    "uturn",
 ]
 
 _XSI_TYPE = "{http://www.w3.org/2001/XMLSchema-instance}type"
@@ -240,6 +241,22 @@ def diagonal_segments(points: list[Point] | tuple[Point, ...], tol: float = ORTH
     ]
 
 
+def uturn_points(points: list[Point] | tuple[Point, ...], tol: float = ORTHO_TOL) -> list[int]:
+    """Indices ``i`` where ``points[i-1] → points[i] → points[i+1]`` doubles back on one line."""
+    out = []
+    for i in range(1, len(points) - 1):
+        a, b, c = points[i - 1], points[i], points[i + 1]
+        same_x = abs(a.x - b.x) <= tol and abs(b.x - c.x) <= tol
+        same_y = abs(a.y - b.y) <= tol and abs(b.y - c.y) <= tol
+        if not (same_x or same_y):
+            continue
+        d1 = (b.y - a.y) if same_x else (b.x - a.x)
+        d2 = (c.y - b.y) if same_x else (c.x - b.x)
+        if abs(d1) > tol and abs(d2) > tol and d1 * d2 < 0:
+            out.append(i)
+    return out
+
+
 def edge_range(config: RoutingConfig | None) -> tuple[float, float]:
     """Allowed endpoint fraction range ``[p, 1-p]`` with ``p = max(corner_clearance_pct, 5 %)``."""
     pct = (config or RoutingConfig()).corner_clearance_pct
@@ -351,6 +368,8 @@ def _check_connection(conn: _Conn, geo: _Geometry, rules: _Rules) -> ConnectionR
                 violations.append(
                     Violation("bendpoint_inside_node", None, None, f"bendpoint#{i} {_fmt(bp)} inside {box.name}")
                 )
+    for i in uturn_points(pts, rules.ortho_tol):
+        violations.append(Violation("uturn", i, None, f"route reverses at {_fmt(pts[i])}"))
     for i in diagonal_segments(pts, rules.ortho_tol):
         violations.append(Violation("diagonal", i, None, f"segment {i} {_fmt(pts[i])}->{_fmt(pts[i + 1])}"))
     start, v_start = _check_endpoint("start", src, pts[0], rules)
@@ -643,5 +662,6 @@ __all__ = [
     "edge_hit",
     "edge_range",
     "projection_anchor",
+    "uturn_points",
     "validate_routing",
 ]

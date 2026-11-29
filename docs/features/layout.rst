@@ -303,6 +303,8 @@ modifies its input.
 Rules:
 
 - **Orthogonality**: every segment is horizontal or vertical (0.5 px tolerance).
+- **No U-turns**: the drawn route, including the line ends computed by the anchor model,
+  never doubles back on itself along one line.
 - **Edge range**: each endpoint lies on a source or target edge at a fraction in
   ``[p, 1 - p]`` with ``p = max(corner_clearance_pct, 0.05)``. Endpoints therefore never
   leave the 5 %–95 % band of an edge. Pass ``edge_range=(lo, hi)`` to override (clamped to

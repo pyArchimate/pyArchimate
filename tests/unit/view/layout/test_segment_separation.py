@@ -234,3 +234,24 @@ class TestTerminalRunSeparation:
         xs = {run_x(out[0], -1), run_x(out[1], 0)}
         assert None not in xs and len(xs) == 2, out
         assert all(x is not None and x >= 400 for x in xs), "runs must be pushed AWAY from the node"
+
+
+class TestShiftNeverBacktracks:
+    """Feature 018: a displaced segment must not create a U-turn nor touch a node border."""
+
+    def test_no_uturn_past_anchor(self) -> None:
+        from src.pyArchimate.view.layout.utils.geometry import Rectangle
+
+        tgt = Rectangle(500, 980, 120, 55)
+        a = [Point(560, 113), Point(560, 110), Point(650, 110), Point(650, 940), Point(607, 940), Point(607, 942)]
+        b = [Point(700, 900), Point(700, 940), Point(600, 940), Point(600, 930), Point(400, 930)]
+        out = displace_collinear_segments([a, b], 20.0, obstacles=[tgt])
+        route = out[0]
+        for p, q, r in zip(route, route[1:], route[2:], strict=False):
+            same_x = p.x == q.x == r.x
+            same_y = p.y == q.y == r.y
+            if same_x:
+                assert (q.y - p.y) * (r.y - q.y) >= 0, route
+            if same_y:
+                assert (q.x - p.x) * (r.x - q.x) >= 0, route
+        assert all(not (s.y == 980 and 500 <= s.x <= 620) for s in route[1:-1]), "touches target border"

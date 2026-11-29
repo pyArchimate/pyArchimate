@@ -393,3 +393,21 @@ class TestOrthogonalAnchor:
 
         c = archi_center(BOX)
         assert (c.x, c.y) == (100, 67)
+
+
+class TestUTurnDetection:
+    """Archi showed a U-turn: last stub moved AWAY from the node, then the anchor drew back."""
+
+    def test_stub_pointing_away_is_uturn_in_archi(self) -> None:
+        # B right edge x = 160 (box 40..160); route runs down x=167 then out to 173 (away from B)
+        _, view, conn = _two_node_view(a_xy=(220, 220), b_xy=(40, 400))
+        conn.add_bendpoint(_bp(207, 248), _bp(207, 372), _bp(167, 372), _bp(167, 412), _bp(173, 412))
+        rep = validate_routing(view, anchor_model="orthogonal")
+        kinds = [v.kind for v in rep.connections[0].violations]
+        assert "uturn" in kinds, rep.format()
+
+    def test_clean_route_has_no_uturn(self) -> None:
+        _, view, conn = _two_node_view(a_xy=(220, 220), b_xy=(40, 400))
+        conn.add_bendpoint(_bp(207, 248), _bp(207, 372), _bp(167, 372), _bp(167, 412))
+        rep = validate_routing(view, anchor_model="orthogonal")
+        assert rep.ok, rep.format()
