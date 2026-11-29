@@ -25,7 +25,7 @@ The approach:
 **Testing**: pytest (unit + integration); TDD order per constitution II
 **Target Platform**: Cross-platform library
 **Project Type**: Library
-**Performance Goals**: `auto_route` on the 16-node / 20-connection tutorial ≤ 200 ms (currently 112 ms with 3 skips; lifting the budget alone gives 345 ms). `validate_routing` ≤ 20 ms for 20 connections.
+**Performance Goals**: ecommerce views (up to 58 nodes) have no hard limit yet. The corpus test records timings, and any view over 200 ms is listed for follow-up (constitution IV justification). `auto_route` on the 16-node / 20-connection tutorial ≤ 200 ms (currently 112 ms with 3 skips; lifting the budget alone gives 345 ms). `validate_routing` ≤ 20 ms for 20 connections.
 **Constraints**: Node positions unchanged unless `allow_node_move` (SC-010 of feature 013); reading and writing must preserve the round-trip
 **Scale/Scope**: Views of up to a few hundred nodes; tutorial fixture as the acceptance gate
 
@@ -40,7 +40,7 @@ The approach:
 | V Security | PASS | Read-only file parsing with lxml defaults (no entity resolution), and `zipfile` reads only `model.xml` |
 | VI State/Workflow | N/A | No stateful entities |
 | VII Integrity | PASS | Fixes silent diagonal fallbacks; the invariant checks make deviations visible |
-| VIII Interoperability | PASS | On-edge anchor bendpoints make Archi render what the SVG shows; round-trip tests cover `.archimate` and `.xml` |
+| VIII Interoperability | PASS | Now P1: on-edge anchor bendpoints make Archi render what the SVG shows; round-trip tests cover `.archimate` and `.xml` |
 | IX Cross-platform | PASS | Pure Python |
 
 Re-check after Phase 1: no violations. Complexity Tracking is empty.
@@ -82,6 +82,7 @@ tests/unit/layout/
 └── test_orthogonal_fallback.py     # NEW
 tests/integration/
 ├── test_tutorial_svg_requirements.py     # tighten: 0 skips / 0 diagonals / 0 corner violations
+├── test_routing_corpus.py                # NEW: 50 random + 5 ecommerce views × {P-route, P-layout} × {projection, chopbox}
 └── test_tutorial_routing_validation.py   # NEW: validate_routing on regenerated .svg/.archimate/.xml (+ chopbox)
 examples/tutorial_*                       # regenerate + commit after fixes
 ```
@@ -94,9 +95,10 @@ examples/tutorial_*                       # regenerate + commit after fixes
 2. **P1-b RC-1**: A\* tie-break, with a test for the long path and the ≤ 200 ms benchmark.
 3. **P1-c RC-2**: Fix `_enforce_min_turn_segment`, and add the `strict_invariants` assertions between stages.
 4. **P1-d RC-3**: Orthogonal fallback, tested by forcing failure with a tiny budget.
-5. **P2**: CLI script and quickstart. Tighten the existing tolerances (RC-5).
-6. **P3 RC-4**: On-edge anchor bendpoints and writer rounding, plus a chopbox-mode integration test and a manual Archi check.
-7. Regenerate the `examples/` outputs and verify 20/20 for every artifact and both anchor models.
+5. **P1-e RC-4** (raised to P1 by the clarification): On-edge anchor bendpoints and writer rounding, plus a chopbox-mode integration test and a manual Archi check.
+6. **P1-f Corpus** (FR-010): a seeded random layered-view generator (`tests/helpers/random_views.py`), plus an ecommerce fixture, run through both pipelines (P-route and P-layout) and both anchor models. Nested-group obstacle exclusion is covered here.
+7. **P2**: CLI script and quickstart. Tighten the existing tolerances (RC-5).
+8. Regenerate the `examples/` outputs and verify that every connection passes for every artifact and both anchor models. The edge range comes from the config: the tutorial uses [0.20, 0.80].
 
 ## Complexity Tracking
 

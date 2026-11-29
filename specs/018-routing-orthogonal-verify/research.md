@@ -18,7 +18,7 @@ The evidence comes from a scratch verifier and instrumented runs of `examples/tu
 
 ## R-3 — Fallback for truly unroutable connections (RC-3)
 
-- **Decision**: Replace "keep existing waypoints" with `_orthogonal_fallback(src_anchor, tgt_anchor, src_edge, tgt_edge, hull)`. It builds a Z/L/U route through the outer corridor, outside the union bounding box of all nodes plus `min_segment_gap`. This route is always orthogonal and always inside 5–95 %. The warning is kept.
+- **Decision**: Replace "keep existing waypoints" with `_orthogonal_fallback(src_anchor, tgt_anchor, src_edge, tgt_edge, hull)`. It builds a Z/L/U route through the outer corridor, outside the union bounding box of all nodes plus `min_segment_gap`. This route is always orthogonal and always inside the configured edge range `[p, 1-p]`. The warning is kept.
 - **Rationale**: FR-004 means an orthogonality guarantee has to hold even when routing fails.
 
 ## R-4 — Archi rendering of off-centre anchors (RC-4)
@@ -34,7 +34,7 @@ The evidence comes from a scratch verifier and instrumented runs of `examples/tu
 - **Decision**: `validate_routing` checks two anchor models.
   - `projection` (default): the endpoint is the perpendicular drop of the adjacent bendpoint onto the facing edge. This matches the SVG exporter and the intent of `auto_route`.
   - `chopbox`: models Archi rendering.
-- SVG check: the polyline end is extended by the marker length (8 px, from `svg_export.py` `_offset_points_for_markers`) before matching it to an edge. Tolerance is 0.5 px for orthogonality and 1 px for on-edge matching. The fraction range is `[0.05, 0.95]` and is configurable.
+- SVG check: the polyline end is extended by the marker length (8 px, from `svg_export.py` `_offset_points_for_markers`) before matching it to an edge. Tolerance is 0.5 px for orthogonality and 1 px for on-edge matching. The fraction range is `[p, 1-p]` with `p = max(corner_clearance_pct, 0.05)` (clarification 2026-11-29).
 - Matching an endpoint to a node in SVG uses the nearest edge. In model files it uses the connection's `source` and `target`.
 
 ## R-6 — Test strictness (RC-5)

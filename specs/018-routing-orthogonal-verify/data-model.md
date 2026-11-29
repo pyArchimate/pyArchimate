@@ -9,7 +9,7 @@ All entities are frozen dataclasses in `src/pyArchimate/view/layout/routing/vali
 | `edge` | `Literal["left","right","top","bottom"]` | |
 | `fraction` | `float` | 0 at the top or left corner, 1 at the bottom or right corner |
 
-Validation: `fraction` must be in `[lo, hi]`, which defaults to `[0.05, 0.95]`.
+Validation: `fraction` must be in `[lo, hi]`, derived as `[p, 1-p]` with `p = max(corner_clearance_pct, 0.05)`, so it is never wider than `[0.05, 0.95]`.
 
 ## Violation
 | Field | Type | Notes |
