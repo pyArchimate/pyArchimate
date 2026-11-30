@@ -4,17 +4,41 @@ This module provides layout algorithms and formatting utilities for ArchiMate vi
 """
 
 import time
+from dataclasses import dataclass
 from typing import Any
 
-from .core import LayoutConfig, LayoutResult, NodeMove, RoutingConfig
+from .core import LayoutConfig, LayoutResult, NodeMove, RoutingConfig, RoutingInvariantError
 from .format import FormatService
 from .layout_engine import apply_node_positions, assign_grid_cells
+from .routing.fallback import orthogonal_fallback
 from .routing.obstacle_map import ObstacleMap
 from .routing.segment_separation import (
+    RectGrid,
+    SegmentGrid,
+    _collapse_hairpins,
     _enforce_min_turn_segment,
     _merge_collinear_adjacent,
+    _repair_orthogonality,
+    _seg_is_horizontal,
+    _seg_is_vertical,
+    _self_crosses,
+    _snap_route_to_pixels,
     displace_collinear_segments,
     remove_uturn_waypoints,
+    resolve_double_crossings,
+    separate_terminal_runs,
+)
+from .routing.segment_separation import (
+    _intervals_overlap as _ivl_overlap,
+)
+from .routing.validation import (
+    MIN_EDGE_FRACTION,
+    RoutingReport,
+    diagonal_segments,
+    hairpin_points,
+    self_crossing_points,
+    uturn_points,
+    validate_routing,
 )
 from .utils.geometry import Point, Rectangle, compute_corner_clearance
 
@@ -94,14 +118,6 @@ def auto_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
 
 
 def _seg_pair_close(pa1: Any, pa2: Any, pb1: Any, pb2: Any, gap: float) -> bool:
-    from .routing.segment_separation import (
-        _intervals_overlap as _ivl_overlap,
-    )
-    from .routing.segment_separation import (
-        _seg_is_horizontal,
-        _seg_is_vertical,
-    )
-
     if (
         _seg_is_horizontal(pa1, pa2)
         and _seg_is_horizontal(pb1, pb2)
@@ -119,16 +135,24 @@ def _seg_pair_close(pa1: Any, pa2: Any, pb1: Any, pb2: Any, gap: float) -> bool:
     return False
 
 
-def _has_new_close_pair(
-    disp_i: list[Point], orig_i: list[Point], wps_j: list[Point], orig_j: list[Point], gap: float
+def _introduces_close_pair(
+    ci: int,
+    separated: list[list[Point]],
+    all_waypoints: list[list[Point]],
+    index: SegmentGrid,
+    gap: float,
 ) -> bool:
-    n_i = len(disp_i) - 1
-    n_j = len(wps_j) - 1
-    for ia in range(n_i):
-        for ib in range(n_j):
-            if _seg_pair_close(disp_i[ia], disp_i[ia + 1], wps_j[ib], wps_j[ib + 1], gap):
-                if not _seg_pair_close(orig_i[ia], orig_i[ia + 1], orig_j[ib], orig_j[ib + 1], gap):
-                    return True
+    """True if displaced connection ``ci`` has a segment newly closer than ``gap`` to another one."""
+    disp_i, orig_i = separated[ci], all_waypoints[ci]
+    for ia in range(min(len(disp_i), len(orig_i)) - 1):
+        for cj, ib in index.query(disp_i[ia], disp_i[ia + 1], gap):
+            if cj == ci:
+                continue
+            orig_j = all_waypoints[cj]
+            if _seg_pair_close(disp_i[ia], disp_i[ia + 1], orig_j[ib], orig_j[ib + 1], gap) and not _seg_pair_close(
+                orig_i[ia], orig_i[ia + 1], orig_j[ib], orig_j[ib + 1], gap
+            ):
+                return True
     return False
 
 
@@ -143,16 +167,9 @@ def _revert_new_close_pairs(
     if not displaced_indices:
         return separated
 
-    to_revert: set[int] = set()
-    for ci in displaced_indices:
-        orig_i = all_waypoints[ci]
-        for cj in range(len(separated)):
-            if ci == cj:
-                continue
-            orig_j = all_waypoints[cj]
-            if _has_new_close_pair(separated[ci], orig_i, orig_j, orig_j, _gap):
-                to_revert.add(ci)
-                break
+    # Spatial index over the ORIGINAL segments: only nearby pairs are compared (feature 018).
+    index = SegmentGrid(all_waypoints, cell=max(4.0 * min_segment_gap, 100.0))
+    to_revert = {ci for ci in displaced_indices if _introduces_close_pair(ci, separated, all_waypoints, index, _gap)}
     for ci in to_revert:
         separated[ci] = all_waypoints[ci]
     return separated
@@ -182,9 +199,28 @@ _STUB_THRESHOLD = 15.0  # px — max stub length treated as BFS grid-snapping ar
 _EPS_STUB = 0.5  # coordinate tolerance
 
 
-def _wp_inside_any_node(wp: Point, nodes_dict: dict[str, Any]) -> bool:
-    """Return True if wp lies strictly inside any node bounding box."""
-    for node in nodes_dict.values():
+def _is_container(node: Any) -> bool:
+    """True for a node that holds child nodes (group, nested element) — feature 018, T040."""
+    children = getattr(node, "nodes_dict", None)
+    return isinstance(children, dict) and bool(children)
+
+
+def _obstacle_nodes(nodes_dict: dict[str, Any]) -> list[Any]:
+    """Nodes routes must avoid: every node except containers.
+
+    A container encloses its children, so treating it as an obstacle boxes in every child
+    anchor; connections in ArchiMate diagrams routinely run across group areas.
+    """
+    return [n for n in nodes_dict.values() if not _is_container(n)]
+
+
+def _obstacle_rects(nodes_dict: dict[str, Any]) -> list[Rectangle]:
+    return [Rectangle(float(n.x), float(n.y), float(n.w), float(n.h)) for n in _obstacle_nodes(nodes_dict)]
+
+
+def _wp_inside_any_node(wp: Point, nodes: list[Any]) -> bool:
+    """Return True if wp lies strictly inside any of ``nodes`` (callers pass non-container nodes)."""
+    for node in nodes:
         nx, ny = float(node.x), float(node.y)
         nw, nh = float(node.w), float(node.h)
         if nx < wp.x < nx + nw and ny < wp.y < ny + nh:
@@ -222,10 +258,11 @@ def _remove_waypoints_inside_nodes(
     if len(wps) < 3:
         return list(wps)
 
+    obstacle_nodes = _obstacle_nodes(nodes_dict)
     result: list[Point] = [wps[0]]
     for i in range(1, len(wps) - 1):
         wp = wps[i]
-        if _wp_inside_any_node(wp, nodes_dict):
+        if _wp_inside_any_node(wp, obstacle_nodes):
             continue
         prev = result[-1]
         nxt = wps[i + 1]
@@ -250,10 +287,20 @@ def _snap_near_orthogonal_segments(wps: list[Point], threshold: float = 15.0) ->
         dx = abs(b.x - a.x)
         dy = abs(b.y - a.y)
         if dx > 0.5 and dy > 0.5:
-            if dy < threshold and dy < dx:
-                result[i + 1] = Point(b.x, a.y)
+            last = i + 1 == len(result) - 1
+            if last and i == 0:
+                pass  # both points are fixed anchors; _repair_orthogonality inserts an elbow
+            elif dy < threshold and dy < dx:
+                # Never move the target anchor (feature 018): snap the interior point instead.
+                if last:
+                    result[i] = Point(a.x, b.y)
+                else:
+                    result[i + 1] = Point(b.x, a.y)
             elif dx < threshold and dx < dy:
-                result[i + 1] = Point(a.x, b.y)
+                if last:
+                    result[i] = Point(b.x, a.y)
+                else:
+                    result[i + 1] = Point(a.x, b.y)
         i += 1
     return result
 
@@ -323,9 +370,12 @@ def _multi_pass_route(
     if config.max_routing_passes < 2:
         return node_moves, om
 
-    spread_anchors = _precompute_spread_anchors(conns, nodes_dict, config)
+    spread_anchors = _precompute_spread_anchors(conns, nodes_dict, config, om.resolution)
     for pass_num in range(1, config.max_routing_passes):
         conflicts = _detect_node_crossings(all_waypoints, nodes_dict) | _detect_double_crossings(all_waypoints)
+        # Connections that already needed the geometric fallback cannot be improved by another
+        # A* pass on the same map; re-trying them is pure cost (feature 018).
+        conflicts = {i for i in conflicts if getattr(conn_refs[i], "uuid", None) not in om.unroutable}
         if not conflicts:
             break
         penalty = config.crossing_penalty * (3.0 ** (pass_num - 1))
@@ -348,9 +398,10 @@ def _multi_pass_route(
 def _post_process_waypoints(
     all_waypoints: list[list[Point]],
     config: RoutingConfig,
+    obstacles: list[Rectangle] | None = None,
 ) -> list[list[Point]]:
     """Displace collinear overlaps, restore anchors, revert unsafe displacements."""
-    separated = displace_collinear_segments(all_waypoints, config.min_segment_gap)
+    separated = displace_collinear_segments(all_waypoints, config.min_segment_gap, obstacles)
     _apply_anchor_restore_and_safety(separated, all_waypoints)
     return _revert_new_close_pairs(separated, all_waypoints, config.min_segment_gap)
 
@@ -486,7 +537,7 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
 
         # Build obstacle map from node bounding boxes.
         # Canvas is sized to actual view extent + 200px margin for routing corridors.
-        obstacles = [Rectangle(float(n.x), float(n.y), float(n.w), float(n.h)) for n in nodes_dict.values()]
+        obstacles = _obstacle_rects(nodes_dict)
         canvas_margin = 200.0
         if nodes_dict:
             max_x = max(float(n.x) + float(n.w) for n in nodes_dict.values()) + canvas_margin
@@ -497,11 +548,13 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
         # Coarser grid cuts cell count ~4x, keeping BFS tractable on dense diagrams.
         _res = 10.0 if max(max_x, max_y) < 2000.0 else 20.0
         om = ObstacleMap(obstacles, resolution=_res, config=config)
+        om.node_rects = obstacles  # type: ignore[attr-defined]  # reused by the fallback chain
         om._canvas_w = int(max_x / _res) + 5
         om._canvas_h = int(max_y / _res) + 5
 
         # Pass 0: route all connections (existing penalty-based BFS routing).
         conn_refs, all_waypoints = _route_connections(conns, nodes_dict, om, config, warnings)
+        _check_invariants("_route_connections", conn_refs, all_waypoints, config)
 
         # Multi-pass conflict resolution + node-move fallback (P2-T16/T26).
         node_moves, om = _multi_pass_route(
@@ -513,28 +566,57 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
             config,
             warnings,
         )
+        _check_invariants("_multi_pass_route", conn_refs, all_waypoints, config)
 
         # Post-processing: separation, anchor restore, cleanup.
-        separated = _post_process_waypoints(all_waypoints, config)
+        separated = _post_process_waypoints(all_waypoints, config, obstacles)
+        _check_invariants("_post_process_waypoints", conn_refs, separated, config)
 
         # Collect all processed waypoints for final collinear overlap detection
         all_final_wps = []
-        for conn, wps in zip(conn_refs, separated, strict=False):
+        obstacle_grid = RectGrid(obstacles, cell=100.0)
+        route_index = SegmentGrid(separated, cell=max(4.0 * config.min_segment_gap, 100.0))
+        for ci, (conn, wps) in enumerate(zip(conn_refs, separated, strict=False)):
             conn.remove_all_bendpoints()
-            # Post-processing: stub fix → merge → enforce (P1) → u-turn removal → enforce (P2) → snap diagonals → remove interior waypoints
-            wps_fixed = _fix_endpoint_stubs(wps)
-            wps_merged = _merge_collinear_adjacent(wps_fixed)
-            wps_enforced_p1 = _enforce_min_turn_segment(wps_merged, config.min_turn_segment)
-            wps_no_uturns = remove_uturn_waypoints(wps_enforced_p1)
-            wps_enforced_p2 = _enforce_min_turn_segment(wps_no_uturns, config.min_turn_segment)
-            wps_snapped = _snap_near_orthogonal_segments(wps_enforced_p2)
-            wps_cleaned = _remove_waypoints_inside_nodes(wps_snapped, nodes_dict)
-            all_final_wps.append(wps_cleaned)
+            too_close = _too_close_to_others(ci, separated, route_index, config.min_segment_gap)
+            all_final_wps.append(_cleanup_waypoints(conn, wps, nodes_dict, config, too_close, obstacles, obstacle_grid))
 
         # Final pass: detect and separate remaining collinear overlaps
         from .routing.segment_separation import displace_collinear_segments
 
-        final_separated = displace_collinear_segments(all_final_wps, config.min_segment_gap)
+        final_separated = [
+            _repair_orthogonality(w)
+            for w in displace_collinear_segments(all_final_wps, config.min_segment_gap, obstacles)
+        ]
+        _check_invariants("displace_collinear_segments", conn_refs, final_separated, config)
+
+        # Routes that reach their anchor by running ALONG the node edge share the stub column;
+        # push all but one outward with a perpendicular stub (feature 018, post-T038).
+        final_separated = separate_terminal_runs(
+            final_separated, _end_rects(conn_refs, nodes_dict), config.min_segment_gap, obstacles
+        )
+        _check_invariants("separate_terminal_runs", conn_refs, final_separated, config)
+
+        # Two routes crossing each other twice: swap their parallel segments (feature 018).
+        final_separated = resolve_double_crossings(final_separated, obstacles)
+        _check_invariants("resolve_double_crossings", conn_refs, final_separated, config)
+
+        # Archi fidelity (US4): keep the anchor stub (strictly outside the node, within its
+        # span) as first/last bendpoint — Archi's default OrthogonalAnchor then projects it
+        # perpendicularly onto the edge. Snap to whole pixels so .archimate offsets are exact.
+        end_rects = _end_rects(conn_refs, nodes_dict)
+        final_separated = [
+            _finalize_route(
+                wps, end_rects.get((ci, 0)), end_rects.get((ci, -1)), config.min_segment_gap, obstacle_grid
+            )
+            for ci, wps in enumerate(final_separated)
+        ]
+        _check_invariants("_finalize_route", conn_refs, final_separated, config)
+
+        # Safety net: a connection whose drawn route still loops, doubles back or zig-zags is
+        # re-routed on its own through a minimal pipeline (no cross-route adjustments).
+        final_separated = _reroute_defective(final_separated, conn_refs, nodes_dict, om, config, end_rects, obstacle_grid)
+        _check_invariants("_reroute_defective", conn_refs, final_separated, config)
 
         # Add bendpoints to connections
         for conn, wps in zip(conn_refs, final_separated, strict=False):
@@ -553,6 +635,8 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
             node_moves=node_moves,
         )
 
+    except RoutingInvariantError:
+        raise  # strict_invariants: surface the offending stage to the caller (feature 018)
     except Exception as e:
         elapsed_ms = (time.time() - start_time) * 1000
         return LayoutResult(
@@ -578,12 +662,17 @@ def _exit_edge(node: Any, other_node: Any) -> str:
     return "bottom" if dy >= 0 else "top"
 
 
+_LAST_ATTEMPT_BUDGET_SCALE = 4.0  # larger A* budget before resorting to the outer-corridor route
+_ANCHOR_OUT_MARGIN = 3.0  # px beyond clearance + one grid cell, so the anchor cell is free
+
+
 def _spread_positions(
     node: Any,
     edge: str,
     count: int,
     index: int,
     config: RoutingConfig,
+    resolution: float = 10.0,
 ) -> tuple[float, float]:
     """Return (x, y) anchor on `edge` of `node` for connection at `index` of `count`.
 
@@ -591,14 +680,23 @@ def _spread_positions(
     Works for all four edges.
     """
     nx, ny, nw, nh = float(node.x), float(node.y), float(node.w), float(node.h)
-    cx = compute_corner_clearance(nw, config.corner_clearance_pct, config.corner_clearance_min)
-    cy = compute_corner_clearance(nh, config.corner_clearance_pct, config.corner_clearance_min)
+    # Corner zone: the configured clearance, never less than MIN_EDGE_FRACTION of the edge so
+    # endpoints always stay within [5 %, 95 %] (feature 018, FR-003).
+    cx = max(
+        compute_corner_clearance(nw, config.corner_clearance_pct, config.corner_clearance_min), MIN_EDGE_FRACTION * nw
+    )
+    cy = max(
+        compute_corner_clearance(nh, config.corner_clearance_pct, config.corner_clearance_min), MIN_EDGE_FRACTION * nh
+    )
 
-    # Must clear inflated obstacle zone: inflate(2px) + resolution(10px) + 1px = 13px minimum.
-    _out = 13.0
+    # The anchor must sit outside the inflated obstacle zone (node_clearance) in a free grid
+    # cell, otherwise A* starts boxed in and every connection is skipped (feature 018, RC-6).
+    # 13px at node_clearance=0 / 10px grid, as before.
+    _out = float(config.node_clearance) + resolution + _ANCHOR_OUT_MARGIN
 
     # Keep 1px back from the hard boundary so SVG float rounding doesn't push into corner zone
-    _margin = 1.0
+    # (dropped when the usable middle of a very short edge is narrower than the margins).
+    _margin = 1.0 if min(nw - 2 * cx, nh - 2 * cy) > 2.0 else 0.0
 
     if edge in ("left", "right"):
         # Spread along the y-axis of the vertical edge
@@ -609,8 +707,6 @@ def _spread_positions(
         else:
             y = ny + nh / 2
         y = max(ny + cy + _margin, min(ny + nh - cy - _margin, y))
-        # _out must clear the inflated obstacle zone (2px inflate + resolution + 1px).
-        # Use 13px — safe for both 10px and 20px BFS resolutions without overshooting gaps.
         x = (nx + nw + _out) if edge == "right" else (nx - _out)
         return x, y
     else:
@@ -630,6 +726,7 @@ def _precompute_spread_anchors(
     conns: list[Any],
     nodes_dict: dict[str, Any],
     config: RoutingConfig,
+    resolution: float = 10.0,
 ) -> dict[tuple[str, str], Point]:
     """Pre-assign spread anchor positions for all connection endpoints.
 
@@ -665,7 +762,7 @@ def _precompute_spread_anchors(
         n = len(members)
         for i, (conn, role) in enumerate(members):
             conn_uuid = getattr(conn, "uuid", str(id(conn)))
-            x, y = _spread_positions(node, edge, n, i, config)
+            x, y = _spread_positions(node, edge, n, i, config, resolution)
             anchors[(conn_uuid, role)] = Point(x, y)
 
     return anchors
@@ -737,6 +834,421 @@ def _append_dedup(pts: list[Point], p: Point) -> None:
         pts.append(p)
 
 
+def _check_invariants(stage: str, conns: list[Any], all_wps: list[list[Point]], config: RoutingConfig) -> None:
+    """With ``config.strict_invariants``, raise if any waypoint list has a diagonal segment (feature 018)."""
+    if not config.strict_invariants:
+        return
+    for conn, wps in zip(conns, all_wps, strict=False):
+        bad = diagonal_segments(wps)
+        if bad:
+            i = bad[0]
+            detail = (
+                f"connection {getattr(conn, 'uuid', '?')} segment {i} "
+                f"({wps[i].x:.1f},{wps[i].y:.1f})->({wps[i + 1].x:.1f},{wps[i + 1].y:.1f}) is diagonal"
+            )
+            raise RoutingInvariantError(stage, detail)
+
+
+def _too_close_to_others(ci: int, all_wps: list[list[Point]], index: SegmentGrid, gap: float) -> Any:
+    """Callback rejecting moved segments that run parallel within ``gap`` of another route (feature 018)."""
+    limit = gap - 0.5
+
+    def _check(segments: list[tuple[Point, Point]]) -> bool:
+        for a, b in segments:
+            for cj, sj in index.query(a, b, gap):
+                if cj == ci:
+                    continue
+                other = all_wps[cj]
+                if _seg_pair_close(a, b, other[sj], other[sj + 1], limit):
+                    return True
+        return False
+
+    return _check
+
+
+def _cleanup_waypoints(
+    conn: Any,
+    wps: list[Point],
+    nodes_dict: dict[str, Any],
+    config: RoutingConfig,
+    too_close: Any = None,
+    obstacle_rects: list[Rectangle] | None = None,
+    rect_grid: RectGrid | None = None,
+) -> list[Point]:
+    """Per-connection cleanup: stub fix → merge → min-turn → u-turn removal → min-turn → snap → interior removal."""
+    rects = obstacle_rects if obstacle_rects is not None else _obstacle_rects(nodes_dict)
+    grid = RectGrid(rects, cell=100.0) if rect_grid is None else rect_grid
+    stages: list[tuple[str, Any]] = [
+        ("_fix_endpoint_stubs", _fix_endpoint_stubs),
+        ("_collapse_hairpins", lambda w: _collapse_hairpins(w, config.min_segment_gap, grid)),
+        ("_merge_collinear_adjacent", _merge_collinear_adjacent),
+        (
+            "_enforce_min_turn_segment",
+            lambda w: _enforce_min_turn_segment(w, config.min_turn_segment, rects, too_close),
+        ),
+        ("remove_uturn_waypoints", remove_uturn_waypoints),
+        (
+            "_enforce_min_turn_segment#2",
+            lambda w: _enforce_min_turn_segment(w, config.min_turn_segment, rects, too_close),
+        ),
+        ("_snap_near_orthogonal_segments", _snap_near_orthogonal_segments),
+        ("_remove_waypoints_inside_nodes", lambda w: _remove_waypoints_inside_nodes(w, nodes_dict)),
+        ("_repair_orthogonality", _repair_orthogonality),
+    ]
+    for name, fn in stages:
+        wps = fn(wps)
+        _check_invariants(name, [conn], [wps], config)
+    return wps
+
+
+@dataclass(frozen=True)
+class _RouteRequest:
+    """Endpoints of one connection to route (feature 018 fallback chain)."""
+
+    src_node: Any
+    tgt_node: Any
+    src_anchor: Point
+    tgt_anchor: Point
+
+
+def _with_penalty(om: ObstacleMap, penalty: float) -> RoutingConfig:
+    """RoutingConfig carrying only what the fallback chain needs inside a re-route pass."""
+    return RoutingConfig(node_clearance=int(getattr(om, "_node_clearance", 0)), crossing_penalty=penalty)
+
+
+def _trap_cells(
+    om: ObstacleMap, anchors: tuple[Point, Point], req: _RouteRequest, nodes_dict: dict[str, Any]
+) -> set[tuple[int, int]] | None:
+    """Cells of obstacles that physically contain one of this connection's anchors (feature 018).
+
+    In hand-drawn views a note/label (or another element) can overlap the area where an end
+    point must go; A* could then never start or finish. Such an obstacle is passable for this
+    connection only. Obstacles merely near the anchor (clearance zone) are not affected.
+    """
+    grid = getattr(om, "node_grid", None)
+    if grid is None:
+        grid = RectGrid(getattr(om, "node_rects", None) or _obstacle_rects(nodes_dict), cell=100.0)
+        om.node_grid = grid  # type: ignore[attr-defined]
+    own = {_node_rect_key(req.src_node), _node_rect_key(req.tgt_node)}
+    cells: set[tuple[int, int]] = set()
+    for a in anchors:
+        if om._to_cell(a.x, a.y) not in om._cells:
+            continue
+        for r in grid.query(a, a):
+            if (r.x, r.y, r.width, r.height) in own:
+                continue
+            if r.x <= a.x <= r.x + r.width and r.y <= a.y <= r.y + r.height:
+                cells |= om._get_obstacle_cells(r)
+    return cells or None
+
+
+def _node_rect_key(node: Any) -> tuple[float, float, float, float]:
+    return float(node.x), float(node.y), float(node.w), float(node.h)
+
+
+def _find_route(
+    req: _RouteRequest,
+    om: ObstacleMap,
+    nodes_dict: dict[str, Any],
+    config: RoutingConfig,
+    penalty: float,
+) -> tuple[list[Point], str | None]:
+    """Route one connection, falling back so the result is always orthogonal (FR-004).
+
+    1. A* on the clearance-inflated map.
+    2. A* on the clearance-0 twin (anchor boxed in by a neighbour's clearance zone, RC-6).
+    3. Geometric route through the outer corridor around all nodes.
+
+    Returns the waypoints and the fallback used (None, "relaxed" or "geometric").
+    """
+    kind: str | None = None
+    src, tgt = req.src_anchor, req.tgt_anchor
+    path = om.find_corridor(src, tgt, penalty, passable=_trap_cells(om, (src, tgt), req, nodes_dict))
+    obstacles: list[Rectangle] = []
+    if path is None:
+        kind = "relaxed"
+        obstacles = getattr(om, "node_rects", None) or _obstacle_rects(nodes_dict)
+        # Clearance-0 map: pull anchors close to their edge (same position along it) so they do
+        # not land on a neighbouring node that sits inside the normal clearance distance.
+        near = om.resolution + _ANCHOR_OUT_MARGIN
+        src, tgt = _pull_anchor(src, req.src_node, near), _pull_anchor(tgt, req.tgt_node, near)
+        relaxed = om.relaxed_map(obstacles)
+        relaxed.node_grid = getattr(om, "node_grid", None) or RectGrid(obstacles, cell=100.0)  # type: ignore[attr-defined]
+        path = relaxed.find_corridor(
+            src,
+            tgt,
+            penalty,
+            passable=_trap_cells(relaxed, (src, tgt), req, nodes_dict),
+            budget_scale=_LAST_ATTEMPT_BUDGET_SCALE,
+        )
+    if path is not None:
+        wps = _apply_exact_anchors(path, src, tgt, req.src_node, req.tgt_node)
+    else:
+        kind = "geometric"
+        hull = _union_rect([Rectangle(float(n.x), float(n.y), float(n.w), float(n.h)) for n in nodes_dict.values()])
+        gap = float(config.node_clearance) + 2 * om.resolution + float(config.min_segment_gap)
+        wps = orthogonal_fallback(
+            req.src_anchor,
+            _exit_edge(req.src_node, req.tgt_node),
+            req.tgt_anchor,
+            _exit_edge(req.tgt_node, req.src_node),
+            hull,
+            gap,
+        )
+    for i in range(len(wps) - 1):
+        om.mark_routed_segment(wps[i], wps[i + 1])
+    return wps, kind
+
+
+def _end_rects(conns: list[Any], nodes_dict: dict[str, Any]) -> dict[tuple[int, int], Rectangle]:
+    """``(route_index, 0 | -1)`` → rectangle of the source / target node of each routed connection."""
+    ends: dict[tuple[int, int], Rectangle] = {}
+    for ci, conn in enumerate(conns):
+        for end, attr in ((0, "_source"), (-1, "_target")):
+            node = nodes_dict.get(getattr(conn, attr, None) or "")
+            if node is not None:
+                ends[(ci, end)] = Rectangle(float(node.x), float(node.y), float(node.w), float(node.h))
+    return ends
+
+
+def _reroute_defective(
+    routes: list[list[Point]],
+    conns: list[Any],
+    nodes_dict: dict[str, Any],
+    om: ObstacleMap,
+    config: RoutingConfig,
+    end_rects: dict[tuple[int, int], Rectangle],
+    obstacle_grid: RectGrid,
+) -> list[list[Point]]:
+    """Re-route connections whose drawn route still has defects, keeping the better result.
+
+    Defects = diagonals, U-turns, self-crossings and hairpins of the route as Archi draws it.
+    The minimal pipeline skips the cross-route separation steps, which are what occasionally
+    turn small jogs into loops on crowded views.
+    """
+    gap = config.min_segment_gap
+    defective = [
+        ci
+        for ci, w in enumerate(routes)
+        if _drawn_defects(w, end_rects.get((ci, 0)), end_rects.get((ci, -1)), gap) > 0
+    ]
+    if not defective:
+        return routes
+    anchors = _precompute_spread_anchors([conns[ci] for ci in defective], nodes_dict, config, om.resolution)
+    out = list(routes)
+    for ci in defective:
+        conn = conns[ci]
+        uid = getattr(conn, "uuid", str(id(conn)))
+        src_node = nodes_dict.get(getattr(conn, "_source", None) or "")
+        tgt_node = nodes_dict.get(getattr(conn, "_target", None) or "")
+        sa, ta = anchors.get((uid, "src")), anchors.get((uid, "tgt"))
+        if src_node is None or tgt_node is None or sa is None or ta is None:
+            continue
+        wps, _kind = _find_route(_RouteRequest(src_node, tgt_node, sa, ta), om, nodes_dict, config, config.crossing_penalty)
+        wps = _repair_orthogonality(
+            _merge_collinear_adjacent(_collapse_hairpins(_fix_endpoint_stubs(wps), gap, obstacle_grid))
+        )
+        src_r, tgt_r = end_rects.get((ci, 0)), end_rects.get((ci, -1))
+        candidate = _finalize_route(wps, src_r, tgt_r, gap, obstacle_grid)
+        if _drawn_defects(candidate, src_r, tgt_r, gap) < _drawn_defects(out[ci], src_r, tgt_r, gap):
+            out[ci] = candidate
+    return out
+
+
+def _finalize_route(
+    wps: list[Point],
+    src_rect: Rectangle | None = None,
+    tgt_rect: Rectangle | None = None,
+    min_gap: float = 20.0,
+    obstacles: list[Rectangle] | RectGrid | None = None,
+) -> list[Point]:
+    """Exactly orthogonal, whole-pixel route with redundant collinear points merged (feature 018).
+
+    No point is placed on a node border: Archi's OrthogonalAnchor treats a bendpoint on the
+    left/top border as inside the figure and snaps the line end to a corner (T038 finding).
+    A final/initial stub that moves AWAY from its node is dropped when the point before it
+    already faces the edge, otherwise Archi draws the line back to the edge (U-turn).
+    """
+    if not wps:
+        return wps
+    pts = _merge_collinear_adjacent(_snap_route_to_pixels(wps))
+
+    def defects(w: list[Point]) -> int:
+        return _drawn_defects(w, src_rect, tgt_rect, min_gap)
+
+    def better(candidates: list[list[Point]]) -> None:
+        # adopt the candidate with the fewest defects in the route Archi draws (both line
+        # ends), only if it improves on the current route or keeps it defect-free
+        nonlocal pts
+        current = defects(pts)
+        scored = sorted(((defects(c), i, c) for i, c in enumerate(candidates) if c and c != pts), key=lambda t: t[:2])
+        if scored and (scored[0][0] < current or scored[0][0] == current == 0):
+            pts = scored[0][2]
+
+    better([_merge_collinear_adjacent(_collapse_hairpins(pts, min_gap, obstacles))])
+    better([_collapse_drawn_hairpins(pts, src_rect, tgt_rect, min_gap, obstacles)])
+    if tgt_rect is not None:
+        better(_backtrack_candidates(pts, tgt_rect))
+    if src_rect is not None:
+        better([list(reversed(c)) for c in _backtrack_candidates(list(reversed(pts)), src_rect)])
+    return pts
+
+
+def _drawn_defects(pts: list[Point], src_rect: Rectangle | None, tgt_rect: Rectangle | None, min_gap: float) -> int:
+    """Diagonals + U-turns + self-crossings + hairpins of the route as drawn, line ends included."""
+    drawn = list(pts)
+    if src_rect is not None and drawn and _faces_edge(drawn[0], src_rect):
+        drawn.insert(0, _edge_projection(drawn[0], src_rect))
+    if tgt_rect is not None and drawn and _faces_edge(drawn[-1], tgt_rect):
+        drawn.append(_edge_projection(drawn[-1], tgt_rect))
+    return (
+        len(diagonal_segments(drawn))
+        + len(uturn_points(drawn))
+        + len(self_crossing_points(drawn))
+        + len(hairpin_points(drawn, min_gap))
+    )
+
+
+def _collapse_drawn_hairpins(
+    pts: list[Point],
+    src_rect: Rectangle | None,
+    tgt_rect: Rectangle | None,
+    min_gap: float,
+    obstacles: list[Rectangle] | RectGrid | None,
+) -> list[Point]:
+    """Collapse hairpins that involve the line ends Archi draws (projection onto the edge).
+
+    The drawn ends are appended as fixed points, hairpins are collapsed, and the ends are
+    stripped again. The result is kept only if its new first/last bendpoints still face their
+    node edge (so Archi's OrthogonalAnchor keeps projecting them straight).
+    """
+    if src_rect is None or tgt_rect is None or len(pts) < 2:
+        return pts
+    if not (_faces_edge(pts[0], src_rect) and _faces_edge(pts[-1], tgt_rect)):
+        return pts
+    drawn = [_edge_projection(pts[0], src_rect), *pts, _edge_projection(pts[-1], tgt_rect)]
+    if not hairpin_points(drawn, min_gap):
+        return pts
+
+    def ends_ok(candidate: list[Point]) -> bool:
+        # each end may only move along its edge normal, by at most min_gap, and keep facing it
+        inner = candidate[1:-1]
+        return (
+            len(inner) >= 1
+            and _faces_edge(inner[0], src_rect)
+            and _faces_edge(inner[-1], tgt_rect)
+            and _same_edge_position(pts[0], inner[0], src_rect, min_gap)
+            and _same_edge_position(pts[-1], inner[-1], tgt_rect, min_gap)
+        )
+
+    collapsed = _collapse_hairpins(drawn, min_gap, obstacles, accept=ends_ok)
+    # strip the drawn ends BEFORE merging, so an anchor collinear with its stub is kept
+    inner = _merge_collinear_adjacent(collapsed[1:-1])
+    return inner if inner and ends_ok(collapsed) else pts
+
+
+def _same_edge_position(old: Point, new: Point, r: Rectangle, max_normal_move: float) -> bool:
+    """``new`` faces the same edge of ``r`` at the same along-edge coordinate as ``old``.
+
+    It may move only perpendicular to the edge (along the stub), by at most ``max_normal_move``.
+    """
+    if r.y <= old.y < r.y + r.height:  # left/right edge: along-edge coordinate is y
+        return (
+            abs(old.y - new.y) < _EPS_STUB
+            and (old.x < r.x) == (new.x < r.x)
+            and abs(old.x - new.x) <= max_normal_move
+        )
+    return abs(old.x - new.x) < _EPS_STUB and (old.y < r.y) == (new.y < r.y) and abs(old.y - new.y) <= max_normal_move
+
+
+def _faces_edge(pt: Point, r: Rectangle) -> bool:
+    """Strictly outside ``r`` and within its x- or y-span: Archi projects it straight onto an edge."""
+    in_x = r.x <= pt.x < r.x + r.width
+    in_y = r.y <= pt.y < r.y + r.height
+    return in_x != in_y
+
+
+def _backtrack_candidates(pts: list[Point], r: Rectangle) -> list[list[Point]]:
+    """Fixes for a route whose last segment points away from node ``r`` (Archi would draw a U-turn).
+
+    1. slide the run before the stub out onto the anchor's line and drop the stub (keeps a
+       full stub; the SVG arrow marker needs room);
+    2. just drop the stub (the previous point already faces the edge).
+    Returns [] when the end does not backtrack.
+    """
+    if len(pts) < 3:
+        return []
+    prev, last = pts[-2], pts[-1]
+    if not (_faces_edge(prev, r) and _faces_edge(last, r) and _moves_outward(prev, last, r)):
+        return []
+    horizontal = abs(prev.y - last.y) < _EPS_STUB
+    candidates: list[list[Point]] = []
+    if len(pts) >= 4:
+        run_start = pts[-3]
+        slid_start = Point(last.x, run_start.y) if horizontal else Point(run_start.x, last.y)
+        slid_end = Point(last.x, prev.y) if horizontal else Point(prev.x, last.y)
+        candidates.append(_merge_collinear_adjacent([*pts[:-3], slid_start, slid_end]))
+    candidates.append(pts[:-1])
+    return candidates
+
+
+def _drop_backtracking_end(pts: list[Point], r: Rectangle) -> list[Point]:
+    """First backtrack fix whose drawn end (towards ``r``) is clean, else ``pts`` unchanged."""
+    for cand in _backtrack_candidates(pts, r):
+        drawn = [*cand, _edge_projection(cand[-1], r)]  # include the line end Archi draws
+        if not uturn_points(drawn) and not diagonal_segments(drawn) and not _self_crosses(drawn):
+            return cand
+    return pts
+
+def _edge_projection(pt: Point, r: Rectangle) -> Point:
+    """Perpendicular projection of a point facing an edge of ``r`` onto that edge."""
+    if r.y <= pt.y < r.y + r.height:
+        return Point(r.x if pt.x < r.x else r.x + r.width, pt.y)
+    return Point(pt.x, r.y if pt.y < r.y else r.y + r.height)
+
+
+def _moves_outward(prev: Point, last: Point, r: Rectangle) -> bool:
+    """True if prev→last runs along the edge NORMAL and away from node ``r``."""
+    if r.y <= last.y < r.y + r.height:  # beside a left/right edge: normal is x
+        if abs(prev.y - last.y) >= _EPS_STUB:
+            return False
+        return (last.x - prev.x) * (last.x - (r.x + r.width / 2)) > 0
+    if abs(prev.x - last.x) >= _EPS_STUB:  # above/below: normal is y
+        return False
+    return (last.y - prev.y) * (last.y - (r.y + r.height / 2)) > 0
+
+
+def _pull_anchor(anchor: Point, node: Any, dist: float) -> Point:
+    """Move an anchor along its edge normal so it sits ``dist`` px outside the node edge."""
+    nx, ny, nw, nh = float(node.x), float(node.y), float(node.w), float(node.h)
+    if anchor.x < nx:
+        return Point(nx - dist, anchor.y)
+    if anchor.x > nx + nw:
+        return Point(nx + nw + dist, anchor.y)
+    if anchor.y < ny:
+        return Point(anchor.x, ny - dist)
+    if anchor.y > ny + nh:
+        return Point(anchor.x, ny + nh + dist)
+    return anchor
+
+
+def _union_rect(rects: list[Rectangle]) -> Rectangle:
+    x0 = min(r.x for r in rects)
+    y0 = min(r.y for r in rects)
+    x1 = max(r.x + r.width for r in rects)
+    y1 = max(r.y + r.height for r in rects)
+    return Rectangle(x0, y0, x1 - x0, y1 - y0)
+
+
+def _record_fallback(kind: str | None, conn_uuid: str, prefix: str, warnings: list[str]) -> None:
+    if kind == "geometric":
+        warnings.append(
+            f"{prefix}: skipped connection {conn_uuid}: no valid orthogonal path found; orthogonal fallback applied"
+        )
+    elif kind == "relaxed":
+        warnings.append(f"{prefix}: connection {conn_uuid} routed with node clearance relaxed to 0")
+
+
 def _route_one_connection(
     conn: Any,
     nodes_dict: dict[str, Any],
@@ -759,16 +1271,12 @@ def _route_one_connection(
     tgt_anchor = spread_anchors.get((conn_uuid, "tgt"))
     if src_anchor is None or tgt_anchor is None:
         return None
-    path = om.find_corridor(src_anchor, tgt_anchor, config.crossing_penalty)
-    if path is None:
-        warnings.append(
-            f"auto_route: skipped connection {conn_uuid}: no valid orthogonal path found; existing waypoints preserved"
-        )
-        return list(conn.bendpoints)
-    exact_path = _apply_exact_anchors(path, src_anchor, tgt_anchor, src_node, tgt_node)
-    for i in range(len(path) - 1):
-        om.mark_routed_segment(path[i], path[i + 1])
-    return exact_path
+    route = _RouteRequest(src_node, tgt_node, src_anchor, tgt_anchor)
+    wps, kind = _find_route(route, om, nodes_dict, config, config.crossing_penalty)
+    _record_fallback(kind, conn_uuid, "auto_route", warnings)
+    if kind == "geometric":
+        om.unroutable.add(conn_uuid)
+    return wps
 
 
 def _route_connections(
@@ -780,7 +1288,7 @@ def _route_connections(
 ) -> tuple[list[Any], list[list[Point]]]:
     # Pre-compute spread anchors so each (node, edge) group has evenly distributed
     # departure/arrival points across all four edges.
-    spread_anchors = _precompute_spread_anchors(conns, nodes_dict, config)
+    spread_anchors = _precompute_spread_anchors(conns, nodes_dict, config, om.resolution)
 
     conn_refs: list[Any] = []
     all_waypoints: list[list[Point]] = []
@@ -824,17 +1332,9 @@ def _reroute_one(
     for j in range(len(old_wps) - 1):
         om.unmark_routed_segment(old_wps[j], old_wps[j + 1])
 
-    path = om.find_corridor(src_anchor, tgt_anchor, penalty)
-    if path is None:
-        warnings.append(
-            f"auto_route pass: skipped connection {conn_uuid}: "
-            "no valid orthogonal path found after multi-pass; existing waypoints preserved"
-        )
-    else:
-        exact_path = _apply_exact_anchors(path, src_anchor, tgt_anchor, src_node, tgt_node)
-        all_waypoints[idx] = exact_path
-        for j in range(len(path) - 1):
-            om.mark_routed_segment(path[j], path[j + 1])
+    route = _RouteRequest(src_node, tgt_node, src_anchor, tgt_anchor)
+    all_waypoints[idx], kind = _find_route(route, om, nodes_dict, _with_penalty(om, penalty), penalty)
+    _record_fallback(kind, conn_uuid, "auto_route pass", warnings)
 
 
 def _route_pass(
@@ -909,7 +1409,7 @@ def _detect_node_crossings(
             float(n.x) + float(n.w) - _shrink,
             float(n.y) + float(n.h) - _shrink,
         )
-        for n in nodes_dict.values()
+        for n in _obstacle_nodes(nodes_dict)
     ]
     if not node_rects:
         return set()
@@ -957,19 +1457,7 @@ def _seg_pair_crossing(
     return _dc_seg_cross_point(b1.y, min(b1.x, b2.x), max(b1.x, b2.x), a1.x, min(a1.y, a2.y), max(a1.y, a2.y))
 
 
-def _count_segment_crossings(wps_a: list[Point], wps_b: list[Point], eps: float) -> int:
-    """Count distinct crossing points between two orthogonal polylines."""
-    crossings: set[tuple[float, float]] = set()
-    for i in range(len(wps_a) - 1):
-        a1, a2 = wps_a[i], wps_a[i + 1]
-        a_horiz = abs(a1.y - a2.y) < eps
-        if not a_horiz and abs(a1.x - a2.x) >= eps:
-            continue
-        for k in range(len(wps_b) - 1):
-            pt = _seg_pair_crossing(a1, a2, a_horiz, wps_b[k], wps_b[k + 1], eps)
-            if pt is not None:
-                crossings.add((round(pt[0], 1), round(pt[1], 1)))
-    return len(crossings)
+_CROSSING_GRID_CELL = 100.0  # px cell size of the spatial index used for crossing detection
 
 
 def _detect_double_crossings(all_waypoints: list[list[Point]]) -> set[int]:
@@ -980,12 +1468,27 @@ def _detect_double_crossings(all_waypoints: list[list[Point]]) -> set[int]:
     detour candidate) is flagged for re-routing.
     """
     _eps = 0.5
-    n = len(all_waypoints)
     conflicts: set[int] = set()
+    index = SegmentGrid(all_waypoints, cell=_CROSSING_GRID_CELL)
 
-    for i in range(n):
-        for j in range(i + 1, n):
-            if _count_segment_crossings(all_waypoints[i], all_waypoints[j], _eps) >= 2:
+    for i, wps in enumerate(all_waypoints):
+        # Count distinct crossing points per partner from the spatial index: only segments that
+        # share a grid cell can cross (feature 018); a pair with >= 2 distinct points is a conflict.
+        points: dict[int, set[tuple[float, float]]] = {}
+        for si in range(len(wps) - 1):
+            a1, a2 = wps[si], wps[si + 1]
+            a_horiz = abs(a1.y - a2.y) < _eps
+            if not a_horiz and abs(a1.x - a2.x) >= _eps:
+                continue
+            for cj, sj in index.query(a1, a2, _eps):
+                if cj <= i:
+                    continue
+                other = all_waypoints[cj]
+                pt = _seg_pair_crossing(a1, a2, a_horiz, other[sj], other[sj + 1], _eps)
+                if pt is not None:
+                    points.setdefault(cj, set()).add((round(pt[0], 1), round(pt[1], 1)))
+        for j in sorted(points):
+            if len(points[j]) >= 2:
                 # Flag the longer path (more waypoints) for re-routing
                 longer = i if len(all_waypoints[i]) >= len(all_waypoints[j]) else j
                 conflicts.add(longer)
@@ -1774,4 +2277,7 @@ __all__ = [
     "LayoutConfig",
     "RoutingConfig",
     "LayoutResult",
+    "RoutingInvariantError",
+    "RoutingReport",
+    "validate_routing",
 ]

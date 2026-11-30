@@ -5,6 +5,7 @@ Handles XML structure, folder organization, elements, relationships, and views.
 """
 
 # ruff: noqa: N999  # legacy module name preserved for API compatibility
+import math
 import os
 import sys
 import zipfile
@@ -185,6 +186,25 @@ def _write_relationship(folders: dict[str, _Element], rel: object, xsi: et.QName
         r.set("profiles", profile_id)
 
 
+
+def _reference_point(obj: object) -> tuple[float, float]:
+    """Point Archi measures bendpoint offsets from: integer node centre, else (cx, cy)."""
+    ref = getattr(obj, "archi_reference_point", None)
+    if isinstance(ref, tuple):
+        return float(ref[0]), float(ref[1])
+    return float(getattr(obj, "cx", 0.0)), float(getattr(obj, "cy", 0.0))
+
+
+def _round_offset(value: float) -> int:
+    """Round a centre-relative bendpoint offset half AWAY from zero (feature 018, R-4).
+
+    Offsets are measured from Archi's integer reference point, so whole-pixel routes give
+    integer offsets and are stored exactly. For fractional inputs the rounding is symmetric
+    about the node centre (never biased towards its interior).
+    """
+    magnitude = math.floor(abs(value) + 0.5)
+    return int(magnitude if value >= 0 else -magnitude)
+
 def _write_connection(child: _Element, conn: object, xsi: et.QName) -> None:  # noqa: C901
     conn_source = getattr(conn, "source", None)
     conn_target = getattr(conn, "target", None)
@@ -225,14 +245,15 @@ def _write_connection(child: _Element, conn: object, xsi: et.QName) -> None:  # 
     text_position = getattr(conn, "text_position", None)
     if text_position is not None:
         c.set("textPosition", text_position)
+    src_ref, tgt_ref = _reference_point(conn_source), _reference_point(conn_target)
     for bp in getattr(conn, "bendpoints", []):
         et.SubElement(
             c,
             "bendpoint",
-            startX=str(round(bp.x - conn_source.cx)),
-            startY=str(round(bp.y - conn_source.cy)),
-            endX=str(round(bp.x - conn_target.cx)),
-            endY=str(round(bp.y - conn_target.cy)),
+            startX=str(_round_offset(bp.x - src_ref[0])),
+            startY=str(_round_offset(bp.y - src_ref[1])),
+            endX=str(_round_offset(bp.x - tgt_ref[0])),
+            endY=str(_round_offset(bp.y - tgt_ref[1])),
         )
 
 

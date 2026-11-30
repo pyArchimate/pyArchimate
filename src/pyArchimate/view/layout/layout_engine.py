@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .routing.layer_constraints import ArchiMateLayer
@@ -182,12 +183,41 @@ def apply_node_positions(
     """Write (x, y) to each node from grid cell assignments.
 
     Only modifies x and y. Width and height are never changed (FR-006).
+
+    A column (row) is one grid cell wide (tall) unless a node assigned to it is larger; it
+    then grows to whole multiples of ``grid_size`` so the node plus ``_OVERSIZE_GAP`` fits and
+    positions stay grid-aligned (feature 018: groups wider than a cell used to overlap).
     """
+    placed = []
     for node in view.nodes:
         nid = getattr(node, "uuid", None) or getattr(node, "id", None) or str(id(node))
         cell = cell_assignments.get(nid)
-        if cell is None:
-            continue
-        col, row = cell
-        node.x = int(margin + col * grid_size)
-        node.y = int(margin + row * grid_size)
+        if cell is not None:
+            placed.append((node, cell))
+    col_x = _track_offsets([(c, float(getattr(n, "w", 0) or 0)) for n, (c, _r) in placed], grid_size, margin)
+    row_y = _track_offsets([(r, float(getattr(n, "h", 0) or 0)) for n, (_c, r) in placed], grid_size, margin)
+    for node, (col, row) in placed:
+        node.x = int(col_x[col])
+        node.y = int(row_y[row])
+
+
+_OVERSIZE_GAP = 40.0  # px kept free after a node that is larger than one grid cell
+
+
+def _track_offsets(spans: list[tuple[int, float]], grid_size: float, margin: float) -> dict[int, float]:
+    """Start coordinate of every grid column/row index, widening tracks for oversized nodes."""
+    if not spans:
+        return {}
+    need: dict[int, float] = {}
+    for idx, size in spans:
+        need[idx] = max(need.get(idx, 0.0), size)
+    offsets: dict[int, float] = {}
+    pos = margin
+    for idx in range(min(need), max(need) + 1):
+        offsets[idx] = pos
+        size = need.get(idx, 0.0)
+        cells = math.ceil((size + _OVERSIZE_GAP) / grid_size) if size + _OVERSIZE_GAP > grid_size else 1
+        pos += cells * grid_size
+    if min(need) > 0:  # keep the historical origin for tracks before the first used one
+        offsets = {idx: off + min(need) * grid_size for idx, off in offsets.items()}
+    return offsets

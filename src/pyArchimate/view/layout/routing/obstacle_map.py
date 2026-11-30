@@ -12,6 +12,32 @@ from ..utils.geometry import Point, Rectangle
 _MAX_CANVAS = 4000  # default canvas bound when no obstacles provided
 
 
+_TURN_COST_FACTOR = 0.1  # extra cost per 90° turn, as a fraction of one cell move
+
+
+def _min_turns(cell: tuple[int, int], direction: str, goal: tuple[int, int]) -> int:
+    """Lower bound on the 90° turns still needed to reach ``goal`` from ``cell`` heading ``direction``."""
+    dx, dy = goal[0] - cell[0], goal[1] - cell[1]
+    if dx and dy:
+        return 1
+    if dx and direction == "v":
+        return 1
+    if dy and direction == "h":
+        return 1
+    return 0
+
+
+def _heuristic(cell: tuple[int, int], direction: str, goal: tuple[int, int], res: float) -> float:
+    """Admissible A* heuristic: Manhattan distance plus the unavoidable turn penalty.
+
+    Without the turn term every 0/1-turn state inside the start/goal rectangle has
+    f below the goal's f and A* floods the rectangle, exhausting its budget on long
+    connections (feature 018, RC-1).
+    """
+    manhattan = abs(goal[0] - cell[0]) + abs(goal[1] - cell[1])
+    return (manhattan + _TURN_COST_FACTOR * _min_turns(cell, direction, goal)) * res
+
+
 @dataclass
 class ObstacleMap:
     """Rasterized obstacle map for orthogonal connection routing.
@@ -36,6 +62,10 @@ class ObstacleMap:
         self.resolution = resolution
         self._cells: set[tuple[int, int]] = set()
         self._routed: set[tuple[int, int]] = set()
+        self.last_visited = 0  # states expanded by the most recent find_corridor call
+        self._relaxed: ObstacleMap | None = None  # cached clearance-0 twin (feature 018)
+        self.unroutable: set[str] = set()  # conn uuids that needed the geometric fallback
+        self._passable: set[tuple[int, int]] = set()  # cells free for the current search only
         if config is None:
             config = RoutingConfig()
         self._node_clearance = config.node_clearance
@@ -163,6 +193,19 @@ class ObstacleMap:
                 cells.add((cx, cy))
         return cells
 
+    def relaxed_map(self, obstacles: list[Rectangle]) -> ObstacleMap:
+        """Clearance-0 twin of this map sharing the routed-segment set (feature 018, RC-6).
+
+        Used as a first fallback when an anchor sits inside a neighbour's clearance zone:
+        the route still avoids every node body. Cached until nodes move.
+        """
+        if self._relaxed is None:
+            twin = ObstacleMap(obstacles, resolution=self.resolution, config=RoutingConfig(node_clearance=0))
+            twin._canvas_w, twin._canvas_h = self._canvas_w, self._canvas_h
+            twin._routed = self._routed
+            self._relaxed = twin
+        return self._relaxed
+
     def rebuild_for_moved_nodes(self, node_moves: list[Any], nodes_dict: dict[str, Any]) -> None:
         """Update obstacle map after node repositioning.
 
@@ -173,6 +216,7 @@ class ObstacleMap:
             node_moves: List of NodeMove records with old/new positions and node uuid.
             nodes_dict: Dict mapping node uuid to node object with x, y, w, h attributes.
         """
+        self._relaxed = None
         for move in node_moves:
             node = nodes_dict.get(move.uuid)
             if node is None:
@@ -207,23 +251,24 @@ class ObstacleMap:
         nx, ny = ncell
         if nx < 0 or ny < 0 or nx > self._canvas_w or ny > self._canvas_h:
             return
-        if ncell in self._cells:
+        if ncell in self._cells and ncell not in self._passable:
             return
         move_cost = res
         if ncell in self._routed:
             move_cost += crossing_penalty * res
         if direction not in ("n", ndir):
-            move_cost += res * 0.1
+            move_cost += res * _TURN_COST_FACTOR
         new_g = cost + move_cost
         nstate = (ncell, ndir)
         inf = float("inf")
         if new_g < dist.get(nstate, inf):
             dist[nstate] = new_g
             prev[nstate] = cur_state
-            # A* priority: f = g + Manhattan heuristic
-            hx, hy = self._ec
-            h = (abs(nx - hx) + abs(ny - hy)) * res
-            heapq.heappush(heap, (new_g + h, new_g, ncell, ndir))
+            # A* priority: f = g + Manhattan + minimum remaining turn cost (admissible).
+            h = _heuristic(ncell, ndir, self._ec, res)
+            # Tie-break equal f on LARGER g (stored negated): prefer states closer to the goal,
+            # otherwise A* floods the whole Manhattan rectangle on open grids (feature 018, RC-1).
+            heapq.heappush(heap, (new_g + h, -new_g, ncell, ndir))
 
     def _init_search(
         self,
@@ -244,8 +289,8 @@ class ObstacleMap:
             state = (sc, d)
             dist[state] = 0.0
             prev[state] = None
-            h0 = (abs(sc[0] - hx) + abs(sc[1] - hy)) * res
-            heapq.heappush(heap, (h0, 0.0, sc, d))
+            h0 = _heuristic(sc, d, (hx, hy), res)
+            heapq.heappush(heap, (h0, -0.0, sc, d))
         return dist, prev, heap
 
     def find_corridor(
@@ -253,18 +298,30 @@ class ObstacleMap:
         start: Point,
         end: Point,
         crossing_penalty: float = 1.0,
+        passable: set[tuple[int, int]] | None = None,
+        budget_scale: float = 1.0,
     ) -> list[Point] | None:
         """Find shortest orthogonal path from start to end avoiding blocked cells.
 
         Uses A* with Manhattan heuristic and optional crossing_penalty.
+        ``passable`` cells are treated as free for this search only (feature 018: obstacles
+        that trap a connection's own end point, e.g. a note overlapping the element).
+        ``budget_scale`` multiplies the visited-state budget (used for the last A* attempt
+        before the geometric fallback).
         Returns None if no path exists or search exceeds the cell budget.
         """
+        self._passable = passable or set()
         res = self.resolution
         sc = self._to_cell(start.x, start.y)
         ec = self._to_cell(end.x, end.y)
 
         if sc == ec:
             return [Point(start.x, start.y)]
+        if ec in self._cells and ec not in self._passable:
+            # _expand_neighbour never enters a blocked cell, so a blocked goal is unreachable:
+            # fail fast instead of exhausting the search budget (feature 018).
+            self.last_visited = 0
+            return None
 
         # Budget: allow up to 36× Manhattan distance in visited states.
         # When crossing_penalty > 0, the fallback (penalty=0) guarantees a path is
@@ -273,9 +330,9 @@ class ObstacleMap:
         # Minimum 500 ensures tiny connections always get enough budget.
         manhattan = abs(sc[0] - ec[0]) + abs(sc[1] - ec[1])
         if crossing_penalty > 0:
-            max_visited = max(500, manhattan * 20)
+            max_visited = int(max(500, manhattan * 20) * budget_scale)
         else:
-            max_visited = max(1000, manhattan * 36)
+            max_visited = int(max(1000, manhattan * 36) * budget_scale)
 
         # A* with direction state to prefer straight segments.
         # Heap entries: (f=g+h, g, cell, direction)
@@ -288,7 +345,8 @@ class ObstacleMap:
         visited = 0
 
         while heap:
-            _f, g, cell, direction = heapq.heappop(heap)
+            _f, neg_g, cell, direction = heapq.heappop(heap)
+            g = -neg_g
             state = (cell, direction)
             if g > dist.get(state, inf):
                 continue
@@ -309,11 +367,12 @@ class ObstacleMap:
             for ncell, ndir in neighbours:
                 self._expand_neighbour(ncell, ndir, g, direction, res, crossing_penalty, dist, prev, heap, state)
 
+        self.last_visited = visited
         if found_state is None and crossing_penalty > 0:
             # Fallback: retry without penalty to guarantee a path is always found.
             # This means the connection may share a corridor with another, but the
             # displacement pass will separate them afterward.
-            return self.find_corridor(start, end, crossing_penalty=0.0)
+            return self.find_corridor(start, end, crossing_penalty=0.0, passable=passable, budget_scale=budget_scale)
         if found_state is None:
             return None
 

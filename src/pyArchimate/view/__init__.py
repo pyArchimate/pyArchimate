@@ -482,6 +482,15 @@ class Node:
         self._cy = val
 
     @property
+    def archi_reference_point(self) -> tuple[int, int]:
+        """Centre used by Archi (draw2d ``Rectangle.getCenter()``): ``x + w // 2``, ``y + h // 2``.
+
+        Archi stores bendpoints as integer offsets from this point, and its connection anchors
+        aim at it. It differs from (cx, cy) by 0.5 px for odd widths or heights (feature 018).
+        """
+        return int(self.x) + int(self.w) // 2, int(self.y) + int(self.h) // 2
+
+    @property
     def ry(self) -> float:
         """Relative y coordinate (relative to parent)."""
         if isinstance(self.parent, Node):

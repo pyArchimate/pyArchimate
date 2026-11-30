@@ -1,6 +1,6 @@
 # pyArchimate Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-05-15
+Auto-generated from all feature plans. Last updated: 2026-11-29
 
 ## Active Technologies
 - Python 3.12 + Poetry, lxml, ruff, pyright, mypy, pytest, behave, pysonar (002-sonarqube-remediation)
@@ -15,6 +15,8 @@ Auto-generated from all feature plans. Last updated: 2026-05-15
 - File I/O only (SVG output, `.archimate`/`.xml` round-trip) (012-enhance-svg-view)
 - Python 3.12 + lxml (XML I/O), existing pyArchimate view model (`src/pyArchimate/`) (013-layout-routing-refactor)
 - File I/O only — `.archimate` archives (zip+XML) (013-layout-routing-refactor)
+- Python 3.12 (`>=3.11,<3.15`) + lxml (XML/SVG parsing), stdlib `zipfile`, `heapq`; existing `pyArchimate.view.layout` (018-routing-orthogonal-verify)
+- File I/O only (`.archimate` zip+XML, `.xml` exchange, `.svg`) (018-routing-orthogonal-verify)
 
 - **Language & Package Manager**: Python 3.11+ with Poetry
 - **XML Processing**: lxml (for .archimate and OpenGroup exchange format parsing)
@@ -53,9 +55,9 @@ specs/                   # Feature specifications
 ```
 
 ## Recent Changes
+- 018-routing-orthogonal-verify: Added Python 3.12 (`>=3.11,<3.15`) + lxml (XML/SVG parsing), stdlib `zipfile`, `heapq`; existing `pyArchimate.view.layout`
 - 013-layout-routing-refactor: Added Python 3.12 + lxml (XML I/O), existing pyArchimate view model (`src/pyArchimate/`)
 - 013-layout-routing-refactor: Added Python 3.12 + lxml (XML I/O), existing pyArchimate view model (`src/pyArchimate/`)
-- 013-layout-routing-refactor: Added [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
 
 <!-- MANUAL ADDITIONS START -->
 
@@ -83,5 +85,5 @@ these project-specific pairings matter enough to call out explicitly:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at `specs/014-complexity-precommit/plan.md`.
+at `specs/018-routing-orthogonal-verify/plan.md`.
 <!-- SPECKIT END -->

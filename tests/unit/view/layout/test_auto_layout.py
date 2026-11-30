@@ -204,28 +204,35 @@ class TestPerformance:
 
 
 # ---------------------------------------------------------------------------
-# P2-T10 — Default grid_size=240 snapping
+# P2-T10 — Default grid_size snapping (default changed 240 → 80 after feature 018)
 # ---------------------------------------------------------------------------
 
 
 class TestDefaultGridSize:
-    def test_default_grid_size_is_240(self) -> None:
-        """P2-T10: Default LayoutConfig.grid_size is 240px."""
-        assert LayoutConfig().grid_size == 240.0
+    def test_default_grid_size_is_80(self) -> None:
+        """Default LayoutConfig.grid_size is 80px."""
+        assert LayoutConfig().grid_size == 80.0
 
-    def test_nodes_snap_to_240px_grid(self) -> None:
-        """P2-T10: auto_layout with default config snaps all node origins to 240px multiples."""
+    def test_nodes_snap_to_80px_grid_without_overlap(self) -> None:
+        """auto_layout with default config snaps node origins to 80px multiples.
+
+        A 120x55 node is larger than one 80px cell, so its column/row widens to two cells
+        (layout_engine._track_offsets) and nodes never overlap.
+        """
         nodes = [
             mock_node("b1", "BusinessActor"),
             mock_node("b2", "BusinessActor"),
             mock_node("a1", "ApplicationComponent"),
         ]
         view = make_view(nodes)
-        config = LayoutConfig(margin=0.0)  # default grid_size=240
+        config = LayoutConfig(margin=0.0)  # default grid_size=80
         auto_layout(view, config)
         for node in nodes:
-            assert node.x % 240 == 0, f"node.x={node.x} not multiple of 240"
-            assert node.y % 240 == 0, f"node.y={node.y} not multiple of 240"
+            assert node.x % 80 == 0, f"node.x={node.x} not multiple of 80"
+            assert node.y % 80 == 0, f"node.y={node.y} not multiple of 80"
+        for i, a in enumerate(nodes):
+            for b in nodes[i + 1 :]:
+                assert not (a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h)
 
 
 # ---------------------------------------------------------------------------
@@ -302,3 +309,35 @@ class TestHighDegreeIsolation:
         after_col = assignments["after"][0]
         # after must not be immediately adjacent (col+1) to hub
         assert after_col >= hub_col + 2, f"after_col={after_col} adjacent to hub_col={hub_col}; expected gap of ≥2"
+
+
+class TestOversizedNodes:
+    """Feature 018: nodes wider/taller than a grid cell (e.g. groups) must not overlap."""
+
+    def test_groups_wider_than_grid_do_not_overlap(self) -> None:
+        from src.pyArchimate import ArchiType, Model
+        from src.pyArchimate.view.layout import LayoutConfig, auto_layout
+
+        model = Model("big")
+        view = model.add(ArchiType.View, "V")
+        sizes = [(1033, 416), (1528, 276), (380, 85), (120, 55), (900, 300)]
+        nodes = []
+        for i, (w, h) in enumerate(sizes):
+            g = model.add(ArchiType.Grouping, f"G{i}")
+            nodes.append(view.add(g, x=10 * i, y=10 * i, w=w, h=h))
+        assert auto_layout(view, LayoutConfig(grid_size=240.0, margin=40.0)).success
+        for i, a in enumerate(nodes):
+            for b in nodes[i + 1 :]:
+                overlap = a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+                assert not overlap, f"{a.name} {(a.x, a.y, a.w, a.h)} overlaps {b.name} {(b.x, b.y, b.w, b.h)}"
+            assert a.x % 240 == 40 % 240 and a.y % 240 == 40 % 240, "positions stay on the grid"
+
+    def test_regular_nodes_keep_uniform_grid(self) -> None:
+        from types import SimpleNamespace
+
+        from src.pyArchimate.view.layout.layout_engine import apply_node_positions
+
+        nodes = [SimpleNamespace(uuid=f"n{i}", x=0, y=0, w=120, h=55) for i in range(4)]
+        view = SimpleNamespace(nodes=nodes)
+        apply_node_positions(view, {f"n{i}": (i, i % 2) for i in range(4)}, 240.0, 40.0)
+        assert [(n.x, n.y) for n in nodes] == [(40, 40), (280, 280), (520, 40), (760, 280)]

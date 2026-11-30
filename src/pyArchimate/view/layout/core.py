@@ -5,6 +5,16 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
+class RoutingInvariantError(RuntimeError):
+    """Raised by auto_route (with RoutingConfig.strict_invariants) when a stage breaks orthogonality."""
+
+    def __init__(self, stage: str, detail: str) -> None:
+        """Store the offending stage name and a human-readable detail."""
+        self.stage = stage
+        self.detail = detail
+        super().__init__(f"routing invariant violated after {stage}: {detail}")
+
+
 @dataclass
 class NodeMove:
     """Records a single node repositioning made by routing-driven node move (FR-023).
@@ -31,7 +41,8 @@ class LayoutConfig:
     - node_size_constraints: Dict with min/max constraints for node sizing
     - routing_style: "orthogonal" (0°/90°) or "mixed_45" (allow ±45° angles)
     - layer_priority: "mandatory" (enforce layer constraints) or "soft"
-    - grid_size: Grid cell size in pixels for coarse-grid snapping (default 240 = node width + gap)
+    - grid_size: Grid cell size in pixels for coarse-grid snapping (default 80). Nodes larger than
+      one cell widen their column/row to whole multiples of the cell (layout_engine._track_offsets).
     - layer_direction: "vertical" (Business top) or "horizontal" (Business left)
     - high_degree_threshold: Nodes with connection degree >= this value get isolated to their own
       sub-row (padded 1 cell on each side) to reduce routing bottlenecks (default 5)
@@ -45,7 +56,7 @@ class LayoutConfig:
     node_size_constraints: dict[str, Any] = field(default_factory=dict)
     routing_style: str = "orthogonal"
     layer_priority: str = "mandatory"
-    grid_size: float = 240.0
+    grid_size: float = 80.0
     layer_direction: str = "vertical"
     high_degree_threshold: int = 5
 
@@ -112,6 +123,8 @@ class RoutingConfig:
     - allow_node_move: Opt-in last-resort: shift a blocking node ≤ max_node_displacement
       cells to open a routing corridor. Off by default (preserves SC-010).
     - max_node_displacement: Max cells a node may be shifted per move (default 1)
+    - strict_invariants: When True, auto_route asserts every waypoint list stays strictly
+      orthogonal after each post-processing stage and raises RoutingInvariantError (feature 018)
     """
 
     node_clearance: int = 25
@@ -123,6 +136,7 @@ class RoutingConfig:
     max_routing_passes: int = 3
     allow_node_move: bool = False
     max_node_displacement: int = 1
+    strict_invariants: bool = False
 
     def __post_init__(self) -> None:
         """Validate RoutingConfig parameters after initialization."""

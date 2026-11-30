@@ -56,3 +56,22 @@ class TestRoutingConfigValidation:
     def test_max_corner_clearance_pct_accepted(self) -> None:
         config = RoutingConfig(corner_clearance_pct=0.50)
         assert config.corner_clearance_pct == 0.50
+
+
+class TestStrictInvariants:
+    """Feature 018 / T013: strict_invariants flag and RoutingInvariantError."""
+
+    def test_default_off(self) -> None:
+        assert RoutingConfig().strict_invariants is False
+
+    def test_can_enable(self) -> None:
+        assert RoutingConfig(strict_invariants=True).strict_invariants is True
+
+    def test_invariant_error_carries_stage(self) -> None:
+        from src.pyArchimate.view.layout.core import RoutingInvariantError
+
+        err = RoutingInvariantError("_snap_near_orthogonal_segments", "conn c1 segment 2 diagonal")
+        assert isinstance(err, RuntimeError)
+        assert err.stage == "_snap_near_orthogonal_segments"
+        assert "_snap_near_orthogonal_segments" in str(err)
+        assert "segment 2" in str(err)

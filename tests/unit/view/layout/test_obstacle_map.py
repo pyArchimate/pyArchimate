@@ -104,3 +104,59 @@ class TestObstacleMapFindCorridor:
         # Route from (50,0) to (50,100): must cross y=50 but high penalty should still find a path
         path = om.find_corridor(Point(50, 0), Point(50, 100), crossing_penalty=5.0)
         assert path is not None  # path exists, just more expensive
+
+
+# ---------------------------------------------------------------------------
+# Feature 018 / T016 — A* must not exhaust its budget on long cross-band paths
+# ---------------------------------------------------------------------------
+
+_TUTORIAL_ROWS = {
+    40.0: [40, 280, 760, 1240, 1480],
+    520.0: [40, 280, 520, 760, 1000, 1240],
+    1000.0: [40, 280, 520, 760, 1000],
+}
+
+
+def _tutorial_rects() -> list[Rectangle]:
+    return [rect(float(x), y, 120, 55) for y, xs in _TUTORIAL_ROWS.items() for x in xs]
+
+
+class TestAStarTieBreak:
+    """Regression for RC-1: equal-f ties popped by smaller g made A* flood the bounding box."""
+
+    @pytest.mark.parametrize(
+        ("start", "end"),
+        [
+            (Point(1227, 83), Point(413, 532)),  # Fulfilment -> Order Manager
+            (Point(1467, 83), Point(653, 532)),  # Invoice Service -> Billing Engine
+            (Point(1227, 563), Point(413, 1012)),  # Order DB -> DB Server
+        ],
+    )
+    def test_long_cross_band_path_found_efficiently(self, start: Point, end: Point) -> None:
+        from src.pyArchimate.view.layout.core import RoutingConfig
+
+        om = ObstacleMap(_tutorial_rects(), resolution=10.0, config=RoutingConfig(node_clearance=0))
+        path = om.find_corridor(start, end, crossing_penalty=3.0)
+        assert path is not None
+        manhattan_cells = (abs(start.x - end.x) + abs(start.y - end.y)) / 10.0
+        assert om.last_visited <= 4 * manhattan_cells
+
+
+def test_blocked_goal_fails_fast() -> None:
+    """Feature 018: a goal inside an obstacle is unreachable — return None without searching."""
+    om = ObstacleMap([rect(500, 500, 100, 100)], resolution=10.0)
+    assert om.find_corridor(Point(0, 0), Point(550, 550), 0.0) is None
+    assert om.last_visited == 0
+
+
+def test_passable_cells_let_route_reach_goal_inside_obstacle() -> None:
+    """Feature 018: an obstacle that traps a connection's end can be made passable for that route."""
+    from src.pyArchimate.view.layout.core import RoutingConfig
+
+    note = rect(400, 0, 200, 100)
+    om = ObstacleMap([note], resolution=10.0, config=RoutingConfig(node_clearance=0))
+    goal = Point(450, 50)  # inside the note
+    assert om.find_corridor(Point(0, 50), goal, 0.0) is None
+    passable = om._get_obstacle_cells(note)
+    path = om.find_corridor(Point(0, 50), goal, 0.0, passable=passable)
+    assert path is not None
