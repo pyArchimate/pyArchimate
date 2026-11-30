@@ -406,7 +406,9 @@ def _check_connection(conn: _Conn, geo: _Geometry, rules: _Rules) -> ConnectionR
     for i, j in self_crossing_points(pts):
         violations.append(Violation("self_crossing", i, None, f"segment {i} crosses segment {j} of the same route"))
     for k in hairpin_points(pts, rules.min_gap, rules.ortho_tol):
-        violations.append(Violation("hairpin", k, None, f"route doubles back through a narrow loop at {_fmt(pts[k + 1])}"))
+        violations.append(
+            Violation("hairpin", k, None, f"route doubles back through a narrow loop at {_fmt(pts[k + 1])}")
+        )
     for i in diagonal_segments(pts, rules.ortho_tol):
         violations.append(Violation("diagonal", i, None, f"segment {i} {_fmt(pts[i])}->{_fmt(pts[i + 1])}"))
     start, v_start = _check_endpoint("start", src, pts[0], rules)
@@ -587,6 +589,10 @@ def _extend(p: Point, prev: Point, length: float) -> Point:
     return Point(p.x + dx / d * length, p.y + dy / d * length)
 
 
+def _on_any_edge(boxes: dict[str, _Box], p: Point, tol: float) -> bool:
+    return any(edge_hit(b.rect, p, tol) is not None for b in boxes.values())
+
+
 def _match_box(boxes: dict[str, _Box], p: Point, tol: float) -> str | None:
     hits = [(b.rect.width * b.rect.height, k) for k, b in boxes.items() if edge_hit(b.rect, p, tol) is not None]
     if hits:
@@ -621,10 +627,15 @@ def _load_svg(path: Path, marker_len: float, edge_tol: float) -> _Geometry:
         if len(pts) < 2:
             continue
         start, end = pts[0], pts[-1]
-        if pl.get("marker-start"):
+        # Mirrors svg_export._offset_points_for_markers: only a diamond marker-start can be
+        # pushed past the true anchor (its far tip, refX=8, draws outside the element edge),
+        # and even then only when the first stub is longer than marker_len — a short stub
+        # (<= marker_len) is left untouched, landing right back on the element edge. Arrow
+        # markers (filled/hollow, at either end) are always tip-anchored — the polyline's own
+        # endpoint already lands on the element edge; retreating it would walk off-edge.
+        # So retreat only when the raw point is not already sitting on a node edge.
+        if "diamond" in (pl.get("marker-start") or "") and not _on_any_edge(boxes, start, edge_tol):
             start = _extend(start, pts[1], marker_len)
-        if pl.get("marker-end"):
-            end = _extend(end, pts[-2], marker_len)
         src, tgt = _match_box(boxes, start, edge_tol), _match_box(boxes, end, edge_tol)
         out.append(_Conn(f"polyline{i}", path.stem, src, tgt, pts[1:-1], (start, end)))
     return _Geometry(boxes, out)
@@ -671,7 +682,8 @@ def validate_routing(
         edge_range: explicit ``(lo, hi)`` override, clamped to ``[0.05, 0.95]``.
         ortho_tol: px tolerance for a segment to count as horizontal/vertical.
         edge_tol: px tolerance for a point to count as lying on a node edge.
-        marker_len: px by which SVG polylines are shortened at arrow markers.
+        marker_len: px by which an SVG polyline's start is retreated when it carries a
+            diamond marker-start (the only marker pushed past the true anchor).
 
     Returns:
         RoutingReport with one ConnectionReport per connection. The input is never mutated.

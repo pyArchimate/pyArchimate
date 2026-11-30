@@ -129,7 +129,8 @@ class TestReports:
         good = self._conn(())
         bad = self._conn((Violation("diagonal", 0, None, "seg 0 diagonal"),))
         rep = RoutingReport("view", "projection", (good, bad))
-        assert good.ok and not bad.ok
+        assert good.ok
+        assert not bad.ok
         assert rep.passed == 1
         assert rep.failed == 1
         assert not rep.ok
@@ -304,6 +305,50 @@ class TestFileLoaders:
         rep = validate_routing(path)
         assert rep.source_kind == "svg"
         assert _summary(rep) == _summary(validate_routing(view))
+
+    def test_svg_arrow_end_already_on_edge(self, tmp_path) -> None:
+        """Regression: arrow-filled/-hollow marker-end is tip-anchored (svg_export never
+        retreats it), so the raw polyline endpoint is already the true anchor. The loader
+        must not also retreat it, or it reports a false off_edge."""
+        _, view, _ = _two_node_view()
+        path = tmp_path / "e.svg"
+        view.to_svg(str(path))
+        rep = validate_routing(path)
+        assert "off_edge" not in {v.kind for v in rep.connections[0].violations}
+
+    def _composition_view(self, *, long_stub: bool):
+        model = Model("v")
+        a = model.add(ArchiType.ApplicationComponent, "A")
+        b = model.add(ArchiType.ApplicationComponent, "B")
+        rel = model.add_relationship(source=a, target=b, rel_type="Composition")
+        view = model.add(ArchiType.View, "V")
+        na = view.add(a, x=40, y=40, w=120, h=55)
+        nb = view.add(b, x=400, y=40, w=120, h=55)
+        conn = view.add_connection(ref=rel, source=na, target=nb)
+        if long_stub:
+            from src.pyArchimate.view import Point as ViewPoint
+
+            conn.add_bendpoint(ViewPoint(260, 67))
+        return view
+
+    def test_svg_diamond_start_short_stub_not_retreated(self, tmp_path) -> None:
+        """Diamond marker-start on a stub no longer than marker_len is left untouched by
+        svg_export (its own push-forward guard requires d > marker_offset); the loader
+        must not retreat it either, or it walks an already-correct anchor off-edge."""
+        view = self._composition_view(long_stub=False)
+        path = tmp_path / "c_short.svg"
+        view.to_svg(str(path))
+        rep = validate_routing(path)
+        assert "off_edge" not in {v.kind for v in rep.connections[0].violations}
+
+    def test_svg_diamond_start_long_stub_retreated(self, tmp_path) -> None:
+        """Diamond marker-start on a stub longer than marker_len is pushed past the true
+        anchor by svg_export (far tip, refX=8); the loader must retreat it back to the edge."""
+        view = self._composition_view(long_stub=True)
+        path = tmp_path / "c_long.svg"
+        view.to_svg(str(path))
+        rep = validate_routing(path)
+        assert "off_edge" not in {v.kind for v in rep.connections[0].violations}
 
     def test_svg_detects_diagonal(self, tmp_path) -> None:
         _, view, _ = _two_node_view(b_xy=(400, 300))
