@@ -16,6 +16,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Literal
 
+import coverage
 import pytest
 
 from src.pyArchimate.view.layout import RoutingConfig, validate_routing
@@ -28,7 +29,8 @@ TIMING_RUNS = 5
 
 def _load_tutorial() -> ModuleType:
     spec = importlib.util.spec_from_file_location("tutorial_auto_layout_routing", TUTORIAL)
-    assert spec is not None and spec.loader is not None
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -66,7 +68,9 @@ def test_no_skipped_connections(tutorial_outputs) -> None:
         ("xml", "orthogonal"),
     ],
 )
-def test_outputs_pass_validation(tutorial_outputs, kind: str, anchor_model: Literal["projection", "orthogonal"]) -> None:
+def test_outputs_pass_validation(
+    tutorial_outputs, kind: str, anchor_model: Literal["projection", "orthogonal"]
+) -> None:
     report = validate_routing(tutorial_outputs[kind], anchor_model=anchor_model, config=TUTORIAL_CONFIG)
     assert len(report.connections) == 20
     assert report.ok, report.format()
@@ -79,6 +83,26 @@ def test_edge_range_from_config(tutorial_outputs, pct: float) -> None:
     assert not [v for c in report.connections for v in c.violations if v.kind == "edge_fraction"], report.format()
 
 
+@contextlib.contextmanager
+def _coverage_paused():
+    """Suspend any active ``coverage.py`` tracing for the duration of the block.
+
+    Line/branch tracing instruments every call in ``src/``, which dominates the
+    wall-clock time of a tight budget like this one — the default ``pytest``
+    invocation runs with ``--cov=src`` (see ``pyproject.toml``), so without this
+    the measured time reflects tracer overhead, not ``auto_route`` itself.
+    """
+    cov = coverage.Coverage.current()
+    if cov is None:
+        yield
+        return
+    cov.stop()
+    try:
+        yield
+    finally:
+        cov.start()
+
+
 def test_auto_route_within_budget(tutorial_outputs) -> None:
     """FR-008: auto_route on the tutorial stays within 200 ms (median of 5 runs)."""
     module = tutorial_outputs["module"]
@@ -87,9 +111,11 @@ def test_auto_route_within_budget(tutorial_outputs) -> None:
         with contextlib.redirect_stdout(io.StringIO()):
             _model, view = module.build_messy_model()  # type: ignore[attr-defined]
             module.run_auto_layout(view)  # type: ignore[attr-defined]
-            start = time.perf_counter()
-            module.run_auto_route(view)  # type: ignore[attr-defined]
-        timings.append((time.perf_counter() - start) * 1000)
+            with _coverage_paused():
+                start = time.perf_counter()
+                module.run_auto_route(view)  # type: ignore[attr-defined]
+                elapsed_ms = (time.perf_counter() - start) * 1000
+        timings.append(elapsed_ms)
     assert statistics.median(timings) <= ROUTE_BUDGET_MS, f"auto_route median {statistics.median(timings):.0f} ms"
 
 
@@ -120,7 +146,9 @@ def test_no_overlapping_parallel_segments(tutorial_outputs, grid_size: float) ->
         _model, view = module.build_messy_model()  # type: ignore[attr-defined]
         from pyArchimate.view.layout import LayoutConfig, auto_layout
 
-        auto_layout(view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical"))
+        auto_layout(
+            view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical")
+        )
         module.run_auto_route(view)  # type: ignore[attr-defined]
     assert _exact_overlaps(view) == []
 
@@ -136,8 +164,15 @@ def test_no_pair_of_connections_crosses_twice(tutorial_outputs, grid_size: float
         _model, view = module.build_messy_model()  # type: ignore[attr-defined]
         from pyArchimate.view.layout import LayoutConfig, auto_layout
 
-        auto_layout(view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical"))
+        auto_layout(
+            view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical")
+        )
         module.run_auto_route(view)  # type: ignore[attr-defined]
     routes = [list(c.bendpoints) for c in view.conns]
-    twice = [(i, j) for i in range(len(routes)) for j in range(i + 1, len(routes)) if count_crossings(routes[i], routes[j]) >= 2]
+    twice = [
+        (i, j)
+        for i in range(len(routes))
+        for j in range(i + 1, len(routes))
+        if count_crossings(routes[i], routes[j]) >= 2
+    ]
     assert twice == []
