@@ -330,7 +330,8 @@ class TestOversizedNodes:
             for b in nodes[i + 1 :]:
                 overlap = a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
                 assert not overlap, f"{a.name} {(a.x, a.y, a.w, a.h)} overlaps {b.name} {(b.x, b.y, b.w, b.h)}"
-            assert a.x % 240 == 40 % 240 and a.y % 240 == 40 % 240, "positions stay on the grid"
+            assert a.x % 240 == 40 % 240, "positions stay on the grid"
+            assert a.y % 240 == 40 % 240, "positions stay on the grid"
 
     def test_regular_nodes_keep_uniform_grid(self) -> None:
         from types import SimpleNamespace
