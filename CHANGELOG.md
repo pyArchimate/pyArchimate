@@ -1,3 +1,18 @@
+## v2.3.0 (2026-11-30)
+
+### Feat
+
+- **routing**: untangle double crossings; default layout grid 80
+- **routing**: guarantee orthogonal, Archi-faithful connection routes
+- **routing**: add validate_routing and fix orthogonality root causes (WIP)
+
+### Fix
+
+- **routing**: stop false off_edge on tip-anchored SVG markers
+- **routing**: no loops or huge detours on hand-drawn views
+- **routing**: remove U-turns at connection ends in Archi rendering
+- **routing**: separate overlapping parallel segments; commit tutorial outputs
+
 ## v2.2.0 (2026-11-28)
 
 ### Feat
