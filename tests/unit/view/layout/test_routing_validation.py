@@ -351,9 +351,19 @@ class TestFileLoaders:
         assert "off_edge" not in {v.kind for v in rep.connections[0].violations}
 
     def test_svg_detects_diagonal(self, tmp_path) -> None:
-        _, view, _ = _two_node_view(b_xy=(400, 300))
+        """Regression (T051): view.to_svg() always orthogonalizes per this feature's own
+        FR-002 guarantee, so it can no longer produce a diagonal polyline to test against.
+        Write the SVG `_load_svg` parses directly instead, so the diagonal-segment check
+        in `_load_svg`/`diagonal_segments` stays covered independent of the exporter."""
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg">'
+            '<g class="node"><rect x="0" y="0" width="100" height="50"/><text>A</text></g>'
+            '<g class="node"><rect x="300" y="300" width="100" height="50"/><text>B</text></g>'
+            '<polyline points="100,25 300,325" />'
+            "</svg>"
+        )
         path = tmp_path / "d.svg"
-        view.to_svg(str(path))
+        path.write_text(svg)
         rep = validate_routing(path)
         assert {v.kind for v in rep.connections[0].violations} >= {"diagonal"}
 

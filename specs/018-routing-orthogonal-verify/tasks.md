@@ -410,3 +410,10 @@ Open legacy failures in `test_tutorial_svg_requirements.py`, both genuine trade-
   | `validate_routing` (both models) | – | 134/134 |
 
   Corpus 110/110 with the new checks, plus `test_ecommerce_route_only_no_detours`.
+
+---
+
+## Phase 9: Convergence
+
+- [X] T050 Re-benchmark `tests/unit/view/layout/test_auto_route.py::TestRoutingPerformance::test_500_nodes_1000_connections_under_3s` (currently 15.28-16.12s without coverage, 61.74s with coverage, against its own 15s limit and the ~9.6-11.6s-with-coverage baseline recorded in plan.md Complexity Tracking across sessions 6-8), determine whether this is a genuine routing-pipeline regression or an environment/hardware difference from where the limit was calibrated, and either fix the regression or re-justify the limit and update plan.md's Complexity Tracking table with current numbers per FR-008 / Constitution IV (partial)
+- [X] T051 Rewrite `tests/unit/view/layout/test_routing_validation.py::TestFileLoaders::test_svg_detects_diagonal` to feed a genuinely diagonal SVG polyline directly (e.g. a hand-written fixture or direct XML construction), since `view.to_svg()` now always orthogonalizes per this feature's own FR-002 guarantee and can no longer produce the diagonal input the test relies on, leaving the SVG-diagonal-detection path in `_load_svg`/`diagonal_segments` unverified per FR-005 / FR-006 (partial)
