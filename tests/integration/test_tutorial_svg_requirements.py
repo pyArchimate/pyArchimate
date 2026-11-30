@@ -243,6 +243,7 @@ def _rects_overlap(ax, ay, aw, ah, bx, by, bw, bh) -> bool:
 # Feature 018 — "unavoidable" short post-turn segments (documented limitation)
 # ---------------------------------------------------------------------------
 
+
 def _on_border(node, pt: tuple, tol: float = 0.6) -> bool:
     x0, y0, x1, y1 = float(node.x), float(node.y), float(node.x + node.w), float(node.y + node.h)
     on_v = (abs(pt[0] - x0) <= tol or abs(pt[0] - x1) <= tol) and y0 - tol <= pt[1] <= y1 + tol

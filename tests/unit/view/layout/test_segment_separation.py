@@ -144,8 +144,10 @@ class TestDisplacementSafety:
         a = [Point(0, 0), Point(0, 100), Point(200, 100)]
         b = [Point(0, 50), Point(0, 150), Point(-100, 150)]  # first segment collinear with a's first
         out = displace_collinear_segments([a, b], 20.0)
-        assert out[0][0] == a[0] and out[0][-1] == a[-1]
-        assert out[1][0] == b[0] and out[1][-1] == b[-1]
+        assert out[0][0] == a[0]
+        assert out[0][-1] == a[-1]
+        assert out[1][0] == b[0]
+        assert out[1][-1] == b[-1]
 
     def test_displacement_avoids_obstacle(self) -> None:
         from src.pyArchimate.view.layout.utils.geometry import Rectangle
@@ -168,7 +170,14 @@ class TestPixelSnap:
     def test_half_pixel_tilt_removed(self) -> None:
         from src.pyArchimate.view.layout.routing.segment_separation import _snap_route_to_pixels
 
-        pts = [Point(206, 323.5), Point(244, 323.5), Point(244, 220), Point(204, 220), Point(775, 220.5), Point(813, 220.5)]
+        pts = [
+            Point(206, 323.5),
+            Point(244, 323.5),
+            Point(244, 220),
+            Point(204, 220),
+            Point(775, 220.5),
+            Point(813, 220.5),
+        ]
         out = _snap_route_to_pixels(pts)
         assert all(float(p.x).is_integer() and float(p.y).is_integer() for p in out)
         assert all(p.x == q.x or p.y == q.y for p, q in zip(out, out[1:], strict=False)), out
@@ -218,10 +227,12 @@ class TestTerminalRunSeparation:
         ends = {(0, -1): node, (1, 0): node}
         out = separate_terminal_runs([r1, r2], ends, 10.0)
         # anchors unchanged
-        assert out[0][-1] == r1[-1] and out[1][0] == r2[0]
+        assert out[0][-1] == r1[-1]
+        assert out[1][0] == r2[0]
         # still orthogonal
         for w in out:
             assert all(p.x == q.x or p.y == q.y for p, q in zip(w, w[1:], strict=False)), w
+
         # the two vertical runs beside the node no longer share x
         def run_x(w, end):
             """x of the first vertical segment met walking from the anchor (at most 2 segments in)."""
@@ -232,7 +243,8 @@ class TestTerminalRunSeparation:
             return None
 
         xs = {run_x(out[0], -1), run_x(out[1], 0)}
-        assert None not in xs and len(xs) == 2, out
+        assert None not in xs, out
+        assert len(xs) == 2, out
         assert all(x is not None and x >= 400 for x in xs), "runs must be pushed AWAY from the node"
 
 
@@ -269,8 +281,10 @@ class TestResolveDoubleCrossings:
         assert count_crossings(self.A, self.B) == 2
         out = resolve_double_crossings([self.A, self.B])
         assert count_crossings(out[0], out[1]) == 0
-        assert out[0][2].y == 503 and out[0][3].y == 503  # wide U now outside
-        assert out[1][1].y == 490 and out[1][2].y == 490
+        assert out[0][2].y == 503
+        assert out[0][3].y == 503
+        assert out[1][1].y == 490
+        assert out[1][2].y == 490
         assert (out[0][0], out[0][-1], out[1][0], out[1][-1]) == (self.A[0], self.A[-1], self.B[0], self.B[-1])
 
     def test_swap_rejected_when_it_adds_crossings_elsewhere(self) -> None:
@@ -292,7 +306,8 @@ class TestResolveDoubleCrossings:
 
         node = Rectangle(600, 500, 50, 20)  # y=503 would cross this node for A (x 210..747)
         out = resolve_double_crossings([self.A, self.B], obstacles=[node])
-        assert out[0] == self.A and out[1] == self.B
+        assert out[0] == self.A
+        assert out[1] == self.B
 
     def test_unrelated_routes_untouched(self) -> None:
         from src.pyArchimate.view.layout.routing.segment_separation import resolve_double_crossings
@@ -327,7 +342,14 @@ class TestCollapseHairpins:
     def test_corpus_jog(self) -> None:
         from src.pyArchimate.view.layout.routing.segment_separation import _collapse_hairpins
 
-        wps = [Point(1696, 1013), Point(1696, 975), Point(1600, 975), Point(1600, 980), Point(1607, 980), Point(1607, 942)]
+        wps = [
+            Point(1696, 1013),
+            Point(1696, 975),
+            Point(1600, 975),
+            Point(1600, 980),
+            Point(1607, 980),
+            Point(1607, 942),
+        ]
         out = _collapse_hairpins(wps, 20.0)
         from src.pyArchimate.view.layout.routing.segment_separation import _hairpin_at
 
@@ -342,7 +364,8 @@ class TestCollapseHairpins:
 
         wps = [Point(560, 64), Point(560, 60), Point(568, 60), Point(568, 220), Point(700, 220)]
         out = _collapse_hairpins(wps, 20.0)
-        assert out[0] == wps[0] and out[-1] == wps[-1]
+        assert out[0] == wps[0]
+        assert out[-1] == wps[-1]
         assert out == [Point(560, 64), Point(560, 220), Point(700, 220)]
 
     def test_refused_when_it_hits_a_node(self) -> None:
@@ -372,7 +395,8 @@ class TestNoSelfCrossingMoves:
         assert not _self_crosses(r1)
         r2 = [Point(568, 230), Point(568, 400), Point(900, 400)]
         out = separate_terminal_runs([r1, r2], {(0, -1): broker, (1, 0): broker}, 20.0)
-        assert not _self_crosses(out[0]) and not _self_crosses(out[1])
+        assert not _self_crosses(out[0])
+        assert not _self_crosses(out[1])
 
     def test_min_turn_backward_shift_rejects_self_crossing(self) -> None:
         """Traced cause: the backward shift grew an 8 px jog into a hook crossing the first leg."""

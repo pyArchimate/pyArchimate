@@ -574,9 +574,7 @@ def _repair_orthogonality(waypoints: list[Point], tol: float = _ORTHO_TOL) -> li
     pts = list(waypoints)
     for _ in range(4 * len(pts) + 4):
         bad = [
-            i
-            for i in range(len(pts) - 1)
-            if abs(pts[i].x - pts[i + 1].x) > tol and abs(pts[i].y - pts[i + 1].y) > tol
+            i for i in range(len(pts) - 1) if abs(pts[i].x - pts[i + 1].x) > tol and abs(pts[i].y - pts[i + 1].y) > tol
         ]
         if not bad:
             break
@@ -722,7 +720,11 @@ def separate_terminal_runs(
         group = [key] + [
             k2
             for k2, e2, c2, l2, h2 in runs[idx + 1 :]
-            if k2 not in claimed and (e2 in ("left", "right")) == axis and abs(c2 - coord) < _EPSILON and l2 < hi and lo < h2
+            if k2 not in claimed
+            and (e2 in ("left", "right")) == axis
+            and abs(c2 - coord) < _EPSILON
+            and l2 < hi
+            and lo < h2
         ]
         claimed.update(group)
         if len(group) > 1:
@@ -821,9 +823,7 @@ _UNTANGLE_MIN_BUDGET = 200  # untangling attempts always allowed per resolve_dou
 _UNTANGLE_BUDGET_PER_ROUTE = 4  # extra attempts per route (bounds work on huge views)
 
 
-def _swap_coordinates(
-    ra: list[Point], sa: int, rb: list[Point], sb: int
-) -> tuple[list[Point], list[Point]] | None:
+def _swap_coordinates(ra: list[Point], sa: int, rb: list[Point], sb: int) -> tuple[list[Point], list[Point]] | None:
     """Exchange the normal coordinate of parallel interior segments ``ra[sa]`` and ``rb[sb]``."""
     a1, a2, b1, b2 = ra[sa], ra[sa + 1], rb[sb], rb[sb + 1]
     if a1 == a2 or b1 == b2:

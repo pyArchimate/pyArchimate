@@ -49,6 +49,7 @@ HERE = Path(__file__).resolve().parent
 # STEP 1 — Build a messy model
 # ===========================================================================
 
+
 def build_messy_model() -> tuple:
     """Create an ArchiMate model with elements scattered across the canvas.
 
@@ -62,62 +63,61 @@ def build_messy_model() -> tuple:
     """
     model = Model("Auto-Layout Tutorial")
     model.desc = (
-        "Demonstrates auto_layout and auto_route.\n"
-        "Elements start at chaotic positions; both functions clean them up."
+        "Demonstrates auto_layout and auto_route.\nElements start at chaotic positions; both functions clean them up."
     )
 
     # ------------------------------------------------------------------
     # Business layer elements
     # ------------------------------------------------------------------
-    customer    = model.add(ArchiType.BusinessActor,   "Customer")
-    sales_team  = model.add(ArchiType.BusinessActor,   "Sales Team")
-    order_proc  = model.add(ArchiType.BusinessProcess, "Order Processing")
-    fulfilment  = model.add(ArchiType.BusinessProcess, "Fulfilment")
+    customer = model.add(ArchiType.BusinessActor, "Customer")
+    sales_team = model.add(ArchiType.BusinessActor, "Sales Team")
+    order_proc = model.add(ArchiType.BusinessProcess, "Order Processing")
+    fulfilment = model.add(ArchiType.BusinessProcess, "Fulfilment")
     invoice_svc = model.add(ArchiType.BusinessService, "Invoice Service")
 
     # ------------------------------------------------------------------
     # Application layer elements
     # ------------------------------------------------------------------
-    crm         = model.add(ArchiType.ApplicationComponent, "CRM")
-    order_mgr   = model.add(ArchiType.ApplicationComponent, "Order Manager")
-    billing     = model.add(ArchiType.ApplicationComponent, "Billing Engine")
-    order_api   = model.add(ArchiType.ApplicationService,   "Order API")
-    payment_api = model.add(ArchiType.ApplicationService,   "Payment API")
-    order_db    = model.add(ArchiType.DataObject,           "Order DB")
+    crm = model.add(ArchiType.ApplicationComponent, "CRM")
+    order_mgr = model.add(ArchiType.ApplicationComponent, "Order Manager")
+    billing = model.add(ArchiType.ApplicationComponent, "Billing Engine")
+    order_api = model.add(ArchiType.ApplicationService, "Order API")
+    payment_api = model.add(ArchiType.ApplicationService, "Payment API")
+    order_db = model.add(ArchiType.DataObject, "Order DB")
 
     # ------------------------------------------------------------------
     # Technology layer elements
     # ------------------------------------------------------------------
-    app_server  = model.add(ArchiType.Node,              "App Server")
-    db_server   = model.add(ArchiType.Node,              "DB Server")
-    cache       = model.add(ArchiType.Node,              "Cache")
-    db_svc      = model.add(ArchiType.TechnologyService, "Database Service")
-    cache_svc   = model.add(ArchiType.TechnologyService, "Cache Service")
+    app_server = model.add(ArchiType.Node, "App Server")
+    db_server = model.add(ArchiType.Node, "DB Server")
+    cache = model.add(ArchiType.Node, "Cache")
+    db_svc = model.add(ArchiType.TechnologyService, "Database Service")
+    cache_svc = model.add(ArchiType.TechnologyService, "Cache Service")
 
     # ------------------------------------------------------------------
     # Relationships
     # ------------------------------------------------------------------
     rels = [
-        (customer,    order_proc,  "Association"),
-        (sales_team,  order_proc,  "Association"),
-        (order_proc,  fulfilment,  "Triggering"),
-        (order_proc,  invoice_svc, "Serving"),
-        (order_proc,  order_api,   "Serving"),
-        (fulfilment,  order_mgr,   "Serving"),
-        (invoice_svc, billing,     "Serving"),
-        (order_api,   crm,         "Serving"),
-        (order_api,   order_mgr,   "Serving"),
-        (payment_api, billing,     "Serving"),
-        (crm,         order_db,    "Association"),
-        (order_mgr,   order_db,    "Association"),
-        (billing,     order_db,    "Association"),
-        (crm,         app_server,  "Serving"),
-        (order_mgr,   app_server,  "Serving"),
-        (order_db,    db_server,   "Association"),
-        (app_server,  db_svc,      "Association"),
-        (db_server,   db_svc,      "Realization"),
-        (cache,       cache_svc,   "Realization"),
-        (app_server,  cache_svc,   "Association"),
+        (customer, order_proc, "Association"),
+        (sales_team, order_proc, "Association"),
+        (order_proc, fulfilment, "Triggering"),
+        (order_proc, invoice_svc, "Serving"),
+        (order_proc, order_api, "Serving"),
+        (fulfilment, order_mgr, "Serving"),
+        (invoice_svc, billing, "Serving"),
+        (order_api, crm, "Serving"),
+        (order_api, order_mgr, "Serving"),
+        (payment_api, billing, "Serving"),
+        (crm, order_db, "Association"),
+        (order_mgr, order_db, "Association"),
+        (billing, order_db, "Association"),
+        (crm, app_server, "Serving"),
+        (order_mgr, app_server, "Serving"),
+        (order_db, db_server, "Association"),
+        (app_server, db_svc, "Association"),
+        (db_server, db_svc, "Realization"),
+        (cache, cache_svc, "Realization"),
+        (app_server, cache_svc, "Association"),
     ]
     for src, tgt, rel_type in rels:
         model.add_relationship(source=src, target=tgt, rel_type=rel_type)
@@ -130,24 +130,22 @@ def build_messy_model() -> tuple:
 
     # (element, x, y, w, h)  — scattered positions, mixed sizes
     placements = [
-        (customer,    520, 380, 120, 55),
-        (sales_team,   80, 450, 120, 55),
-        (order_proc,  300,  30, 120, 55),
-        (fulfilment,  650, 200, 120, 55),
-        (invoice_svc,  40, 150, 120, 55),
-
-        (crm,         430, 290, 120, 55),
-        (order_mgr,   160, 320, 120, 55),
-        (billing,     580,  80, 120, 55),
-        (order_api,   260, 490, 120, 55),
-        (payment_api,  80,  60, 120, 55),
-        (order_db,    700, 380, 120, 55),
-
-        (app_server,  350, 180, 120, 55),
-        (db_server,   540, 460, 120, 55),
-        (cache,       140, 230, 120, 55),
-        (db_svc,      680,  50, 120, 55),
-        (cache_svc,   390, 510, 120, 55),
+        (customer, 520, 380, 120, 55),
+        (sales_team, 80, 450, 120, 55),
+        (order_proc, 300, 30, 120, 55),
+        (fulfilment, 650, 200, 120, 55),
+        (invoice_svc, 40, 150, 120, 55),
+        (crm, 430, 290, 120, 55),
+        (order_mgr, 160, 320, 120, 55),
+        (billing, 580, 80, 120, 55),
+        (order_api, 260, 490, 120, 55),
+        (payment_api, 80, 60, 120, 55),
+        (order_db, 700, 380, 120, 55),
+        (app_server, 350, 180, 120, 55),
+        (db_server, 540, 460, 120, 55),
+        (cache, 140, 230, 120, 55),
+        (db_svc, 680, 50, 120, 55),
+        (cache_svc, 390, 510, 120, 55),
     ]
 
     node_by_elem = {}
@@ -171,6 +169,7 @@ def build_messy_model() -> tuple:
 # STEP 2 — Export a view to SVG
 # ===========================================================================
 
+
 def export_svg(view, path: Path, label: str) -> None:
     """Export a view to SVG and print a summary line.
 
@@ -188,6 +187,7 @@ def export_svg(view, path: Path, label: str) -> None:
 # STEP 3 — Apply auto_layout
 # ===========================================================================
 
+
 def run_auto_layout(view) -> None:
     """Arrange nodes by ArchiMate layer on a coarse grid.
 
@@ -201,8 +201,8 @@ def run_auto_layout(view) -> None:
     """
     config = LayoutConfig(
         algorithm="hierarchical",
-        grid_size=60.0,        # tutorial choice (library default: 80); oversized nodes widen their track
-        margin=40.0,            # canvas border
+        grid_size=60.0,  # tutorial choice (library default: 80); oversized nodes widen their track
+        margin=40.0,  # canvas border
         layer_direction="vertical",  # Business on top
     )
     result = auto_layout(view, config)
@@ -212,6 +212,7 @@ def run_auto_layout(view) -> None:
 # ===========================================================================
 # STEP 4 — Apply auto_route
 # ===========================================================================
+
 
 def run_auto_route(view) -> None:
     """Reroute connections as obstacle-avoiding orthogonal polylines.
@@ -245,10 +246,10 @@ def run_auto_route(view) -> None:
 def routing_config() -> RoutingConfig:
     """Routing settings shared by Step 4 (auto_route) and Step 6 (validate_routing)."""
     return RoutingConfig(
-        node_clearance=0,             # Dense tutorial → reduce from 25px default (FR-013)
-        min_segment_gap=10.0,         # px gap between parallel segments (FR-015)
-        corner_clearance_pct=0.20,    # 12 % of edge length as corner zone
-        corner_clearance_min=10.0,     # never less than 5 px from corner
+        node_clearance=0,  # Dense tutorial → reduce from 25px default (FR-013)
+        min_segment_gap=10.0,  # px gap between parallel segments (FR-015)
+        corner_clearance_pct=0.20,  # 12 % of edge length as corner zone
+        corner_clearance_min=10.0,  # never less than 5 px from corner
         max_node_displacement=10,
         allow_node_move=True,
         max_routing_passes=10,
@@ -259,6 +260,7 @@ def routing_config() -> RoutingConfig:
 # STEP 5 — Save model
 # ===========================================================================
 
+
 def save_model(model, base: Path) -> None:
     """Save the model in both Archi native (.archimate) and Open Exchange (.xml).
 
@@ -267,7 +269,7 @@ def save_model(model, base: Path) -> None:
         .xml        →  Open Group Exchange XML (archimateWriter)
     """
     archimate_path = base.with_suffix(".archimate")
-    xml_path       = base.with_suffix(".xml")
+    xml_path = base.with_suffix(".xml")
 
     model.write(str(archimate_path))
     model.write(str(xml_path))
@@ -279,6 +281,7 @@ def save_model(model, base: Path) -> None:
 # ===========================================================================
 # STEP 6 — Verify the routes
 # ===========================================================================
+
 
 def verify_routes(view, base: Path, svg: Path) -> bool:
     """Validate the in-memory view and every saved output; return True when all pass.
@@ -310,6 +313,7 @@ def verify_routes(view, base: Path, svg: Path) -> bool:
 # Utility
 # ===========================================================================
 
+
 def _print_result(fn_name: str, result) -> None:
     """Print a one-line summary of a LayoutResult."""
     warn = f", {len(result.warnings)} warning(s)" if result.warnings else ""
@@ -326,6 +330,7 @@ def _print_result(fn_name: str, result) -> None:
 # ===========================================================================
 # Main
 # ===========================================================================
+
 
 def main() -> None:
     print("=" * 62)

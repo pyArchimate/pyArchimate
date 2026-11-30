@@ -606,16 +606,16 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
         # perpendicularly onto the edge. Snap to whole pixels so .archimate offsets are exact.
         end_rects = _end_rects(conn_refs, nodes_dict)
         final_separated = [
-            _finalize_route(
-                wps, end_rects.get((ci, 0)), end_rects.get((ci, -1)), config.min_segment_gap, obstacle_grid
-            )
+            _finalize_route(wps, end_rects.get((ci, 0)), end_rects.get((ci, -1)), config.min_segment_gap, obstacle_grid)
             for ci, wps in enumerate(final_separated)
         ]
         _check_invariants("_finalize_route", conn_refs, final_separated, config)
 
         # Safety net: a connection whose drawn route still loops, doubles back or zig-zags is
         # re-routed on its own through a minimal pipeline (no cross-route adjustments).
-        final_separated = _reroute_defective(final_separated, conn_refs, nodes_dict, om, config, end_rects, obstacle_grid)
+        final_separated = _reroute_defective(
+            final_separated, conn_refs, nodes_dict, om, config, end_rects, obstacle_grid
+        )
         _check_invariants("_reroute_defective", conn_refs, final_separated, config)
 
         # Add bendpoints to connections
@@ -1028,9 +1028,7 @@ def _reroute_defective(
     """
     gap = config.min_segment_gap
     defective = [
-        ci
-        for ci, w in enumerate(routes)
-        if _drawn_defects(w, end_rects.get((ci, 0)), end_rects.get((ci, -1)), gap) > 0
+        ci for ci, w in enumerate(routes) if _drawn_defects(w, end_rects.get((ci, 0)), end_rects.get((ci, -1)), gap) > 0
     ]
     if not defective:
         return routes
@@ -1044,7 +1042,9 @@ def _reroute_defective(
         sa, ta = anchors.get((uid, "src")), anchors.get((uid, "tgt"))
         if src_node is None or tgt_node is None or sa is None or ta is None:
             continue
-        wps, _kind = _find_route(_RouteRequest(src_node, tgt_node, sa, ta), om, nodes_dict, config, config.crossing_penalty)
+        wps, _kind = _find_route(
+            _RouteRequest(src_node, tgt_node, sa, ta), om, nodes_dict, config, config.crossing_penalty
+        )
         wps = _repair_orthogonality(
             _merge_collinear_adjacent(_collapse_hairpins(_fix_endpoint_stubs(wps), gap, obstacle_grid))
         )
@@ -1154,9 +1154,7 @@ def _same_edge_position(old: Point, new: Point, r: Rectangle, max_normal_move: f
     """
     if r.y <= old.y < r.y + r.height:  # left/right edge: along-edge coordinate is y
         return (
-            abs(old.y - new.y) < _EPS_STUB
-            and (old.x < r.x) == (new.x < r.x)
-            and abs(old.x - new.x) <= max_normal_move
+            abs(old.y - new.y) < _EPS_STUB and (old.x < r.x) == (new.x < r.x) and abs(old.x - new.x) <= max_normal_move
         )
     return abs(old.x - new.x) < _EPS_STUB and (old.y < r.y) == (new.y < r.y) and abs(old.y - new.y) <= max_normal_move
 
@@ -1199,6 +1197,7 @@ def _drop_backtracking_end(pts: list[Point], r: Rectangle) -> list[Point]:
         if not uturn_points(drawn) and not diagonal_segments(drawn) and not _self_crosses(drawn):
             return cand
     return pts
+
 
 def _edge_projection(pt: Point, r: Rectangle) -> Point:
     """Perpendicular projection of a point facing an edge of ``r`` onto that edge."""

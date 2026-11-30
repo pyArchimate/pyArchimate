@@ -146,7 +146,7 @@ def test_apply_barycentric_preserves_count() -> None:
 # Feature 018 / T028 — spread anchors stay inside the configured edge range
 # ---------------------------------------------------------------------------
 
-import pytest as _pytest  # noqa: E402
+import pytest  # noqa: E402
 
 
 def _node(x: float = 100, y: float = 100, w: float = 120, h: float = 55):
@@ -155,9 +155,9 @@ def _node(x: float = 100, y: float = 100, w: float = 120, h: float = 55):
     return SimpleNamespace(x=x, y=y, w=w, h=h)
 
 
-@_pytest.mark.parametrize("pct", [0.01, 0.10, 0.20, 0.45])
-@_pytest.mark.parametrize("edge", ["left", "right", "top", "bottom"])
-@_pytest.mark.parametrize("count", list(range(1, 13)))
+@pytest.mark.parametrize("pct", [0.01, 0.10, 0.20, 0.45])
+@pytest.mark.parametrize("edge", ["left", "right", "top", "bottom"])
+@pytest.mark.parametrize("count", list(range(1, 13)))
 def test_spread_positions_within_edge_range(pct: float, edge: str, count: int) -> None:
     from src.pyArchimate.view.layout import RoutingConfig, _spread_positions
     from src.pyArchimate.view.layout.routing.validation import edge_range

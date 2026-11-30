@@ -186,7 +186,6 @@ def _write_relationship(folders: dict[str, _Element], rel: object, xsi: et.QName
         r.set("profiles", profile_id)
 
 
-
 def _reference_point(obj: object) -> tuple[float, float]:
     """Point Archi measures bendpoint offsets from: integer node centre, else (cx, cy)."""
     ref = getattr(obj, "archi_reference_point", None)
@@ -204,6 +203,7 @@ def _round_offset(value: float) -> int:
     """
     magnitude = math.floor(abs(value) + 0.5)
     return int(magnitude if value >= 0 else -magnitude)
+
 
 def _write_connection(child: _Element, conn: object, xsi: et.QName) -> None:  # noqa: C901
     conn_source = getattr(conn, "source", None)

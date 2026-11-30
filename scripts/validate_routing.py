@@ -43,7 +43,11 @@ def main(argv: list[str] | None = None) -> int:
     """Run the validator; return the process exit code."""
     args = _parser().parse_args(argv)
     try:
-        config = RoutingConfig() if args.corner_clearance_pct is None else RoutingConfig(corner_clearance_pct=args.corner_clearance_pct)
+        config = (
+            RoutingConfig()
+            if args.corner_clearance_pct is None
+            else RoutingConfig(corner_clearance_pct=args.corner_clearance_pct)
+        )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE

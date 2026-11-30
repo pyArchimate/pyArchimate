@@ -218,7 +218,8 @@ class TestMinTurnBackwardShift:
         pts = [Point(173, 1048), Point(173, 1080), Point(970, 1080), Point(970, 1048), Point(987, 1048)]
         blocker = Rectangle(500, 1084, 50, 20)  # blocks the minimal shift to y=1088 only
         out = _enforce_min_turn_segment(pts, 40, obstacles=[blocker])
-        assert out[1] == Point(173, 1108) and out[2] == Point(970, 1108)
+        assert out[1] == Point(173, 1108)
+        assert out[2] == Point(970, 1108)
 
     def test_is_blocked_callback_rejects_shift(self) -> None:
         pts = [Point(173, 1048), Point(173, 1080), Point(970, 1080), Point(970, 1048), Point(987, 1048)]
