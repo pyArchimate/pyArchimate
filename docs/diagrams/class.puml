@@ -334,7 +334,7 @@ class SVGExportService {
   # _render_connection(svg, conn, nodes_dict) : None
   # _resolve_connection_nodes(conn, nodes_dict) : Optional[tuple]
   # _get_clipped_polyline_points(...) : list
-  # _get_routed_polyline_points(...) : list
+  # _connection_spreads(conn) : tuple
   # _orthogonalize_polyline_points(points, ...) : list
   # _compute_endpoint_spreads(view) : dict
   # _spread_source_connections(node_uuid, node, conns, nodes_dict, endpoint_spreads)

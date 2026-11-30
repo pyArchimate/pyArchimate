@@ -88,6 +88,10 @@ package "pyArchimate" {
       }
       package "routing" {
         class "orthogonal.py"
+        class "fallback.py" as FallbackMod {
+          {public API}
+          orthogonal_fallback()
+        }
         class "label_placement.py" as LabelPl {
           class LabelPlacement
         }
@@ -99,6 +103,13 @@ package "pyArchimate" {
           class ObstacleMap
         }
         class "segment_separation.py" as SegSep
+        class "validation.py" as ValidationMod {
+          {public API}
+          validate_routing()
+          class RoutingReport
+          class ConnectionReport
+          class Violation
+        }
       }
       package "utils" {
         class "geometry.py" as GeoUtils {

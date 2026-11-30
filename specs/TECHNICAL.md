@@ -34,6 +34,7 @@ This document consolidates technical specifications, patterns, utilities, and pr
   - `Model.check_derivable_duplicates()` and `Model.derive_relationship(source, target)` (backed by `src/pyArchimate/derivation.py`) apply the ArchiMate 3.2 derivation rules (Appendix B.2) to find explicit relationships that duplicate an implied two-step chain, or to compute what a chain implies between two elements. Both are read-only advisory helpers — unlike `check_invalid_*`, they are not a pre-export gate. The rule table is rule-specific and asymmetric (e.g., Triggering-then-structural derives Triggering, but Flow-then-structural derives nothing); do not treat it as a single uniform "weakest-link" ordering across all seven in-scope types. Both methods, plus `find_chains()` and `_qualifies_for_chaining()` in `derivation.py`, accept an opt-in `include_dependency: bool = False` parameter (issue #146) that widens chain eligibility to Access, Influence, and Association and adds the single best-effort Influence-then-structural → Influence rule from Appendix B.3; default behavior is unchanged. When adding further opt-in scope, follow this pattern: a boolean flag threaded through every call site from the public `Model` method down to the chain-discovery helpers, defaulting to `False`, documented in the module docstring with the exact rule(s) it enables and why the rest of the dependency types remain non-generating.
   - `Model.check_conflicting_composition_aggregation()` (`model.py`) flags element pairs with both a Composition and an Aggregation relationship between them (either direction) — a semantic conflict the metamodel's type/endpoint checks do not catch. Like `check_derivable_duplicates()`, it is read-only and advisory, not a pre-export gate; it does not block `Model.add()`.
   - `Profile.fill_color` (017-stereotype-colors) establishes the precedence pattern for optional per-entity styling with a stereotype-level default: `Node.get_effective_fill_color()` resolves `Node`'s own explicit color, else the `Element`'s own explicit color, else the assigned `Profile`'s `fill_color`, else `None` (caller/theme default applies) — an O(1) attribute/dict lookup chain with no model-wide scan. Follow this precedence order (most-specific override first, stereotype-level default last) for any future "inherit from stereotype unless overridden" attribute. Persisted on `Profile` and round-tripped through both `.archimate` and Open Group Exchange XML (the latter previously had no profile/stereotype persistence at all; profiles are now written keyed by UUID, mirroring how `.archimate` already keys them, so same-named stereotypes on different concept types never collide on reload).
+  - `RoutingConfig.strict_invariants` (018-routing-orthogonal-verify, `core.py`) is an opt-in assertion mode, `False` by default: `auto_route` re-checks that every waypoint list is still strictly orthogonal after each post-processing stage and raises `RoutingInvariantError(stage, detail)` naming the offending stage instead of silently letting a diagonal segment through. Follow this pattern — an opt-in boolean that upgrades a silent best-effort path to a hard, named-failure assertion — for any future internal invariant that should stay cheap by default but be turnkey-verifiable in tests/CI.
 - **Testing**:
   - Write tests for all new functionality.
   - Stub functions to facilitate testing before production code is fully implemented.
@@ -140,6 +141,8 @@ The following patterns ensure data fidelity when reading, modifying, and writing
 - **Implementation Location**: Place mapping logic in reader helpers (e.g., `_archireader_helpers.py`)
   - Create helper functions for field extraction: `extract_field(elem, primary_name, *legacy_names)`
   - This centralizes mapping rules and reduces duplication across readers
+
+- **Archi Bendpoint Reference Point** (018-routing-orthogonal-verify): Archi does not serialize bendpoint offsets relative to a node's exact float center; it uses draw2d's `Rectangle.getCenter()`, an integer reference point computed as `(x + w // 2, y + h // 2)`. This is exposed as the read-only `Node.archi_reference_point` property (`view/__init__.py`) and is the single point both `archiWriter._write_connection` (export) and `_archireader_helpers._resolve_bp_coords`/`_reference_point` (import) measure bendpoint offsets from. Centralize any future bendpoint-coordinate math through this property rather than recomputing the center inline — using the raw float center reintroduces sub-pixel drift on round-trip.
 
 ### Test Fixture Management
 
@@ -395,13 +398,19 @@ When new SonarCloud issues appear on `main`, follow this sequence:
 
 ## Snyk
 
-To force a Snyk check, run:
+Install and authenticate the CLI once, then run checks through the repo's wrapper
+script rather than the bare `snyk test` command, so the threshold and exit codes
+stay consistent with CI:
 
 ```bash
 npm install -g snyk@latest
 snyk auth <token>
-snyk test --command=python3
+python scripts/check_snyk.py [--severity-threshold low|medium|high|critical]
 ```
+
+`scripts/check_snyk.py` runs `snyk test --json --package-manager=poetry` and
+exits `0` (clean), `1` (vulnerabilities found, printed to stdout), or `2`
+(could not run `snyk test` — CLI missing, not authenticated, or an API error).
 
 ## Specification and Requirements Management
 

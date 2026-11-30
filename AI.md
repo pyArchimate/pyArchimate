@@ -583,7 +583,7 @@ All fields are optional; defaults shown below.
 | `spacing` | `50.0` | Minimum pixels between elements |
 | `margin` | `20.0` | Pixels around canvas edges |
 | `alignment` | `"free"` | `"free"` or `"grid"` (snap to grid) |
-| `grid_size` | `240.0` | Coarse grid cell size in pixels (approx. node width + gap); used by `auto_layout` for node placement |
+| `grid_size` | `80.0` | Coarse grid cell size in pixels for grid snapping; nodes larger than one cell widen their column/row to whole multiples of the cell; used by `auto_layout` for node placement |
 | `routing_style` | `"orthogonal"` | `"orthogonal"` (0°/90°) or `"mixed_45"` (±45°) |
 | `layer_priority` | `"mandatory"` | `"mandatory"` (enforce ArchiMate layers) or `"soft"` |
 | `layer_direction` | `"vertical"` | `"vertical"` (Business top → Technology bottom) or `"horizontal"` (Business left → Technology right) |
@@ -606,6 +606,27 @@ All fields are optional; used by `auto_route`. Defaults shown below.
 | `max_routing_passes` | `3` | Maximum re-routing passes for conflict resolution |
 | `allow_node_move` | `False` | Last-resort: shift a blocking node ≤ `max_node_displacement` cells to open a corridor |
 | `max_node_displacement` | `1` | Max cells a node may be shifted per move |
+| `strict_invariants` | `False` | When `True`, `auto_route` asserts every waypoint list stays strictly orthogonal after each post-processing stage and raises `RoutingInvariantError` on violation |
+
+### RoutingInvariantError
+
+Raised by `auto_route` when `RoutingConfig.strict_invariants=True` and a post-processing stage breaks orthogonality. Subclass of `RuntimeError`; carries `.stage` (the offending stage name) and `.detail` (human-readable description). Importable from `pyArchimate.view.layout`.
+
+### validate_routing (`pyArchimate.view.layout`)
+
+Read-only check that every connection in a target is strictly orthogonal and attaches inside the allowed edge-clearance range; never mutates input.
+
+| Signature | `validate_routing(target, *, view_name=None, anchor_model="projection", config=None, edge_range=None, ortho_tol=0.5, edge_tol=..., marker_len=...) -> RoutingReport` |
+|---|---|
+| `target` | An in-memory `View`, or a path to an `.archimate`, `.xml` (Open Group exchange) or `.svg` file |
+| `view_name` | Restrict model files to the view with this name (default: all views) |
+| `anchor_model` | `"projection"` (SVG semantics, default), `"orthogonal"` (Archi's default rendering), or `"chopbox"` (Archi with orthogonal anchors disabled) |
+| `config` | `RoutingConfig` whose `corner_clearance_pct` defines the edge range |
+| `edge_range` | Explicit `(lo, hi)` override, clamped to `[0.05, 0.95]` |
+
+Returns a `RoutingReport` (`.passed`, `.failed`, `.ok`, `.connections: tuple[ConnectionReport, ...]`, `.format()` for a human-readable summary). Each `ConnectionReport` carries `.ok`, `.start`/`.end` (`EdgeHit`: `node_name`, `edge`, `fraction`), and `.violations: tuple[Violation, ...]` (`kind`, `segment_index`, `role`, `detail`).
+
+A CLI wrapper is available at `scripts/validate_routing.py` (exit codes: `0` pass, `1` violations found, `2` error).
 
 ### LayoutResult (dataclass)
 
@@ -652,3 +673,4 @@ Known deviations from the ArchiMate 3.x standard and Archi tool compatibility ga
 | `bool("false")` always `True` for `nameVisible` | v1.3.1 | Replaced with `parse_bool()` (W3C xsd:boolean semantics) |
 | Bendpoint coordinates written as floats in OpenGroup XML | v1.9.0 | Archi requires integer coordinates; bendpoints round-tripped as integers (regression from v1.8.x re-fixed) |
 | Connection endpoints not clipped at element boundary in SVG | v1.9.0 | Orthogonal clip applied at source/target boundary including when bendpoints present; basic case first fixed in v1.8.0 |
+| `auto_route` could leave diagonal/looping/U-turn/overlapping routes in edge cases | v2.3.0 | Fallback chain (A* → A* with zero clearance → outer-corridor) plus post-processing (hairpin collapse, double-crossing untangling, terminal-run separation) now guarantees orthogonal, in-range edge attachment across view, SVG, and `.archimate`/`.xml` round-trips; verifiable via the new `validate_routing` API and `RoutingConfig.strict_invariants` |

@@ -15,6 +15,8 @@ This document captures the quality attributes and system properties that must be
 - `check_invalid_conn()`, `check_invalid_nodes()`, and `check_invalid_relationships()` must pass clean before every write.
 - Advisory semantic checks — `check_derivable_duplicates()`/`derive_relationship()` (including the opt-in `include_dependency=True` scope, issue #146) and `check_conflicting_composition_aggregation()` (issue #149) — are read-only and must never mutate the model; unlike the `check_invalid_*` family, they are not a pre-export gate, so callers are responsible for acting on their reports.
 - All custom exceptions (`ArchimateConceptTypeError`, `ArchimateRelationshipError`) must propagate with a descriptive message; never swallow silently.
+- `auto_route` must always produce strictly orthogonal connection paths with endpoints inside the configured edge-fraction range; an otherwise-unroutable connection must fall back to the deterministic orthogonal outer-corridor route rather than ever emit a diagonal segment (018-routing-orthogonal-verify, FR-002/FR-004). `validate_routing()` is the reusable, read-only verifier for this guarantee against a view or an exported `.archimate`/`.xml`/`.svg` file.
+- Bendpoint offsets must round-trip via Archi's integer reference point (`Node.archi_reference_point`, `x + w // 2, y + h // 2`), not the raw float node center; using the float center silently reintroduces sub-pixel drift on export/import.
 
 ## Performance
 

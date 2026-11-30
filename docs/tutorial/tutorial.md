@@ -789,6 +789,34 @@ print(f"Connections routed: {route_result.connections_processed}")  # 3
 print(f"Hub node x after layout: {node_hub.x}")  # non-zero after layout
 ```
 
+`validate_routing()`, also from `pyArchimate.view.layout`, checks that every
+connection in a view is strictly orthogonal and attaches inside the allowed
+edge-clearance range. It also accepts a path to an `.archimate`, `.xml`, or
+`.svg` file, so you can audit routing after a round-trip.
+
+```python
+from pyArchimate import Model, ArchiType
+from pyArchimate.view.layout import auto_layout, auto_route, validate_routing
+
+model = Model("validation demo")
+hub  = model.add(ArchiType.ApplicationComponent, "API Gateway")
+svc1 = model.add(ArchiType.ApplicationService,  "Auth")
+
+rel1 = model.add_relationship(ArchiType.Serving, source=hub, target=svc1)
+
+view = model.add(ArchiType.View, "Gateway View")
+view.add(hub,  x=0, y=0, w=120, h=55)
+view.add(svc1, x=0, y=0, w=120, h=55)
+view.add_connection(rel1)
+
+auto_layout(view)
+auto_route(view)
+
+report = validate_routing(view)
+print(f"Routing valid: {report.ok}")
+print(f"Connections passed: {report.passed}/{len(report.connections)}")
+```
+
 ---
 
 ## 24. SVG Export
