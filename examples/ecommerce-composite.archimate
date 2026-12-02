@@ -1,0 +1,1573 @@
+<archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Composite E-Commerce Architecture" id="id-a4120cc94f8a4e118f51d12a89b29ae6" version="4.9.0">
+  <folder name="Strategy" id="id-d94c7a79bfcfd4a9a5e8d2133e1d8130" type="strategy"/>
+  <folder name="Business" id="id-9d2c13c29fc645e163126ff5bf7eba14" type="business">
+    <folder name="Actors" id="id-eb059babd61384a4c63d1c09d2e8cd52">
+      <element xsi:type="archimate:BusinessActor" id="bus-actor-customer" name="Customer">
+        <documentation>End consumer who browses the catalog, shops, pays for goods and may raise support inquiries.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessActor" id="bus-actor-warehouse" name="Warehouse Staff">
+        <documentation>Operations personnel who pick, pack and dispatch ordered goods and update stock on the floor.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessActor" id="bus-actor-support" name="Support Rep">
+        <documentation>First-line customer service agent who handles inquiries, order questions and returns.</documentation>
+      </element>
+    </folder>
+    <folder name="Roles" id="id-8262fb29302df015013b8a8e6ed9cec3">
+      <element xsi:type="archimate:BusinessRole" id="bus-role-shopper" name="Online Shopper">
+        <documentation>Role assumed by a Customer when interacting with the storefront: browsing, cart management and checkout.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessRole" id="bus-role-operator" name="Warehouse Operator">
+        <documentation>Role assumed by Warehouse Staff when executing fulfillment work against the order queue.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessRole" id="bus-role-agent" name="Customer Support Agent">
+        <documentation>Role assumed by a Support Rep when resolving customer cases through the support tooling.</documentation>
+      </element>
+    </folder>
+    <folder name="Processes" id="id-1dbcd4dd32be676013fd09ec4ef6bc6e">
+      <element xsi:type="archimate:BusinessProcess" id="bus-proc-browse" name="Browse Catalog">
+        <documentation>Customer discovers products: search, filtering and product detail viewing.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessProcess" id="bus-proc-cart" name="Manage Shopping Cart">
+        <documentation>Customer adds, updates and removes items; prices and stock are re-validated live.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessProcess" id="bus-proc-checkout" name="Checkout">
+        <documentation>Customer confirms cart contents, provides delivery details and initiates payment.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessProcess" id="bus-proc-payment" name="Process Payment">
+        <documentation>Authorization and capture of funds for a placed order through the external payment gateway.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessProcess" id="bus-proc-fulfillment" name="Order Fulfillment">
+        <documentation>Reserve stock, pick, pack, ship and confirm delivery of a paid order.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessProcess" id="bus-proc-support" name="Customer Support">
+        <documentation>Logging, triage and resolution of customer inquiries about orders, delivery and returns.</documentation>
+      </element>
+    </folder>
+    <folder name="Services" id="id-6bc10de4616f9065c8315161754e4f5a">
+      <element xsi:type="archimate:BusinessService" id="bus-svc-browse" name="Catalog Browsing Service">
+        <documentation>External-facing service offering product discovery and product information to shoppers.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessService" id="bus-svc-cart" name="Shopping Cart Service">
+        <documentation>External-facing service offering persistent, validated cart state during a shopping session.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessService" id="bus-svc-checkout" name="Order Checkout Service">
+        <documentation>External-facing service that turns a confirmed cart into a placed, payable order.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessService" id="bus-svc-payment" name="Payment Service">
+        <documentation>External-facing service offering secure payment authorization and capture.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessService" id="bus-svc-fulfillment" name="Order Fulfillment Service">
+        <documentation>External-facing service offering end-to-end handling of a paid order through to delivery.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessService" id="bus-svc-support" name="Customer Support Service">
+        <documentation>External-facing service offering assisted resolution of customer cases.</documentation>
+      </element>
+    </folder>
+    <folder name="Objects" id="id-a205ca14581a4afcbea9a277f190ed2c">
+      <element xsi:type="archimate:BusinessObject" id="bus-obj-order" name="Order">
+        <documentation>Key business object capturing items, amounts, delivery details and lifecycle state of a customer purchase.</documentation>
+      </element>
+      <element xsi:type="archimate:BusinessObject" id="bus-obj-account" name="Customer Account">
+        <documentation>Key business object holding identity, contact and preference data for a registered customer.</documentation>
+      </element>
+    </folder>
+  </folder>
+  <folder name="Application" id="id-34fdd7d085d57d3d8dc1bb648c5cc3dd" type="application">
+    <folder name="Channels" id="id-31750aa1ba1d66609e3edf8d30a1491f">
+      <element xsi:type="archimate:ApplicationComponent" id="app-storefront" name="Storefront Web App">
+        <documentation>Customer-facing single-page web application: product browsing, cart and checkout flows. Talks to the backend exclusively through the API Gateway.</documentation>
+      </element>
+    </folder>
+    <folder name="Integration" id="id-171cec84b62d35e1907013880e696b6f">
+      <element xsi:type="archimate:ApplicationComponent" id="app-gateway" name="API Gateway">
+        <documentation>Edge component handling routing, TLS termination, authentication, rate limiting and request fan-out to capability services.</documentation>
+      </element>
+    </folder>
+    <folder name="Capabilities" id="id-175dad3d92cf4aca61399b122ef783b4">
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-catalog" name="Catalog Component">
+        <documentation>Owns product taxonomy and product detail; exposes catalog query and enrichment APIs.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-catalog" name="Catalog Service">
+        <documentation>API surface of the catalog capability: product lookup, category trees, product detail.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-search" name="Search Component">
+        <documentation>Full-text and faceted product search over an inverted index built from catalog events.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-search" name="Search Service">
+        <documentation>API surface of the search capability: query completion, ranking, filtering.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-cart" name="Cart Component">
+        <documentation>Holds per-session cart state, validates items against live pricing and stock.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-cart" name="Cart Service">
+        <documentation>API surface of the cart capability: add/update/remove items, cart totals.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-checkout" name="Checkout Component">
+        <documentation>Orchestrates the checkout saga: address, delivery option, order creation and payment hand-off.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-checkout" name="Checkout Service">
+        <documentation>API surface of the checkout capability: session handling and order placement.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-payment" name="Payment Component">
+        <documentation>Tokenized payment execution against the external gateway; never stores raw card data (PCI scope reduction).</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-payment" name="Payment Service">
+        <documentation>API surface of the payment capability: authorize, capture, refund.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-orders" name="Order Management Component">
+        <documentation>System of record for orders and their lifecycle; emits order events for downstream capabilities.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-orders" name="Order Management Service">
+        <documentation>API surface of order management: order state queries, amendments, cancellation.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-inventory" name="Inventory Component">
+        <documentation>Tracks stock levels and reservations per warehouse; consumes order events to decrement stock.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-inventory" name="Inventory Service">
+        <documentation>API surface of the inventory capability: availability checks, reservations.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-shipping" name="Shipping Component">
+        <documentation>Selects carriers, generates labels and tracks shipments for fulfilled orders.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-shipping" name="Shipping Service">
+        <documentation>API surface of the shipping capability: rates, label creation, tracking.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-notification" name="Notification Component">
+        <documentation>Consumes domain events from the broker and sends email/SMS/push messages to customers and staff.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-notification" name="Notification Service">
+        <documentation>API surface of the notification capability: templated, audited outbound messages.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationComponent" id="app-comp-support" name="Customer Support Component">
+        <documentation>Case management for support reps: ticket triage, order context lookup, refund workflows.</documentation>
+      </element>
+      <element xsi:type="archimate:ApplicationService" id="app-svc-support" name="Customer Support Service">
+        <documentation>API surface of the support capability: case CRUD, order-context enrichment.</documentation>
+      </element>
+    </folder>
+    <folder name="Data" id="id-f3ac7aae24e8452ae264dfab2b563d8d">
+      <element xsi:type="archimate:DataObject" id="do-catalog" name="Product Catalog Data">
+        <documentation>Products, categories, attributes and media metadata owned by the catalog capability.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-search" name="Search Index Data">
+        <documentation>Inverted, denormalized search index projected from catalog changes.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-cart" name="Shopping Cart Data">
+        <documentation>Per-session cart lines and totals, short-lived and expiring.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-checkout" name="Checkout Session Data">
+        <documentation>In-flight checkout state: chosen address, delivery option and payment intent.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-payment" name="Payment Record">
+        <documentation>Authorization/capture references and statuses; tokenized, no PAN storage.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-order" name="Order Record">
+        <documentation>Persistent representation of the Order business object owned by order management.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-inventory" name="Inventory Data">
+        <documentation>Stock levels, reservations and warehouse assignments.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-shipment" name="Shipment Data">
+        <documentation>Carrier, tracking numbers and delivery status per shipment.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-notification" name="Notification Log">
+        <documentation>Record of messages sent per event, template and recipient for audit and retry.</documentation>
+      </element>
+      <element xsi:type="archimate:DataObject" id="do-ticket" name="Support Ticket Data">
+        <documentation>Cases, conversation history and resolutions linked to orders and accounts.</documentation>
+      </element>
+    </folder>
+  </folder>
+  <folder name="Technology &amp; Physical" id="id-4a7554505e15dc660a75a34e670bb0c7" type="technology">
+    <folder name="Platform" id="id-94170658a2a7969188319467d0179afc">
+      <element xsi:type="archimate:Node" id="tech-k8s" name="Container Orchestration Cluster">
+        <documentation>Managed Kubernetes cluster running all capability components as containerized deployments with autoscaling and rolling updates.</documentation>
+      </element>
+    </folder>
+    <folder name="Data" id="id-2667c87f1dd054d7832db177832f4007">
+      <element xsi:type="archimate:Node" id="tech-db-catalog" name="Catalog Database">
+        <documentation>PostgreSQL instance holding the normalized product catalog; primary/replica setup.</documentation>
+      </element>
+      <element xsi:type="archimate:Node" id="tech-db-search" name="Search Database">
+        <documentation>Elasticsearch cluster backing full-text and faceted product search.</documentation>
+      </element>
+      <element xsi:type="archimate:Node" id="tech-db-cart" name="Cart Database">
+        <documentation>Session-scoped document store for durable cart persistence across devices.</documentation>
+      </element>
+      <element xsi:type="archimate:Node" id="tech-db-payment" name="Payment Database">
+        <documentation>Encrypted store for payment authorizations, captures and refund references.</documentation>
+      </element>
+      <element xsi:type="archimate:Node" id="tech-db-orders" name="Order Database">
+        <documentation>Transactional PostgreSQL store holding the order lifecycle as the system of record.</documentation>
+      </element>
+      <element xsi:type="archimate:Node" id="tech-db-inventory" name="Inventory Database">
+        <documentation>Strongly-consistent stock ledger with reservation semantics per warehouse.</documentation>
+      </element>
+      <element xsi:type="archimate:Node" id="tech-db-support" name="Support Database">
+        <documentation>Case store holding tickets, conversations and resolutions.</documentation>
+      </element>
+      <element xsi:type="archimate:Node" id="tech-cache" name="Distributed Cache">
+        <documentation>Redis cluster for hot session/cart state, rate-limit counters and API response caching.</documentation>
+      </element>
+    </folder>
+    <folder name="Messaging" id="id-824f1d4177cce9825d5b954d87691eff">
+      <element xsi:type="archimate:Node" id="tech-broker" name="Message Broker">
+        <documentation>Kafka-based event backbone carrying domain events (OrderPlaced, PaymentCaptured, StockReserved) between services.</documentation>
+      </element>
+    </folder>
+    <folder name="Edge" id="id-ec6f39d7fd8de7b7259abb4300c36021">
+      <element xsi:type="archimate:Node" id="tech-lb" name="Load Balancer &amp; CDN">
+        <documentation>Global CDN for static assets plus L7 load balancing with TLS termination and WAF in front of the API Gateway.</documentation>
+      </element>
+    </folder>
+    <folder name="External" id="id-bdca069fce1c86df368e26ab9d39a912">
+      <element xsi:type="archimate:Node" id="tech-paygw" name="External Payment Gateway">
+        <documentation>Third-party PSP endpoint performing card authorization and capture; outside the platform trust boundary.</documentation>
+      </element>
+    </folder>
+  </folder>
+  <folder name="Motivation" id="id-c06f1e19378778f739bd2c0cb0e00db2" type="motivation"/>
+  <folder name="Implementation &amp; Migration" id="id-c643d460d057a65658856aed88f9fbde" type="implementation_migration"/>
+  <folder name="Other" id="id-63ba6e700671eb26155ba66b35bafef1" type="other"/>
+  <folder name="Relations" id="id-7ca633bc4bd22204f488a975d32ca8e5" type="relations">
+    <element xsi:type="archimate:AssignmentRelationship" id="rel-asg-cust-shopper" source="bus-actor-customer" target="bus-role-shopper" name="shops as">
+      <documentation>The Customer fulfills the Online Shopper role when using the storefront.</documentation>
+    </element>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel-asg-wh-op" source="bus-actor-warehouse" target="bus-role-operator" name="operates as">
+      <documentation>Warehouse Staff fulfill the Warehouse Operator role during fulfillment.</documentation>
+    </element>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel-asg-sr-agent" source="bus-actor-support" target="bus-role-agent" name="acts as">
+      <documentation>Support Reps fulfill the Customer Support Agent role in the support process.</documentation>
+    </element>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel-asg-shopper-browse" source="bus-role-shopper" target="bus-proc-browse">
+      <documentation>The Online Shopper role performs catalog browsing.</documentation>
+    </element>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel-asg-shopper-cart" source="bus-role-shopper" target="bus-proc-cart">
+      <documentation>The Online Shopper role manages the shopping cart.</documentation>
+    </element>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel-asg-shopper-checkout" source="bus-role-shopper" target="bus-proc-checkout">
+      <documentation>The Online Shopper role performs checkout.</documentation>
+    </element>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel-asg-operator-fulfill" source="bus-role-operator" target="bus-proc-fulfillment">
+      <documentation>The Warehouse Operator role executes order fulfillment.</documentation>
+    </element>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel-asg-agent-support" source="bus-role-agent" target="bus-proc-support">
+      <documentation>The Customer Support Agent role handles support cases.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-srv-browse" source="bus-svc-browse" target="bus-proc-browse">
+      <documentation>Catalog Browsing Service supports the Browse Catalog process.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-srv-cart" source="bus-svc-cart" target="bus-proc-cart">
+      <documentation>Shopping Cart Service supports cart management.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-srv-checkout" source="bus-svc-checkout" target="bus-proc-checkout">
+      <documentation>Order Checkout Service supports checkout.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-srv-payment" source="bus-svc-payment" target="bus-proc-payment">
+      <documentation>Payment Service supports payment processing.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-srv-fulfillment" source="bus-svc-fulfillment" target="bus-proc-fulfillment">
+      <documentation>Order Fulfillment Service supports fulfillment.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-srv-support" source="bus-svc-support" target="bus-proc-support">
+      <documentation>Customer Support Service supports the support process.</documentation>
+    </element>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel-trg-browse-cart" source="bus-proc-browse" target="bus-proc-cart">
+      <documentation>Product discovery triggers cart interactions (add to cart).</documentation>
+    </element>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel-trg-cart-checkout" source="bus-proc-cart" target="bus-proc-checkout">
+      <documentation>A filled cart triggers checkout.</documentation>
+    </element>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel-trg-checkout-payment" source="bus-proc-checkout" target="bus-proc-payment">
+      <documentation>A confirmed checkout triggers payment processing.</documentation>
+    </element>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel-trg-payment-fulfill" source="bus-proc-payment" target="bus-proc-fulfillment">
+      <documentation>A captured payment triggers fulfillment.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-checkout-order" source="bus-proc-checkout" target="bus-obj-order">
+      <documentation>Checkout creates the Order business object.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-fulfill-order" source="bus-proc-fulfillment" target="bus-obj-order" accessType="3">
+      <documentation>Fulfillment updates order lifecycle state (packed, shipped, delivered).</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-support-order" source="bus-proc-support" target="bus-obj-order" accessType="1">
+      <documentation>Support reads order details to resolve customer cases.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-payment-order" source="bus-proc-payment" target="bus-obj-order" accessType="1">
+      <documentation>Payment reads order totals for authorization.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-browse-account" source="bus-proc-browse" target="bus-obj-account" accessType="1">
+      <documentation>Browsing personalizes recommendations from the customer account.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-checkout-account" source="bus-proc-checkout" target="bus-obj-account" accessType="3">
+      <documentation>Checkout reads delivery addresses and writes updated contact details.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-support-account" source="bus-proc-support" target="bus-obj-account" accessType="3">
+      <documentation>Support updates account notes and preferences while resolving cases.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-catalog" source="app-comp-catalog" target="app-svc-catalog">
+      <documentation>Catalog Component realizes the Catalog Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-search" source="app-comp-search" target="app-svc-search">
+      <documentation>Search Component realizes the Search Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-cart" source="app-comp-cart" target="app-svc-cart">
+      <documentation>Cart Component realizes the Cart Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-checkout" source="app-comp-checkout" target="app-svc-checkout">
+      <documentation>Checkout Component realizes the Checkout Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-payment" source="app-comp-payment" target="app-svc-payment">
+      <documentation>Payment Component realizes the Payment Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-orders" source="app-comp-orders" target="app-svc-orders">
+      <documentation>Order Management Component realizes the Order Management Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-inventory" source="app-comp-inventory" target="app-svc-inventory">
+      <documentation>Inventory Component realizes the Inventory Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-shipping" source="app-comp-shipping" target="app-svc-shipping">
+      <documentation>Shipping Component realizes the Shipping Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-notification" source="app-comp-notification" target="app-svc-notification">
+      <documentation>Notification Component realizes the Notification Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:RealizationRelationship" id="rel-rez-support" source="app-comp-support" target="app-svc-support">
+      <documentation>Customer Support Component realizes the Customer Support Service API.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-catalog" source="app-comp-catalog" target="do-catalog" accessType="3">
+      <documentation>Catalog Component owns and maintains the product catalog data.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-search" source="app-comp-search" target="do-search" accessType="3">
+      <documentation>Search Component builds and queries the search index.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-cart" source="app-comp-cart" target="do-cart" accessType="3">
+      <documentation>Cart Component reads and writes cart lines.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-checkout" source="app-comp-checkout" target="do-checkout" accessType="3">
+      <documentation>Checkout Component tracks checkout session state.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-payment" source="app-comp-payment" target="do-payment" accessType="3">
+      <documentation>Payment Component records authorizations and captures.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-orders" source="app-comp-orders" target="do-order" accessType="3">
+      <documentation>Order Management Component owns the order record.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-inventory" source="app-comp-inventory" target="do-inventory" accessType="3">
+      <documentation>Inventory Component maintains stock levels and reservations.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-shipping" source="app-comp-shipping" target="do-shipment" accessType="3">
+      <documentation>Shipping Component creates and tracks shipments.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-notification" source="app-comp-notification" target="do-notification">
+      <documentation>Notification Component appends an audit entry per message sent.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-comp-support" source="app-comp-support" target="do-ticket" accessType="3">
+      <documentation>Customer Support Component manages ticket data.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-orders-orderobj" source="app-comp-orders" target="bus-obj-order" accessType="3">
+      <documentation>Order Management realizes and maintains the Order business object.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-support-acct" source="app-comp-support" target="bus-obj-account" accessType="3">
+      <documentation>Support tooling reads and updates customer account data.</documentation>
+    </element>
+    <element xsi:type="archimate:AccessRelationship" id="rel-acc-gateway-acct" source="app-gateway" target="bus-obj-account" accessType="1">
+      <documentation>The gateway resolves the authenticated customer identity for downstream services.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-sf-gw" source="app-storefront" target="app-gateway" name="REST/HTTPS">
+      <documentation>The storefront sends all API calls through the gateway.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-gw-checkout" source="app-gateway" target="app-comp-checkout" name="routed API call">
+      <documentation>Checkout API requests are routed to the Checkout Component.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-gw-cart" source="app-gateway" target="app-comp-cart" name="routed API call">
+      <documentation>Cart API requests are routed to the Cart Component.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-gw-catalog" source="app-gateway" target="app-comp-catalog" name="routed API call">
+      <documentation>Catalog API requests are routed to the Catalog Component.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-gw-search" source="app-gateway" target="app-comp-search" name="routed API call">
+      <documentation>Search API requests are routed to the Search Component.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-gw-support" source="app-gateway" target="app-comp-support" name="routed API call">
+      <documentation>Support-console API requests are routed to the Customer Support Component.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-checkout-payment" source="app-comp-checkout" target="app-comp-payment" name="authorize request">
+      <documentation>Checkout hands a payment intent to the Payment Component for authorization.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-checkout-orders" source="app-comp-checkout" target="app-comp-orders" name="create order">
+      <documentation>Checkout creates the order in Order Management once payment is authorized.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-orders-inv" source="app-comp-orders" target="app-comp-inventory" name="OrderPlaced event">
+      <documentation>Async event: reservation and decrement of stock after order placement.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-orders-ship" source="app-comp-orders" target="app-comp-shipping" name="OrderPaid event">
+      <documentation>Async event: shipment creation once payment is captured.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-orders-notif" source="app-comp-orders" target="app-comp-notification" name="OrderPlaced event">
+      <documentation>Async event: order confirmation message to the customer.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-payment-notif" source="app-comp-payment" target="app-comp-notification" name="PaymentCaptured event">
+      <documentation>Async event: payment receipt message to the customer.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-ship-notif" source="app-comp-shipping" target="app-comp-notification" name="ShipmentDispatched event">
+      <documentation>Async event: dispatch notification with tracking link.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-catalog-search" source="app-comp-catalog" target="app-comp-search" name="CatalogChanged event">
+      <documentation>Async event: catalog changes projected into the search index.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-catalog" source="app-svc-catalog" target="bus-proc-browse">
+      <documentation>Catalog Service supports product discovery in the Browse Catalog process.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-search" source="app-svc-search" target="bus-proc-browse">
+      <documentation>Search Service supports product discovery in the Browse Catalog process.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-cart" source="app-svc-cart" target="bus-proc-cart">
+      <documentation>Cart Service supports cart management.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-checkout" source="app-svc-checkout" target="bus-proc-checkout">
+      <documentation>Checkout Service supports the checkout process.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-payment" source="app-svc-payment" target="bus-proc-payment">
+      <documentation>Payment Service supports payment processing.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-orders" source="app-svc-orders" target="bus-proc-fulfillment">
+      <documentation>Order Management Service provides the order data driving fulfillment.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-inventory" source="app-svc-inventory" target="bus-proc-fulfillment">
+      <documentation>Inventory Service supports stock reservation in fulfillment.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-shipping" source="app-svc-shipping" target="bus-proc-fulfillment">
+      <documentation>Shipping Service supports label and tracking in fulfillment.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-notification" source="app-svc-notification" target="bus-proc-support">
+      <documentation>Notification Service supports customer messaging during support cases.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-support" source="app-svc-support" target="bus-proc-support">
+      <documentation>Customer Support Service supports case handling.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-sf-browse" source="app-storefront" target="bus-proc-browse">
+      <documentation>The storefront UI enables the Browse Catalog process for the Customer.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-sf-cart" source="app-storefront" target="bus-proc-cart">
+      <documentation>The storefront UI enables cart management for the Customer.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-sf-checkout" source="app-storefront" target="bus-proc-checkout">
+      <documentation>The storefront UI enables checkout for the Customer.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-xsrv-gw-payment" source="app-gateway" target="bus-proc-payment">
+      <documentation>The gateway provides the secure, authenticated entry point for payment flows.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-sf" source="tech-k8s" target="app-storefront" name="hosts">
+      <documentation>Storefront runs as a containerized deployment on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-gw" source="tech-k8s" target="app-gateway" name="hosts">
+      <documentation>API Gateway runs as a containerized deployment on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-catalog" source="tech-k8s" target="app-comp-catalog" name="hosts">
+      <documentation>Catalog Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-search" source="tech-k8s" target="app-comp-search" name="hosts">
+      <documentation>Search Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-cart" source="tech-k8s" target="app-comp-cart" name="hosts">
+      <documentation>Cart Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-checkout" source="tech-k8s" target="app-comp-checkout" name="hosts">
+      <documentation>Checkout Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-payment" source="tech-k8s" target="app-comp-payment" name="hosts">
+      <documentation>Payment Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-orders" source="tech-k8s" target="app-comp-orders" name="hosts">
+      <documentation>Order Management Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-inventory" source="tech-k8s" target="app-comp-inventory" name="hosts">
+      <documentation>Inventory Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-shipping" source="tech-k8s" target="app-comp-shipping" name="hosts">
+      <documentation>Shipping Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-notification" source="tech-k8s" target="app-comp-notification" name="hosts">
+      <documentation>Notification Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-host-k8s-support" source="tech-k8s" target="app-comp-support" name="hosts">
+      <documentation>Customer Support Component is hosted on the cluster.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-db-catalog" source="tech-db-catalog" target="app-comp-catalog" name="persistence">
+      <documentation>Catalog Database provides persistence for the Catalog Component.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-db-search" source="tech-db-search" target="app-comp-search" name="persistence">
+      <documentation>Search Database provides index storage for the Search Component.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-db-cart" source="tech-db-cart" target="app-comp-cart" name="persistence">
+      <documentation>Cart Database provides durable cart storage.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-db-payment" source="tech-db-payment" target="app-comp-payment" name="persistence">
+      <documentation>Payment Database provides encrypted payment storage.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-db-orders" source="tech-db-orders" target="app-comp-orders" name="persistence">
+      <documentation>Order Database provides transactional order storage.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-db-inventory" source="tech-db-inventory" target="app-comp-inventory" name="persistence">
+      <documentation>Inventory Database provides the stock ledger.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-db-support" source="tech-db-support" target="app-comp-support" name="persistence">
+      <documentation>Support Database provides case storage.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-cache-cart" source="tech-cache" target="app-comp-cart" name="hot state">
+      <documentation>Cache serves hot cart/session state with sub-ms reads.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-cache-checkout" source="tech-cache" target="app-comp-checkout" name="hot state">
+      <documentation>Cache holds in-flight checkout sessions.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-broker-orders" source="tech-broker" target="app-comp-orders" name="event backbone">
+      <documentation>Broker carries order lifecycle events published by Order Management.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-broker-inventory" source="tech-broker" target="app-comp-inventory" name="event backbone">
+      <documentation>Broker delivers order events consumed by Inventory.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-broker-notification" source="tech-broker" target="app-comp-notification" name="event backbone">
+      <documentation>Broker delivers all customer-facing notification triggers.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-lb-sf" source="tech-lb" target="app-storefront" name="edge delivery">
+      <documentation>CDN/LB delivers the storefront and shields it from direct traffic.</documentation>
+    </element>
+    <element xsi:type="archimate:ServingRelationship" id="rel-lb-gw" source="tech-lb" target="app-gateway" name="edge routing">
+      <documentation>LB terminates TLS and balances traffic across gateway replicas.</documentation>
+    </element>
+    <element xsi:type="archimate:FlowRelationship" id="rel-flw-pay-gw" source="app-comp-payment" target="tech-paygw" name="card authorization">
+      <documentation>Tokenized authorization requests are sent to the external payment gateway.</documentation>
+    </element>
+  </folder>
+  <folder name="Views" id="id-9bd8140f7238a677936f059bc532fd59" type="diagrams">
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Business Process View" id="id-24706de6e85349abaa11126298679903" viewpoint="business_process_cooperation">
+      <child xsi:type="archimate:DiagramObject" id="id-ff7a1836b1ba4dee999dc14ad6ab0394" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-actor-customer">
+        <bounds x="40" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-58d974e6feff487997de6f8c827c3eb4" lineWidth="1" source="id-ff7a1836b1ba4dee999dc14ad6ab0394" target="id-4c5b259d38b948338aa8db3c103c705c" archimateRelationship="rel-asg-cust-shopper" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="110" startY="0" endX="-880" endY="0"/>
+          <bendpoint startX="110" startY="70" endX="-880" endY="70"/>
+          <bendpoint startX="870" startY="70" endX="-120" endY="70"/>
+          <bendpoint startX="870" startY="0" endX="-120" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-a6fa12ab8bde439b9983765d7601271a" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-actor-warehouse">
+        <bounds x="370" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-754f7d4569514831b90e684ddc5c234f" lineWidth="1" source="id-a6fa12ab8bde439b9983765d7601271a" target="id-bac1b9ccf1f44b44b3e1d5d44c29414e" archimateRelationship="rel-asg-wh-op" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="110" startY="0" endX="-880" endY="0"/>
+          <bendpoint startX="110" startY="-80" endX="-880" endY="-80"/>
+          <bendpoint startX="870" startY="-80" endX="-120" endY="-80"/>
+          <bendpoint startX="870" startY="0" endX="-120" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-e10425f502704b7484bc3fe1615b7daf" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-actor-support">
+        <bounds x="700" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-afc407ac3ed14182b35bebac146cb67e" lineWidth="1" source="id-e10425f502704b7484bc3fe1615b7daf" target="id-052ee3980f1d4c0eac43f9d4ea6288a1" archimateRelationship="rel-asg-sr-agent" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="-120" startY="0" endX="540" endY="-140"/>
+          <bendpoint startX="-120" startY="140" endX="540" endY="0"/>
+          <bendpoint startX="-550" startY="140" endX="110" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-4c5b259d38b948338aa8db3c103c705c" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-role-shopper" targetConnections="id-58d974e6feff487997de6f8c827c3eb4">
+        <bounds x="1030" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-d6a552496ff14d1fb3d64a284403f815" lineWidth="1" source="id-4c5b259d38b948338aa8db3c103c705c" target="id-f549037b661445899f34edeba6d206e1" archimateRelationship="rel-asg-shopper-browse" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-1a52c13949ba4caabbe5e7e03a1d9dac" lineWidth="1" source="id-4c5b259d38b948338aa8db3c103c705c" target="id-6216ad9256524ba295ba71bc761c50bd" archimateRelationship="rel-asg-shopper-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="70" endX="-330" endY="-222"/>
+          <bendpoint startX="330" startY="70" endX="0" endY="-222"/>
+          <bendpoint startX="330" startY="210" endX="0" endY="-82"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-781e5879b0cb4a839a2866728e38c46f" lineWidth="1" source="id-4c5b259d38b948338aa8db3c103c705c" target="id-0a0379558e0c40279d4c4a34c8d7c0f0" archimateRelationship="rel-asg-shopper-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-bac1b9ccf1f44b44b3e1d5d44c29414e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-role-operator" targetConnections="id-754f7d4569514831b90e684ddc5c234f">
+        <bounds x="1360" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e3c0bada0092418c894c4cca547e4fc8" lineWidth="1" source="id-bac1b9ccf1f44b44b3e1d5d44c29414e" target="id-3e17cd44432a4c35a0a7d47b5238215d" archimateRelationship="rel-asg-operator-fulfill" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-052ee3980f1d4c0eac43f9d4ea6288a1" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-role-agent" targetConnections="id-afc407ac3ed14182b35bebac146cb67e">
+        <bounds x="40" y="180" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-c0bc69a54e554fbf961431120061a826" lineWidth="1" source="id-052ee3980f1d4c0eac43f9d4ea6288a1" target="id-a901a0cb5a1b485ea8f0428c6f2fa50c" archimateRelationship="rel-asg-agent-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-f549037b661445899f34edeba6d206e1" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-browse" targetConnections="id-d6a552496ff14d1fb3d64a284403f815 id-650240d2e93e45159d86ad44e85866de">
+        <bounds x="1030" y="332" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-efbf8465abb54d298c9d8f3870f256a3" lineWidth="1" source="id-f549037b661445899f34edeba6d206e1" target="id-6216ad9256524ba295ba71bc761c50bd" archimateRelationship="rel-trg-browse-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="110" startY="-2" endX="-220" endY="-2"/>
+          <bendpoint startX="110" startY="-12" endX="-220" endY="-12"/>
+          <bendpoint startX="210" startY="-12" endX="-120" endY="-12"/>
+          <bendpoint startX="210" startY="-2" endX="-120" endY="-2"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-840658ecb0fe49449fa5f50d2c67eddd" lineWidth="1" source="id-f549037b661445899f34edeba6d206e1" target="id-1df9420168b240ba81340e0a22536fc9" archimateRelationship="rel-acc-browse-account" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="75" endX="83" endY="-789"/>
+          <bendpoint startX="0" startY="789" endX="83" endY="-75"/>
+          <bendpoint startX="-83" startY="789" endX="0" endY="-75"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-6216ad9256524ba295ba71bc761c50bd" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-cart" targetConnections="id-1a52c13949ba4caabbe5e7e03a1d9dac id-07623cfe834d4f8ca406bc1909186947 id-efbf8465abb54d298c9d8f3870f256a3">
+        <bounds x="1360" y="332" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-4f4b012fd7654ab3ba2eb63a0bc5a101" lineWidth="1" source="id-6216ad9256524ba295ba71bc761c50bd" target="id-0a0379558e0c40279d4c4a34c8d7c0f0" archimateRelationship="rel-trg-cart-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="-120" startY="-2" endX="210" endY="-142"/>
+          <bendpoint startX="-220" startY="-2" endX="110" endY="-142"/>
+          <bendpoint startX="-220" startY="138" endX="110" endY="-2"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-0a0379558e0c40279d4c4a34c8d7c0f0" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-checkout" targetConnections="id-781e5879b0cb4a839a2866728e38c46f id-7f3af6b204434ba09efaf53bbee09104 id-4f4b012fd7654ab3ba2eb63a0bc5a101 id-cf3acebe75a841cdb43b740a1a9ea5a8">
+        <bounds x="1030" y="472" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-9b8ff91530fa4f57b01f9c60ed4bdd4d" lineWidth="1" source="id-0a0379558e0c40279d4c4a34c8d7c0f0" target="id-397fa6e52db849658fba605f2110e134" archimateRelationship="rel-trg-checkout-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="-120" startY="-2" endX="870" endY="-142"/>
+          <bendpoint startX="-880" startY="-2" endX="110" endY="-142"/>
+          <bendpoint startX="-880" startY="138" endX="110" endY="-2"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-88d0272e80f14675bd1da0cd97288c5d" lineWidth="1" source="id-0a0379558e0c40279d4c4a34c8d7c0f0" target="id-7a69c945b9284372823918f2d6ba19ab" archimateRelationship="rel-acc-checkout-order" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="68" endX="413" endY="-656"/>
+          <bendpoint startX="-420" startY="68" endX="-7" endY="-656"/>
+          <bendpoint startX="-420" startY="648" endX="-7" endY="-76"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-c6c1d6f2c768471b8f8da008c892d3cb" lineWidth="1" source="id-0a0379558e0c40279d4c4a34c8d7c0f0" target="id-1df9420168b240ba81340e0a22536fc9" archimateRelationship="rel-acc-checkout-account" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="68" endX="83" endY="-656"/>
+          <bendpoint startX="-115" startY="68" endX="-32" endY="-656"/>
+          <bendpoint startX="-115" startY="648" endX="-32" endY="-76"/>
+          <bendpoint startX="-90" startY="648" endX="-7" endY="-76"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-397fa6e52db849658fba605f2110e134" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-payment" targetConnections="id-176b52ac2503432fbdc1f6ab5202b1fa id-9b8ff91530fa4f57b01f9c60ed4bdd4d">
+        <bounds x="40" y="612" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-794b96ec478647ba875d339aa85a2d34" lineWidth="1" source="id-397fa6e52db849658fba605f2110e134" target="id-3e17cd44432a4c35a0a7d47b5238215d" archimateRelationship="rel-trg-payment-fulfill" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="110" startY="-2" endX="-1210" endY="138"/>
+          <bendpoint startX="1200" startY="-2" endX="-120" endY="138"/>
+          <bendpoint startX="1200" startY="-142" endX="-120" endY="-2"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-0d7de618fb264ce0940b6f35ab1f106c" lineWidth="1" source="id-397fa6e52db849658fba605f2110e134" target="id-7a69c945b9284372823918f2d6ba19ab" archimateRelationship="rel-acc-payment-order" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="68" endX="-577" endY="-516"/>
+          <bendpoint startX="570" startY="68" endX="-7" endY="-516"/>
+          <bendpoint startX="570" startY="508" endX="-7" endY="-76"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-3e17cd44432a4c35a0a7d47b5238215d" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-fulfillment" targetConnections="id-e3c0bada0092418c894c4cca547e4fc8 id-65b16144c2464310b1317ebb44e485d9 id-794b96ec478647ba875d339aa85a2d34">
+        <bounds x="1360" y="472" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-c763a7f8f40d4126bf41c42cb81dcbd7" lineWidth="1" source="id-3e17cd44432a4c35a0a7d47b5238215d" target="id-7a69c945b9284372823918f2d6ba19ab" archimateRelationship="rel-acc-fulfill-order" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="68" endX="743" endY="-656"/>
+          <bendpoint startX="-750" startY="68" endX="-7" endY="-656"/>
+          <bendpoint startX="-750" startY="648" endX="-7" endY="-76"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-a901a0cb5a1b485ea8f0428c6f2fa50c" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-support" targetConnections="id-c0bc69a54e554fbf961431120061a826 id-2e6031ca649148ef8fa490c61251723e">
+        <bounds x="40" y="332" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-2f697f2b5d40470b842dd52cf0f5354d" lineWidth="1" source="id-a901a0cb5a1b485ea8f0428c6f2fa50c" target="id-7a69c945b9284372823918f2d6ba19ab" archimateRelationship="rel-acc-support-order" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="68" endX="-577" endY="-796"/>
+          <bendpoint startX="570" startY="68" endX="-7" endY="-796"/>
+          <bendpoint startX="570" startY="788" endX="-7" endY="-76"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-554b04b24b374b0aa5af934f4de8bb89" lineWidth="1" source="id-a901a0cb5a1b485ea8f0428c6f2fa50c" target="id-1df9420168b240ba81340e0a22536fc9" archimateRelationship="rel-acc-support-account" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="68" endX="-907" endY="-796"/>
+          <bendpoint startX="855" startY="68" endX="-52" endY="-796"/>
+          <bendpoint startX="855" startY="788" endX="-52" endY="-76"/>
+          <bendpoint startX="900" startY="788" endX="-7" endY="-76"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-3fb49e1e1ee5436e95a70104d61a7cd7" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-svc-browse">
+        <bounds x="1030" y="764" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-650240d2e93e45159d86ad44e85866de" lineWidth="1" source="id-3fb49e1e1ee5436e95a70104d61a7cd7" target="id-f549037b661445899f34edeba6d206e1" archimateRelationship="rel-srv-browse" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-beb81d6bf00d4196bf78d568fbb69dfd" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-svc-cart">
+        <bounds x="1360" y="904" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-07623cfe834d4f8ca406bc1909186947" lineWidth="1" source="id-beb81d6bf00d4196bf78d568fbb69dfd" target="id-6216ad9256524ba295ba71bc761c50bd" archimateRelationship="rel-srv-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-aff6144cd2b04d31bc9aad12958bab1d" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-svc-checkout">
+        <bounds x="1360" y="764" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-7f3af6b204434ba09efaf53bbee09104" lineWidth="1" source="id-aff6144cd2b04d31bc9aad12958bab1d" target="id-0a0379558e0c40279d4c4a34c8d7c0f0" archimateRelationship="rel-srv-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="-84" endX="330" endY="208"/>
+          <bendpoint startX="-330" startY="-84" endX="0" endY="208"/>
+          <bendpoint startX="-330" startY="-224" endX="0" endY="68"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-2122a2bba9134a25ba1ed5deff12dde6" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-svc-payment">
+        <bounds x="40" y="764" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-176b52ac2503432fbdc1f6ab5202b1fa" lineWidth="1" source="id-2122a2bba9134a25ba1ed5deff12dde6" target="id-397fa6e52db849658fba605f2110e134" archimateRelationship="rel-srv-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-f3f3aa566dce409f8a8a21e705b296b0" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-svc-fulfillment">
+        <bounds x="1360" y="1044" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-65b16144c2464310b1317ebb44e485d9" lineWidth="1" source="id-f3f3aa566dce409f8a8a21e705b296b0" target="id-3e17cd44432a4c35a0a7d47b5238215d" archimateRelationship="rel-srv-fulfillment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-2516eb60bcaf4743a9b2084c69c0140a" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-svc-support">
+        <bounds x="370" y="764" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-2e6031ca649148ef8fa490c61251723e" lineWidth="1" source="id-2516eb60bcaf4743a9b2084c69c0140a" target="id-a901a0cb5a1b485ea8f0428c6f2fa50c" archimateRelationship="rel-srv-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="-84" endX="330" endY="348"/>
+          <bendpoint startX="0" startY="-364" endX="330" endY="68"/>
+          <bendpoint startX="-330" startY="-364" endX="0" endY="68"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-7a69c945b9284372823918f2d6ba19ab" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-obj-order" targetConnections="id-88d0272e80f14675bd1da0cd97288c5d id-c763a7f8f40d4126bf41c42cb81dcbd7 id-2f697f2b5d40470b842dd52cf0f5354d id-0d7de618fb264ce0940b6f35ab1f106c">
+        <bounds x="617" y="1196" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-1df9420168b240ba81340e0a22536fc9" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-obj-account" targetConnections="id-840658ecb0fe49449fa5f50d2c67eddd id-c6c1d6f2c768471b8f8da008c892d3cb id-554b04b24b374b0aa5af934f4de8bb89">
+        <bounds x="947" y="1196" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:Note" id="id-670002ef0ff14b82a0227a37b125a817" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI">
+        <content>Happy-path order journey: Browse → Cart → Checkout → Payment → Fulfillment. Support runs as a parallel, on-demand process.</content>
+        <bounds x="40" y="1316" width="320" height="80"/>
+        <sourceConnection xsi:type="archimate:DiagramModelConnection" id="id-cf3acebe75a841cdb43b740a1a9ea5a8" lineWidth="1" source="id-670002ef0ff14b82a0227a37b125a817" target="id-0a0379558e0c40279d4c4a34c8d7c0f0" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <documentation>Actors, roles, core e-commerce processes, business services and key business objects, with the process triggering chain from browsing to fulfillment.</documentation>
+      <property key="viewpoint" value="business_process_cooperation"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Application Cooperation View" id="id-1af0347c62d34f50ab838325883419c7" viewpoint="application_cooperation">
+      <child xsi:type="archimate:DiagramObject" id="id-aa5044a06fc24c2fb025b310af906c22" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-storefront">
+        <bounds x="40" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-84544b967fed4605914d614a5f234033" lineWidth="1" source="id-aa5044a06fc24c2fb025b310af906c22" target="id-8bdbb8535f294771bd2a5c4ce0c63a16" archimateRelationship="rel-flw-sf-gw" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-8bdbb8535f294771bd2a5c4ce0c63a16" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-gateway" targetConnections="id-84544b967fed4605914d614a5f234033 id-e9b52a48a89441dd8aaa3e91d46ecc58">
+        <bounds x="432" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-fb151f70665c400c85c60e23343bd9a9" lineWidth="1" source="id-8bdbb8535f294771bd2a5c4ce0c63a16" target="id-572ebf93e1324b1fb6f854332873e4d6" archimateRelationship="rel-flw-gw-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="-132" startY="0" endX="260" endY="-140"/>
+          <bendpoint startX="-132" startY="140" endX="260" endY="0"/>
+          <bendpoint startX="-272" startY="140" endX="120" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-30fa9182f0ad49d5b916a924b477657c" lineWidth="1" source="id-8bdbb8535f294771bd2a5c4ce0c63a16" target="id-1ace1ff0b17749debcac4ce30eacd099" archimateRelationship="rel-flw-gw-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-4e75c498a286408aaea2864d0ececda8" lineWidth="1" source="id-8bdbb8535f294771bd2a5c4ce0c63a16" target="id-87fdd49f95294d378d93a2a65fdf9000" archimateRelationship="rel-flw-gw-catalog" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-7a2fb4c536b74f6db3d49ecf8fc10fd8" lineWidth="1" source="id-8bdbb8535f294771bd2a5c4ce0c63a16" target="id-8225a82513b341bd90ae5ebe3b91970e" archimateRelationship="rel-flw-gw-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="0" startY="85" endX="392" endY="-195"/>
+          <bendpoint startX="0" startY="195" endX="392" endY="-85"/>
+          <bendpoint startX="-392" startY="195" endX="0" endY="-85"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-4c0dc7572fb847e69e9a11e5c72b49d5" lineWidth="1" source="id-8bdbb8535f294771bd2a5c4ce0c63a16" target="id-a36e4acccb964208b11f2f3118aac2ef" archimateRelationship="rel-flw-gw-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-87fdd49f95294d378d93a2a65fdf9000" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-catalog" targetConnections="id-4e75c498a286408aaea2864d0ececda8">
+        <bounds x="1216" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-7e7b079d53af4b24b247ff67f6edd114" lineWidth="1" source="id-87fdd49f95294d378d93a2a65fdf9000" target="id-7a16d6ac5a294d23b4cba3725755588b" archimateRelationship="rel-rez-catalog" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-fb1d59fcee8c4c3ca6983a87bb425285" lineWidth="1" source="id-87fdd49f95294d378d93a2a65fdf9000" target="id-ef6fa6bd60fa4f69b20733aa2ce1e673" archimateRelationship="rel-acc-comp-catalog" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e33002d5be0045eebeda31905be0aa06" lineWidth="1" source="id-87fdd49f95294d378d93a2a65fdf9000" target="id-8225a82513b341bd90ae5ebe3b91970e" archimateRelationship="rel-flw-catalog-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="-136" startY="0" endX="1040" endY="-280"/>
+          <bendpoint startX="-136" startY="785" endX="1040" endY="505"/>
+          <bendpoint startX="-1056" startY="785" endX="120" endY="505"/>
+          <bendpoint startX="-1056" startY="280" endX="120" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-7a16d6ac5a294d23b4cba3725755588b" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-catalog" targetConnections="id-7e7b079d53af4b24b247ff67f6edd114">
+        <bounds x="1216" y="752" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-8225a82513b341bd90ae5ebe3b91970e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-search" targetConnections="id-7a2fb4c536b74f6db3d49ecf8fc10fd8 id-e33002d5be0045eebeda31905be0aa06">
+        <bounds x="40" y="320" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e2620eb153844e3b945cf9b81b7f1f70" lineWidth="1" source="id-8225a82513b341bd90ae5ebe3b91970e" target="id-55af41c0b110458a96169499af119df8" archimateRelationship="rel-rez-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-6b9cdb2ac66948868de68a75559c1358" lineWidth="1" source="id-8225a82513b341bd90ae5ebe3b91970e" target="id-07c3400c41ca4eb7810eac5a6077bd42" archimateRelationship="rel-acc-comp-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+          <bendpoint startX="0" startY="85" endX="-392" endY="-779"/>
+          <bendpoint startX="0" startY="779" endX="-392" endY="-85"/>
+          <bendpoint startX="392" startY="779" endX="0" endY="-85"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-55af41c0b110458a96169499af119df8" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-search" targetConnections="id-e2620eb153844e3b945cf9b81b7f1f70">
+        <bounds x="40" y="472" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-1ace1ff0b17749debcac4ce30eacd099" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-cart" targetConnections="id-30fa9182f0ad49d5b916a924b477657c">
+        <bounds x="824" y="40" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-763fd084f0104a948402247d9ec517d3" lineWidth="1" source="id-1ace1ff0b17749debcac4ce30eacd099" target="id-3e5ea8a5c30f46ddbeea084ae96ba42a" archimateRelationship="rel-rez-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-a04ad6bda36c4a4dbc7f887a4f6ff9d9" lineWidth="1" source="id-1ace1ff0b17749debcac4ce30eacd099" target="id-59d52109560343109d2324a4e745f6d3" archimateRelationship="rel-acc-comp-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-3e5ea8a5c30f46ddbeea084ae96ba42a" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-cart" targetConnections="id-763fd084f0104a948402247d9ec517d3">
+        <bounds x="824" y="752" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-572ebf93e1324b1fb6f854332873e4d6" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-checkout" targetConnections="id-fb151f70665c400c85c60e23343bd9a9">
+        <bounds x="40" y="180" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-235bcc3b0d2a4c6ea0b1c92879a97a69" lineWidth="1" source="id-572ebf93e1324b1fb6f854332873e4d6" target="id-852d9d5fc28c46adbe3d4653958b88d8" archimateRelationship="rel-rez-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+          <bendpoint startX="0" startY="85" endX="-392" endY="-207"/>
+          <bendpoint startX="0" startY="207" endX="-392" endY="-85"/>
+          <bendpoint startX="392" startY="207" endX="0" endY="-85"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-d37c69cf9ee4476495d66633df3182d1" lineWidth="1" source="id-572ebf93e1324b1fb6f854332873e4d6" target="id-aab4d27d7d6b45cdb44e61ace5d4c305" archimateRelationship="rel-acc-comp-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-054026722266485db760f5919496978e" lineWidth="1" source="id-572ebf93e1324b1fb6f854332873e4d6" target="id-fd7d1c99014e46fea79420118aa39c34" archimateRelationship="rel-flw-checkout-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-24764b94fb364fd6b2f2e4864e3a80e7" lineWidth="1" source="id-572ebf93e1324b1fb6f854332873e4d6" target="id-8cec7fe223ca4d72ac78f7dc2e61eb4e" archimateRelationship="rel-flw-checkout-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="120" startY="0" endX="-664" endY="0"/>
+          <bendpoint startX="120" startY="360" endX="-664" endY="360"/>
+          <bendpoint startX="640" startY="360" endX="-144" endY="360"/>
+          <bendpoint startX="640" startY="0" endX="-144" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-852d9d5fc28c46adbe3d4653958b88d8" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-checkout" targetConnections="id-235bcc3b0d2a4c6ea0b1c92879a97a69">
+        <bounds x="432" y="472" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-fd7d1c99014e46fea79420118aa39c34" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-payment" targetConnections="id-054026722266485db760f5919496978e">
+        <bounds x="1216" y="180" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-74c506c9d2fb49aa93d380a19ac76a3a" lineWidth="1" source="id-fd7d1c99014e46fea79420118aa39c34" target="id-53437ee7d1b94f1e9c4575fc9c68cbcf" archimateRelationship="rel-rez-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-a069369f8e6f47eda5ff745349a3d692" lineWidth="1" source="id-fd7d1c99014e46fea79420118aa39c34" target="id-7ff9806986bb4e77a125d9f286a586b6" archimateRelationship="rel-acc-comp-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e2374a68442243c08e8db3ec4fbb24b0" lineWidth="1" source="id-fd7d1c99014e46fea79420118aa39c34" target="id-ba4c7377ec294749a73c8d2960815bff" archimateRelationship="rel-flw-payment-notif" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-53437ee7d1b94f1e9c4575fc9c68cbcf" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-payment" targetConnections="id-74c506c9d2fb49aa93d380a19ac76a3a">
+        <bounds x="1216" y="1032" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-8cec7fe223ca4d72ac78f7dc2e61eb4e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-orders" targetConnections="id-24764b94fb364fd6b2f2e4864e3a80e7">
+        <bounds x="824" y="180" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-f588d51523fe421fb3a7311234424073" lineWidth="1" source="id-8cec7fe223ca4d72ac78f7dc2e61eb4e" target="id-186fbdecfb4843d28eb48f2c9b17f5da" archimateRelationship="rel-rez-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-ba28c1f5c5384e23b38f2c8ed505b4bf" lineWidth="1" source="id-8cec7fe223ca4d72ac78f7dc2e61eb4e" target="id-53bbf79cb6c84877bcf65503b7f89f5c" archimateRelationship="rel-acc-comp-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+          <bendpoint startX="0" startY="85" endX="-392" endY="-1059"/>
+          <bendpoint startX="0" startY="1059" endX="-392" endY="-85"/>
+          <bendpoint startX="392" startY="1059" endX="0" endY="-85"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-d2f3f1ccf3f64ffcba4c1463d7a9e88d" lineWidth="1" source="id-8cec7fe223ca4d72ac78f7dc2e61eb4e" target="id-53dc234bfc574cfb9a187e28f42e6361" archimateRelationship="rel-flw-orders-inv" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="-144" startY="0" endX="248" endY="-140"/>
+          <bendpoint startX="-264" startY="0" endX="128" endY="-140"/>
+          <bendpoint startX="-264" startY="140" endX="128" endY="0"/>
+          <bendpoint startX="-284" startY="140" endX="108" endY="0"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-ccebfaf42dd743a6b3a61cb2b15c653d" lineWidth="1" source="id-8cec7fe223ca4d72ac78f7dc2e61eb4e" target="id-46733f0522c04a22a53020dc29d86fac" archimateRelationship="rel-flw-orders-ship" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-c1434f895bda4fcb8c29ac7fdebaf0ee" lineWidth="1" source="id-8cec7fe223ca4d72ac78f7dc2e61eb4e" target="id-ba4c7377ec294749a73c8d2960815bff" archimateRelationship="rel-flw-orders-notif" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+          <bendpoint startX="116" startY="0" endX="-276" endY="-140"/>
+          <bendpoint startX="256" startY="0" endX="-136" endY="-140"/>
+          <bendpoint startX="256" startY="140" endX="-136" endY="0"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-186fbdecfb4843d28eb48f2c9b17f5da" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-orders" targetConnections="id-f588d51523fe421fb3a7311234424073">
+        <bounds x="824" y="612" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-53dc234bfc574cfb9a187e28f42e6361" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-inventory" targetConnections="id-d2f3f1ccf3f64ffcba4c1463d7a9e88d">
+        <bounds x="432" y="320" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-4c432d0a358a4fe1b7a496ca0ea88b21" lineWidth="1" source="id-53dc234bfc574cfb9a187e28f42e6361" target="id-ecb7273db55c44eb8a565cedf7f4757c" archimateRelationship="rel-rez-inventory" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+          <bendpoint startX="108" startY="0" endX="-284" endY="-152"/>
+          <bendpoint startX="108" startY="140" endX="-284" endY="-12"/>
+          <bendpoint startX="248" startY="140" endX="-144" endY="-12"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-ed53c22bb9c546288effe3c7fead6b5d" lineWidth="1" source="id-53dc234bfc574cfb9a187e28f42e6361" target="id-99bf04f56ef44739bcab7b412ab0c5cc" archimateRelationship="rel-acc-comp-inventory" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+          <bendpoint startX="0" startY="85" endX="-784" endY="-779"/>
+          <bendpoint startX="0" startY="779" endX="-784" endY="-85"/>
+          <bendpoint startX="784" startY="779" endX="0" endY="-85"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-ecb7273db55c44eb8a565cedf7f4757c" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-inventory" targetConnections="id-4c432d0a358a4fe1b7a496ca0ea88b21">
+        <bounds x="824" y="472" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-46733f0522c04a22a53020dc29d86fac" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-shipping" targetConnections="id-ccebfaf42dd743a6b3a61cb2b15c653d">
+        <bounds x="824" y="320" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-5faa96a2174141efbdc86b745db44c2b" lineWidth="1" source="id-46733f0522c04a22a53020dc29d86fac" target="id-d1696c3ad8db474e952b16be83833d82" archimateRelationship="rel-rez-shipping" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+          <bendpoint startX="0" startY="85" endX="-392" endY="-207"/>
+          <bendpoint startX="0" startY="207" endX="-392" endY="-85"/>
+          <bendpoint startX="392" startY="207" endX="0" endY="-85"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-02b1297ef4da437c8460df3a7a52c806" lineWidth="1" source="id-46733f0522c04a22a53020dc29d86fac" target="id-034f20b0acc3425aa7181166b06ccf77" archimateRelationship="rel-acc-comp-shipping" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-0ed4ae48ac0b4917a5cea444213209b7" lineWidth="1" source="id-46733f0522c04a22a53020dc29d86fac" target="id-ba4c7377ec294749a73c8d2960815bff" archimateRelationship="rel-flw-ship-notif" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-d1696c3ad8db474e952b16be83833d82" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-shipping" targetConnections="id-5faa96a2174141efbdc86b745db44c2b">
+        <bounds x="1216" y="612" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-ba4c7377ec294749a73c8d2960815bff" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-notification" targetConnections="id-c1434f895bda4fcb8c29ac7fdebaf0ee id-e2374a68442243c08e8db3ec4fbb24b0 id-0ed4ae48ac0b4917a5cea444213209b7">
+        <bounds x="1216" y="320" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-05f42ca7dd7d4c53ad2f9531da67f1d2" lineWidth="1" source="id-ba4c7377ec294749a73c8d2960815bff" target="id-d6996597c3224e7b84b39c9eac68a349" archimateRelationship="rel-rez-notification" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-894d41a2e4874a85a3fa7f94b693aef2" lineWidth="1" source="id-ba4c7377ec294749a73c8d2960815bff" target="id-b2ffe575b6c245db94e59b92f42aab00" archimateRelationship="rel-acc-comp-notification" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-d6996597c3224e7b84b39c9eac68a349" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-notification" targetConnections="id-05f42ca7dd7d4c53ad2f9531da67f1d2">
+        <bounds x="1216" y="892" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-a36e4acccb964208b11f2f3118aac2ef" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-support" targetConnections="id-4c0dc7572fb847e69e9a11e5c72b49d5">
+        <bounds x="432" y="180" width="160" height="80"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-5a378645d45b40d28d545f07899948ad" lineWidth="1" source="id-a36e4acccb964208b11f2f3118aac2ef" target="id-6d1abbde471f43d5a96cb04849aab2af" archimateRelationship="rel-rez-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+          <bendpoint startX="108" startY="0" endX="-676" endY="-292"/>
+          <bendpoint startX="108" startY="625" endX="-676" endY="333"/>
+          <bendpoint startX="648" startY="625" endX="-136" endY="333"/>
+          <bendpoint startX="648" startY="280" endX="-136" endY="-12"/>
+        </sourceConnection>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e2817e21fe3640159750ad60332cd27f" lineWidth="1" source="id-a36e4acccb964208b11f2f3118aac2ef" target="id-981dcd5587134ecba3be01c21451f0c7" archimateRelationship="rel-acc-comp-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+          <feature name="nameVisible" value="false"/>
+          <bendpoint startX="0" startY="85" endX="-392" endY="-919"/>
+          <bendpoint startX="0" startY="919" endX="-392" endY="-85"/>
+          <bendpoint startX="392" startY="919" endX="0" endY="-85"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-6d1abbde471f43d5a96cb04849aab2af" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-support" targetConnections="id-5a378645d45b40d28d545f07899948ad">
+        <bounds x="1216" y="472" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-ef6fa6bd60fa4f69b20733aa2ce1e673" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-catalog" targetConnections="id-fb1d59fcee8c4c3ca6983a87bb425285">
+        <bounds x="1216" y="1464" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-07c3400c41ca4eb7810eac5a6077bd42" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-search" targetConnections="id-6b9cdb2ac66948868de68a75559c1358">
+        <bounds x="432" y="1184" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-59d52109560343109d2324a4e745f6d3" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-cart" targetConnections="id-a04ad6bda36c4a4dbc7f887a4f6ff9d9">
+        <bounds x="824" y="1324" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-aab4d27d7d6b45cdb44e61ace5d4c305" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-checkout" targetConnections="id-d37c69cf9ee4476495d66633df3182d1">
+        <bounds x="40" y="1184" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-7ff9806986bb4e77a125d9f286a586b6" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-payment" targetConnections="id-a069369f8e6f47eda5ff745349a3d692">
+        <bounds x="1216" y="1604" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-53bbf79cb6c84877bcf65503b7f89f5c" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-order" targetConnections="id-ba28c1f5c5384e23b38f2c8ed505b4bf">
+        <bounds x="1216" y="1324" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-99bf04f56ef44739bcab7b412ab0c5cc" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-inventory" targetConnections="id-ed53c22bb9c546288effe3c7fead6b5d">
+        <bounds x="1216" y="1184" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-034f20b0acc3425aa7181166b06ccf77" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-shipment" targetConnections="id-02b1297ef4da437c8460df3a7a52c806">
+        <bounds x="824" y="1464" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-b2ffe575b6c245db94e59b92f42aab00" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-notification" targetConnections="id-894d41a2e4874a85a3fa7f94b693aef2">
+        <bounds x="1216" y="1744" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-981dcd5587134ecba3be01c21451f0c7" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-ticket" targetConnections="id-e2817e21fe3640159750ad60332cd27f">
+        <bounds x="824" y="1184" width="160" height="80"/>
+      </child>
+      <child xsi:type="archimate:Note" id="id-dc17d7a9832341b1b295489f07315727" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI">
+        <content>Synchronous REST flows go storefront → gateway → capability service. Named Flow edges are async domain events carried by the message broker.</content>
+        <bounds x="40" y="1864" width="340" height="80"/>
+        <sourceConnection xsi:type="archimate:DiagramModelConnection" id="id-e9b52a48a89441dd8aaa3e91d46ecc58" lineWidth="1" source="id-dc17d7a9832341b1b295489f07315727" target="id-8bdbb8535f294771bd2a5c4ce0c63a16" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <documentation>Microservice application landscape: storefront and API gateway, capability components with their realized services, owned data objects, synchronous REST flows and asynchronous domain events.</documentation>
+      <property key="viewpoint" value="application_cooperation"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Technology Deployment View" id="id-1062ca1376104cc7b77ed4ca3b94707c" viewpoint="technology">
+      <child xsi:type="archimate:Group" id="id-138e80f801ed46dfad31149efd1d2793" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" name="Application">
+        <bounds x="16" y="4" width="1384" height="416"/>
+        <child xsi:type="archimate:DiagramObject" id="id-267493f9b5624bb38c4fe52151d276ce" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-storefront" targetConnections="id-2928e09227994ebfa109de287ac8b831 id-51d714a1f7794a9599372ee0078e679c">
+          <bounds x="24" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-185d36256c6a4f9ca17c49a3b44f76a4" lineWidth="1" source="id-267493f9b5624bb38c4fe52151d276ce" target="id-3a09298a184c48e1823db4d572de12e7" archimateRelationship="rel-flw-sf-gw" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-3a09298a184c48e1823db4d572de12e7" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-gateway" targetConnections="id-185d36256c6a4f9ca17c49a3b44f76a4 id-37e7725297354595afa458cfc60193c7 id-05722256e042490592597b6cb49c3d4f">
+          <bounds x="416" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-99e7646003904dc280b06f248f479bb0" lineWidth="1" source="id-3a09298a184c48e1823db4d572de12e7" target="id-b28a73a56bda496caa02711b137e0a19" archimateRelationship="rel-flw-gw-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-66b508ef99c6482f8222c45e52103be4" lineWidth="1" source="id-3a09298a184c48e1823db4d572de12e7" target="id-7a348638f412414aaa0dbf9bd1ea420d" archimateRelationship="rel-flw-gw-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-9db29f543c854c8097ff2490803e1ac6" lineWidth="1" source="id-3a09298a184c48e1823db4d572de12e7" target="id-568e891512834e8a9e2ba2fcecad1210" archimateRelationship="rel-flw-gw-catalog" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-235d9ee142f44316b191eb69877d11ee" lineWidth="1" source="id-3a09298a184c48e1823db4d572de12e7" target="id-bd33d257107b4f969e99d6e70929b5b3" archimateRelationship="rel-flw-gw-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-2e92b6f9b62d4a8997d9c8daba387910" lineWidth="1" source="id-3a09298a184c48e1823db4d572de12e7" target="id-fa140333a043412682083c48101d7b53" archimateRelationship="rel-flw-gw-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-568e891512834e8a9e2ba2fcecad1210" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-catalog" targetConnections="id-9db29f543c854c8097ff2490803e1ac6 id-44d5d36ec686425da4ae344cce75d33d id-ba7a408cd1bc4860a593a0b7d0185c93">
+          <bounds x="1200" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-bc4c9f1b90b44a5d9f04c425ca51db0d" lineWidth="1" source="id-568e891512834e8a9e2ba2fcecad1210" target="id-bd33d257107b4f969e99d6e70929b5b3" archimateRelationship="rel-flw-catalog-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-bd33d257107b4f969e99d6e70929b5b3" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-search" targetConnections="id-235d9ee142f44316b191eb69877d11ee id-bc4c9f1b90b44a5d9f04c425ca51db0d id-2eb2492769de422eac2bb417b8bda9c5 id-1532532d72464cdf99fc3aa00c5abe1b">
+          <bounds x="24" y="316" width="160" height="80"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-7a348638f412414aaa0dbf9bd1ea420d" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-cart" targetConnections="id-66b508ef99c6482f8222c45e52103be4 id-e5bb466319e34caab09e3d53e492bad6 id-34ba443991914d60820c7d07afeeead4 id-3e74914dae6b4067b6474829b01afa7a">
+          <bounds x="808" y="36" width="160" height="80"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-b28a73a56bda496caa02711b137e0a19" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-checkout" targetConnections="id-99e7646003904dc280b06f248f479bb0 id-d98045aaecfa431f8cf2ca278275d54c id-c6800c4e5a2643bdb15e553a74e9c84f">
+          <bounds x="24" y="176" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-db5cafc426c0451c8b3615a2fc1eca39" lineWidth="1" source="id-b28a73a56bda496caa02711b137e0a19" target="id-e5aa4780212040a58f5b1392ccf58a02" archimateRelationship="rel-flw-checkout-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-feb0b3fcee134d219f6e4ed00b29dff9" lineWidth="1" source="id-b28a73a56bda496caa02711b137e0a19" target="id-0eebe06af21a43b69174156c5d1befa4" archimateRelationship="rel-flw-checkout-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-e5aa4780212040a58f5b1392ccf58a02" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-payment" targetConnections="id-db5cafc426c0451c8b3615a2fc1eca39 id-e939327d084442a69d42d2c7d8afaf03 id-c168d0fbfeed4a51bde6682b73ef87ec">
+          <bounds x="1200" y="176" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-63ab523c70f4427ba198402db4048d47" lineWidth="1" source="id-e5aa4780212040a58f5b1392ccf58a02" target="id-949449427e6f4b2cbd6a1feccdba0482" archimateRelationship="rel-flw-payment-notif" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-7ab1d2044bcb4331a15bab9abb8b0590" lineWidth="1" source="id-e5aa4780212040a58f5b1392ccf58a02" target="id-4d1f82da305f43a7817b4a44dae506eb" archimateRelationship="rel-flw-pay-gw" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-0eebe06af21a43b69174156c5d1befa4" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-orders" targetConnections="id-feb0b3fcee134d219f6e4ed00b29dff9 id-dc82bfd0d7a1438887f30407bf27bcab id-028c6fb98b2146aa89e4f85b3dc25ada id-6a78654d31154281b8c5e42c53304bb7">
+          <bounds x="808" y="176" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-01e2ddfe3ae74a8da3035330afb9ef0f" lineWidth="1" source="id-0eebe06af21a43b69174156c5d1befa4" target="id-21d6f7d0dc3d4c0a8e7fb2d61e589064" archimateRelationship="rel-flw-orders-inv" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-06ee0d42a4ac49378ee621c6c639a010" lineWidth="1" source="id-0eebe06af21a43b69174156c5d1befa4" target="id-218648de95a149d6b20ebb3040cd08c6" archimateRelationship="rel-flw-orders-ship" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-1b7f36e68e6740c59bbc1843e0226232" lineWidth="1" source="id-0eebe06af21a43b69174156c5d1befa4" target="id-949449427e6f4b2cbd6a1feccdba0482" archimateRelationship="rel-flw-orders-notif" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-21d6f7d0dc3d4c0a8e7fb2d61e589064" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-inventory" targetConnections="id-01e2ddfe3ae74a8da3035330afb9ef0f id-21eb048cf0f04c1cae26b0307e24ad08 id-17a75f6c2916440e85c5fdd535c86e9d id-cdec0b791ca04c25aee80a43986d681d">
+          <bounds x="416" y="316" width="160" height="80"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-218648de95a149d6b20ebb3040cd08c6" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-shipping" targetConnections="id-06ee0d42a4ac49378ee621c6c639a010 id-502c05489e5a436ba46189d0ca09948c">
+          <bounds x="808" y="316" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-b325f0fa03af475abbcb824a1fd80df3" lineWidth="1" source="id-218648de95a149d6b20ebb3040cd08c6" target="id-949449427e6f4b2cbd6a1feccdba0482" archimateRelationship="rel-flw-ship-notif" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-949449427e6f4b2cbd6a1feccdba0482" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-notification" targetConnections="id-1b7f36e68e6740c59bbc1843e0226232 id-63ab523c70f4427ba198402db4048d47 id-b325f0fa03af475abbcb824a1fd80df3 id-13d6da7a797f42f18a3062d5372dd111 id-0c6428e8db364707a062476e5263a774">
+          <bounds x="1200" y="316" width="160" height="80"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-fa140333a043412682083c48101d7b53" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-support" targetConnections="id-2e92b6f9b62d4a8997d9c8daba387910 id-6972d48191cf48698df4e13ab64ca5b5 id-a44b5337ad0f42d4a9e0727790882ba1">
+          <bounds x="416" y="176" width="160" height="80"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:Group" id="id-6b368ccd8681471d97c284ca0fd2f6f1" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" name="Technology &amp; Physical">
+        <bounds x="16" y="436" width="1384" height="836"/>
+        <child xsi:type="archimate:DiagramObject" id="id-d4ea8e072f044ba6a7ffe16b451c9c85" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-k8s">
+          <bounds x="808" y="176" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-2928e09227994ebfa109de287ac8b831" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-267493f9b5624bb38c4fe52151d276ce" archimateRelationship="rel-host-k8s-sf" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-37e7725297354595afa458cfc60193c7" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-3a09298a184c48e1823db4d572de12e7" archimateRelationship="rel-host-k8s-gw" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-44d5d36ec686425da4ae344cce75d33d" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-568e891512834e8a9e2ba2fcecad1210" archimateRelationship="rel-host-k8s-catalog" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-2eb2492769de422eac2bb417b8bda9c5" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-bd33d257107b4f969e99d6e70929b5b3" archimateRelationship="rel-host-k8s-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-e5bb466319e34caab09e3d53e492bad6" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-7a348638f412414aaa0dbf9bd1ea420d" archimateRelationship="rel-host-k8s-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-d98045aaecfa431f8cf2ca278275d54c" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-b28a73a56bda496caa02711b137e0a19" archimateRelationship="rel-host-k8s-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-e939327d084442a69d42d2c7d8afaf03" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-e5aa4780212040a58f5b1392ccf58a02" archimateRelationship="rel-host-k8s-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-dc82bfd0d7a1438887f30407bf27bcab" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-0eebe06af21a43b69174156c5d1befa4" archimateRelationship="rel-host-k8s-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-21eb048cf0f04c1cae26b0307e24ad08" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-21d6f7d0dc3d4c0a8e7fb2d61e589064" archimateRelationship="rel-host-k8s-inventory" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-502c05489e5a436ba46189d0ca09948c" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-218648de95a149d6b20ebb3040cd08c6" archimateRelationship="rel-host-k8s-shipping" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-13d6da7a797f42f18a3062d5372dd111" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-949449427e6f4b2cbd6a1feccdba0482" archimateRelationship="rel-host-k8s-notification" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-6972d48191cf48698df4e13ab64ca5b5" lineWidth="1" source="id-d4ea8e072f044ba6a7ffe16b451c9c85" target="id-fa140333a043412682083c48101d7b53" archimateRelationship="rel-host-k8s-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-6daf309485834e91af1f1da58a13a6c6" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-lb">
+          <bounds x="416" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-51d714a1f7794a9599372ee0078e679c" lineWidth="1" source="id-6daf309485834e91af1f1da58a13a6c6" target="id-267493f9b5624bb38c4fe52151d276ce" archimateRelationship="rel-lb-sf" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-05722256e042490592597b6cb49c3d4f" lineWidth="1" source="id-6daf309485834e91af1f1da58a13a6c6" target="id-3a09298a184c48e1823db4d572de12e7" archimateRelationship="rel-lb-gw" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-0b04a9eb76064632af26d2e7e9f571e8" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-broker">
+          <bounds x="1200" y="176" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-6a78654d31154281b8c5e42c53304bb7" lineWidth="1" source="id-0b04a9eb76064632af26d2e7e9f571e8" target="id-0eebe06af21a43b69174156c5d1befa4" archimateRelationship="rel-broker-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-cdec0b791ca04c25aee80a43986d681d" lineWidth="1" source="id-0b04a9eb76064632af26d2e7e9f571e8" target="id-21d6f7d0dc3d4c0a8e7fb2d61e589064" archimateRelationship="rel-broker-inventory" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-0c6428e8db364707a062476e5263a774" lineWidth="1" source="id-0b04a9eb76064632af26d2e7e9f571e8" target="id-949449427e6f4b2cbd6a1feccdba0482" archimateRelationship="rel-broker-notification" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-318826edac854ce3be1cabf929efaf09" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-cache">
+          <bounds x="808" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-3e74914dae6b4067b6474829b01afa7a" lineWidth="1" source="id-318826edac854ce3be1cabf929efaf09" target="id-7a348638f412414aaa0dbf9bd1ea420d" archimateRelationship="rel-cache-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-c6800c4e5a2643bdb15e553a74e9c84f" lineWidth="1" source="id-318826edac854ce3be1cabf929efaf09" target="id-b28a73a56bda496caa02711b137e0a19" archimateRelationship="rel-cache-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-58f4b261b8694a08981dabfe3886283e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-catalog">
+          <bounds x="1200" y="456" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ba7a408cd1bc4860a593a0b7d0185c93" lineWidth="1" source="id-58f4b261b8694a08981dabfe3886283e" target="id-568e891512834e8a9e2ba2fcecad1210" archimateRelationship="rel-db-catalog" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-55b0559bbd684945842a75d0760c8540" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-search">
+          <bounds x="24" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-1532532d72464cdf99fc3aa00c5abe1b" lineWidth="1" source="id-55b0559bbd684945842a75d0760c8540" target="id-bd33d257107b4f969e99d6e70929b5b3" archimateRelationship="rel-db-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-13003e5fc8ca43449181c0c4a9158e5f" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-cart">
+          <bounds x="808" y="316" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-34ba443991914d60820c7d07afeeead4" lineWidth="1" source="id-13003e5fc8ca43449181c0c4a9158e5f" target="id-7a348638f412414aaa0dbf9bd1ea420d" archimateRelationship="rel-db-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-d0c178ab43594eb38244b2efcdf1de48" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-payment">
+          <bounds x="1200" y="596" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-c168d0fbfeed4a51bde6682b73ef87ec" lineWidth="1" source="id-d0c178ab43594eb38244b2efcdf1de48" target="id-e5aa4780212040a58f5b1392ccf58a02" archimateRelationship="rel-db-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-2f988fe32ad7459ea06713d9cd2c9b51" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-orders">
+          <bounds x="1200" y="316" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-028c6fb98b2146aa89e4f85b3dc25ada" lineWidth="1" source="id-2f988fe32ad7459ea06713d9cd2c9b51" target="id-0eebe06af21a43b69174156c5d1befa4" archimateRelationship="rel-db-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-0572e2812b3f42ec8d42b6f34910e397" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-inventory">
+          <bounds x="1200" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-17a75f6c2916440e85c5fdd535c86e9d" lineWidth="1" source="id-0572e2812b3f42ec8d42b6f34910e397" target="id-21d6f7d0dc3d4c0a8e7fb2d61e589064" archimateRelationship="rel-db-inventory" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-357af539091b481fa6f866e01e1114ab" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-support">
+          <bounds x="416" y="176" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-a44b5337ad0f42d4a9e0727790882ba1" lineWidth="1" source="id-357af539091b481fa6f866e01e1114ab" target="id-fa140333a043412682083c48101d7b53" archimateRelationship="rel-db-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" lineColor="#b8b8b8" textPosition="1">
+            <feature name="nameVisible" value="false"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-4d1f82da305f43a7817b4a44dae506eb" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-paygw" targetConnections="id-7ab1d2044bcb4331a15bab9abb8b0590 id-0321aca808164c61a1a5e15efbcc200f">
+          <bounds x="1200" y="736" width="160" height="80"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:Note" id="id-9e0f283792514b5f859d4f1dfcee7c88" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI">
+        <content>The External Payment Gateway sits outside the platform trust boundary; only tokenized references cross it.</content>
+        <bounds x="1040" y="1312" width="320" height="80"/>
+        <sourceConnection xsi:type="archimate:DiagramModelConnection" id="id-0321aca808164c61a1a5e15efbcc200f" lineWidth="1" source="id-9e0f283792514b5f859d4f1dfcee7c88" target="id-4d1f82da305f43a7817b4a44dae506eb" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <documentation>Cloud infrastructure hosting the platform: container orchestration, per-capability databases, distributed cache, event broker, edge load balancer/CDN and the external payment gateway.</documentation>
+      <property key="viewpoint" value="infrastructure"/>
+      <property key="mcp:layer_bands" value="id-138e80f801ed46dfad31149efd1d2793,id-6b368ccd8681471d97c284ca0fd2f6f1"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Layered Overview — Checkout Journey" id="id-ea956a260f5e44f2836663091e288ed0" viewpoint="layered">
+      <child xsi:type="archimate:Group" id="id-41d77870b0ae414ab6c812bc8847f89e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" name="Business">
+        <bounds x="16" y="4" width="1258" height="592"/>
+        <child xsi:type="archimate:DiagramObject" id="id-22240f2eecba4b99b17f9b0d31b7bce4" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-actor-customer">
+          <bounds x="24" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-8b95251c01644ef9aae6fb834a73ce8b" lineWidth="1" source="id-22240f2eecba4b99b17f9b0d31b7bce4" target="id-f8e427ebafd746a38be329aa53b67314" archimateRelationship="rel-asg-cust-shopper" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-f8e427ebafd746a38be329aa53b67314" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-role-shopper" targetConnections="id-8b95251c01644ef9aae6fb834a73ce8b">
+          <bounds x="374" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-2869c3111b6245cb92e2041d0f4479a8" lineWidth="1" source="id-f8e427ebafd746a38be329aa53b67314" target="id-d51faf9b5baf47a89af0fd13d58235bb" archimateRelationship="rel-asg-shopper-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-62a703e4b1cd431daba788401da7b790" lineWidth="1" source="id-f8e427ebafd746a38be329aa53b67314" target="id-c373f20b3014433b9d7e1cec81904ef4" archimateRelationship="rel-asg-shopper-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="110" startY="0" endX="-240" endY="-152"/>
+            <bendpoint startX="230" startY="0" endX="-120" endY="-152"/>
+            <bendpoint startX="230" startY="150" endX="-120" endY="-2"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-d51faf9b5baf47a89af0fd13d58235bb" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-cart" targetConnections="id-2869c3111b6245cb92e2041d0f4479a8 id-ff1762851b2247b9a13514cec94319a8">
+          <bounds x="374" y="188" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-9ebf920418204546b71220241cd9ab1c" lineWidth="1" source="id-d51faf9b5baf47a89af0fd13d58235bb" target="id-c373f20b3014433b9d7e1cec81904ef4" archimateRelationship="rel-trg-cart-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-c373f20b3014433b9d7e1cec81904ef4" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-checkout" targetConnections="id-62a703e4b1cd431daba788401da7b790 id-c59f08be2a0847e890c9fe7bddc41cb2 id-9ebf920418204546b71220241cd9ab1c id-7adfe5492b7a47ada2170dad00bb98f0">
+          <bounds x="724" y="188" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-1cb27a50d0ba4e93947e85e740cbb0e0" lineWidth="1" source="id-c373f20b3014433b9d7e1cec81904ef4" target="id-cb1401ce308841439e64b67eec810bd9" archimateRelationship="rel-trg-checkout-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-3e7b4226e9bb4240a1b8f91f3fbadb04" lineWidth="1" source="id-c373f20b3014433b9d7e1cec81904ef4" target="id-07ac86cd83644d5682872bc733eb73a1" archimateRelationship="rel-acc-checkout-order" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="68" endX="-175" endY="-236"/>
+            <bendpoint startX="170" startY="68" endX="-5" endY="-236"/>
+            <bendpoint startX="170" startY="228" endX="-5" endY="-76"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-cb1401ce308841439e64b67eec810bd9" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-payment" targetConnections="id-26d9a0133e9f442ebdf6f7091b693bf4 id-1cb27a50d0ba4e93947e85e740cbb0e0 id-39615116bbb04439be7c4c8bbfea56c2">
+          <bounds x="1074" y="188" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-5319414055954f6097a54ff1c055116e" lineWidth="1" source="id-cb1401ce308841439e64b67eec810bd9" target="id-07ac86cd83644d5682872bc733eb73a1" archimateRelationship="rel-acc-payment-order" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="68" endX="175" endY="-236"/>
+            <bendpoint startX="-160" startY="68" endX="15" endY="-236"/>
+            <bendpoint startX="-160" startY="228" endX="15" endY="-76"/>
+            <bendpoint startX="-180" startY="228" endX="-5" endY="-76"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-c42b387803c1450cbd309813f52219b1" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-svc-checkout">
+          <bounds x="724" y="340" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-c59f08be2a0847e890c9fe7bddc41cb2" lineWidth="1" source="id-c42b387803c1450cbd309813f52219b1" target="id-c373f20b3014433b9d7e1cec81904ef4" archimateRelationship="rel-srv-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-a1af8416cbf3495d9ad67cf636b0789e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-svc-payment">
+          <bounds x="1074" y="340" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-26d9a0133e9f442ebdf6f7091b693bf4" lineWidth="1" source="id-a1af8416cbf3495d9ad67cf636b0789e" target="id-cb1401ce308841439e64b67eec810bd9" archimateRelationship="rel-srv-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-07ac86cd83644d5682872bc733eb73a1" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-obj-order" targetConnections="id-3e7b4226e9bb4240a1b8f91f3fbadb04 id-5319414055954f6097a54ff1c055116e id-2427cb5f42ec4940a36d7cd64fd5df6a">
+          <bounds x="899" y="492" width="160" height="80"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:Group" id="id-3ae6965f849b462283e55ed4d2b5ec0e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" name="Application">
+        <bounds x="16" y="612" width="1433" height="428"/>
+        <child xsi:type="archimate:DiagramObject" id="id-55b52a3fe63440aaa0005f200c54ef6b" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-storefront" targetConnections="id-89e646585cf14d0584f8eeb9e4a02436">
+          <bounds x="549" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-1d895c091d5f4f30b8619c1fc17d5e80" lineWidth="1" source="id-55b52a3fe63440aaa0005f200c54ef6b" target="id-a44ef9eb326047cea02ff34012dd9be4" archimateRelationship="rel-flw-sf-gw" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="115" startY="-8" endX="-585" endY="-8"/>
+            <bendpoint startX="115" startY="-78" endX="-585" endY="-78"/>
+            <bendpoint startX="585" startY="-78" endX="-115" endY="-78"/>
+            <bendpoint startX="585" startY="-8" endX="-115" endY="-8"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ff1762851b2247b9a13514cec94319a8" lineWidth="1" source="id-55b52a3fe63440aaa0005f200c54ef6b" target="id-d51faf9b5baf47a89af0fd13d58235bb" archimateRelationship="rel-xsrv-sf-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="-5" startY="-78" endX="170" endY="378"/>
+            <bendpoint startX="-5" startY="-88" endX="170" endY="368"/>
+            <bendpoint startX="-175" startY="-88" endX="0" endY="368"/>
+            <bendpoint startX="-175" startY="-388" endX="0" endY="68"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-7adfe5492b7a47ada2170dad00bb98f0" lineWidth="1" source="id-55b52a3fe63440aaa0005f200c54ef6b" target="id-c373f20b3014433b9d7e1cec81904ef4" archimateRelationship="rel-xsrv-sf-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="-5" startY="-78" endX="-180" endY="378"/>
+            <bendpoint startX="-5" startY="-388" endX="-180" endY="68"/>
+            <bendpoint startX="175" startY="-388" endX="0" endY="68"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-a44ef9eb326047cea02ff34012dd9be4" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-gateway" targetConnections="id-1d895c091d5f4f30b8619c1fc17d5e80 id-645cb104f9754ee180f9bfb33c1c81ae">
+          <bounds x="1249" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-1f77b28afd6f48c0add2e34194b47523" lineWidth="1" source="id-a44ef9eb326047cea02ff34012dd9be4" target="id-9f76e175d8b54b1781f1e6f004c42cc5" archimateRelationship="rel-flw-gw-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="-115" startY="-8" endX="1110" endY="-148"/>
+            <bendpoint startX="-115" startY="-78" endX="1110" endY="-218"/>
+            <bendpoint startX="-1115" startY="-78" endX="110" endY="-218"/>
+            <bendpoint startX="-1115" startY="132" endX="110" endY="-8"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-39615116bbb04439be7c4c8bbfea56c2" lineWidth="1" source="id-a44ef9eb326047cea02ff34012dd9be4" target="id-cb1401ce308841439e64b67eec810bd9" archimateRelationship="rel-xsrv-gw-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="-5" startY="-78" endX="170" endY="378"/>
+            <bendpoint startX="-5" startY="-388" endX="170" endY="68"/>
+            <bendpoint startX="-175" startY="-388" endX="0" endY="68"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-9f76e175d8b54b1781f1e6f004c42cc5" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-checkout" targetConnections="id-1f77b28afd6f48c0add2e34194b47523 id-f2f3a43568a4451eb6538a95792e99ee id-f04c900f458b4b6982df180cb7232d4b">
+          <bounds x="24" y="176" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-8e0bbc54547f47a9ab27f1594ec097e6" lineWidth="1" source="id-9f76e175d8b54b1781f1e6f004c42cc5" target="id-17fd8da61e1441428adeeab6312600fe" archimateRelationship="rel-acc-comp-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-882af53dfa95403fbf0c1e36b3686674" lineWidth="1" source="id-9f76e175d8b54b1781f1e6f004c42cc5" target="id-94a1b13484db49fdad89b40268bd6639" archimateRelationship="rel-flw-checkout-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-b0dfd14537d2409d88f3b14defac3772" lineWidth="1" source="id-9f76e175d8b54b1781f1e6f004c42cc5" target="id-1ffac774682b4ac8b59cd4bd63b185d6" archimateRelationship="rel-flw-checkout-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="110" startY="-8" endX="-765" endY="132"/>
+            <bendpoint startX="110" startY="-218" endX="-765" endY="-78"/>
+            <bendpoint startX="760" startY="-218" endX="-115" endY="-78"/>
+            <bendpoint startX="760" startY="-148" endX="-115" endY="-8"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-94a1b13484db49fdad89b40268bd6639" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-payment" targetConnections="id-882af53dfa95403fbf0c1e36b3686674 id-8b937596c1a24b7e82f91d37b5bc5030 id-1cdac1c26b9b4d0d87ef911925ae386c">
+          <bounds x="374" y="176" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-900e613bb9e94a928ec8660f694998d1" lineWidth="1" source="id-94a1b13484db49fdad89b40268bd6639" target="id-e46ae648b6df4b45808ed7fe4726aa23" archimateRelationship="rel-acc-comp-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-b5a9ef3cb3db40d791b5d409ca849fb9" lineWidth="1" source="id-94a1b13484db49fdad89b40268bd6639" target="id-78fe9990a4cb40c3817c450a6638a9ae" archimateRelationship="rel-flw-pay-gw" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="72" endX="-350" endY="-232"/>
+            <bendpoint startX="350" startY="72" endX="0" endY="-232"/>
+            <bendpoint startX="350" startY="222" endX="0" endY="-82"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-1ffac774682b4ac8b59cd4bd63b185d6" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-orders" targetConnections="id-b0dfd14537d2409d88f3b14defac3772 id-7f67333b113e433e917d12760ee077f6 id-eab2586050924c56961b31eeab666472">
+          <bounds x="899" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-b32bbb38ef7145dea485a18e23046aaf" lineWidth="1" source="id-1ffac774682b4ac8b59cd4bd63b185d6" target="id-ce547443480243cfb94b9f2a94afb066" archimateRelationship="rel-acc-comp-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-2427cb5f42ec4940a36d7cd64fd5df6a" lineWidth="1" source="id-1ffac774682b4ac8b59cd4bd63b185d6" target="id-07ac86cd83644d5682872bc733eb73a1" archimateRelationship="rel-acc-orders-orderobj" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-17fd8da61e1441428adeeab6312600fe" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-checkout" targetConnections="id-8e0bbc54547f47a9ab27f1594ec097e6">
+          <bounds x="24" y="328" width="160" height="80"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-ce547443480243cfb94b9f2a94afb066" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-order" targetConnections="id-b32bbb38ef7145dea485a18e23046aaf">
+          <bounds x="899" y="328" width="160" height="80"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-e46ae648b6df4b45808ed7fe4726aa23" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="do-payment" targetConnections="id-900e613bb9e94a928ec8660f694998d1">
+          <bounds x="374" y="328" width="160" height="80"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:Group" id="id-d8f7b080dfe64cfe8e72d5b258f90b66" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" name="Technology &amp; Physical">
+        <bounds x="16" y="1056" width="1608" height="136"/>
+        <child xsi:type="archimate:DiagramObject" id="id-4cc3348f16ef4d8ea538c58bdb092751" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-k8s">
+          <bounds x="1074" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-89e646585cf14d0584f8eeb9e4a02436" lineWidth="1" source="id-4cc3348f16ef4d8ea538c58bdb092751" target="id-55b52a3fe63440aaa0005f200c54ef6b" archimateRelationship="rel-host-k8s-sf" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="-82" endX="525" endY="362"/>
+            <bendpoint startX="-530" startY="-82" endX="-5" endY="362"/>
+            <bendpoint startX="-530" startY="-372" endX="-5" endY="72"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-645cb104f9754ee180f9bfb33c1c81ae" lineWidth="1" source="id-4cc3348f16ef4d8ea538c58bdb092751" target="id-a44ef9eb326047cea02ff34012dd9be4" archimateRelationship="rel-host-k8s-gw" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="-82" endX="-175" endY="362"/>
+            <bendpoint startX="170" startY="-82" endX="-5" endY="362"/>
+            <bendpoint startX="170" startY="-372" endX="-5" endY="72"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-f2f3a43568a4451eb6538a95792e99ee" lineWidth="1" source="id-4cc3348f16ef4d8ea538c58bdb092751" target="id-9f76e175d8b54b1781f1e6f004c42cc5" archimateRelationship="rel-host-k8s-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="-120" startY="-2" endX="930" endY="302"/>
+            <bendpoint startX="-120" startY="-82" endX="930" endY="222"/>
+            <bendpoint startX="-940" startY="-82" endX="110" endY="222"/>
+            <bendpoint startX="-940" startY="-312" endX="110" endY="-8"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-8b937596c1a24b7e82f91d37b5bc5030" lineWidth="1" source="id-4cc3348f16ef4d8ea538c58bdb092751" target="id-94a1b13484db49fdad89b40268bd6639" archimateRelationship="rel-host-k8s-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="-120" startY="-2" endX="580" endY="302"/>
+            <bendpoint startX="-120" startY="68" endX="580" endY="372"/>
+            <bendpoint startX="-570" startY="68" endX="130" endY="372"/>
+            <bendpoint startX="-570" startY="-312" endX="130" endY="-8"/>
+            <bendpoint startX="-590" startY="-312" endX="110" endY="-8"/>
+          </sourceConnection>
+          <sourceConnection xsi:type="archimate:Connection" id="id-7f67333b113e433e917d12760ee077f6" lineWidth="1" source="id-4cc3348f16ef4d8ea538c58bdb092751" target="id-1ffac774682b4ac8b59cd4bd63b185d6" archimateRelationship="rel-host-k8s-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="-82" endX="175" endY="362"/>
+            <bendpoint startX="0" startY="-372" endX="175" endY="72"/>
+            <bendpoint startX="-180" startY="-372" endX="-5" endY="72"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-0829d2fd82054246ad3544910d8b3eff" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-cache">
+          <bounds x="24" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-f04c900f458b4b6982df180cb7232d4b" lineWidth="1" source="id-0829d2fd82054246ad3544910d8b3eff" target="id-9f76e175d8b54b1781f1e6f004c42cc5" archimateRelationship="rel-cache-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="-82" endX="0" endY="222"/>
+            <bendpoint startX="110" startY="-82" endX="110" endY="222"/>
+            <bendpoint startX="110" startY="-232" endX="110" endY="72"/>
+            <bendpoint startX="0" startY="-232" endX="0" endY="72"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-b726089baa3b47fab49ecc6f43caa8c3" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-orders">
+          <bounds x="1424" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-eab2586050924c56961b31eeab666472" lineWidth="1" source="id-b726089baa3b47fab49ecc6f43caa8c3" target="id-1ffac774682b4ac8b59cd4bd63b185d6" archimateRelationship="rel-db-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="-82" endX="525" endY="362"/>
+            <bendpoint startX="0" startY="-372" endX="525" endY="72"/>
+            <bendpoint startX="-530" startY="-372" endX="-5" endY="72"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-2eb4be89303c4592bad5cb869c76734b" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-db-payment">
+          <bounds x="374" y="36" width="160" height="80"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-1cdac1c26b9b4d0d87ef911925ae386c" lineWidth="1" source="id-2eb4be89303c4592bad5cb869c76734b" target="id-94a1b13484db49fdad89b40268bd6639" archimateRelationship="rel-db-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+            <feature name="nameVisible" value="true"/>
+            <bendpoint startX="0" startY="-82" endX="0" endY="222"/>
+            <bendpoint startX="110" startY="-82" endX="110" endY="222"/>
+            <bendpoint startX="110" startY="-232" endX="110" endY="72"/>
+            <bendpoint startX="0" startY="-232" endX="0" endY="72"/>
+          </sourceConnection>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-78fe9990a4cb40c3817c450a6638a9ae" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="tech-paygw" targetConnections="id-b5a9ef3cb3db40d791b5d409ca849fb9">
+          <bounds x="724" y="36" width="160" height="80"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:Note" id="id-bf3879a427464f77a7a8faf7d0c52655" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI">
+        <content>One cross-layer slice: the checkout journey. Read top-to-bottom: actor → role → process → service → application → data → infrastructure.</content>
+        <bounds x="16" y="1232" width="340" height="80"/>
+      </child>
+      <documentation>End-to-end cross-layer slice of the checkout journey: from the Customer through business processes and services, via storefront/gateway, checkout, payment and order components, down to the hosting infrastructure and the external payment gateway.</documentation>
+      <property key="viewpoint" value="layered"/>
+      <property key="mcp:layer_bands" value="id-41d77870b0ae414ab6c812bc8847f89e,id-3ae6965f849b462283e55ed4d2b5ec0e,id-d8f7b080dfe64cfe8e72d5b258f90b66"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Relationship Coverage" id="id-ca77d27aeaa246cea41764ce52dc95ba">
+      <child xsi:type="archimate:DiagramObject" id="id-0e8bb3cc3e7e437985c35cac967e4db3" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-comp-support">
+        <bounds x="40" y="40" width="254" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-6f826a8660314c339ad10126e4e06ec1" lineWidth="1" source="id-0e8bb3cc3e7e437985c35cac967e4db3" target="id-9101497062c34deba2c9bd40537ffe5f" archimateRelationship="rel-acc-support-acct" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-9101497062c34deba2c9bd40537ffe5f" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-obj-account" targetConnections="id-6f826a8660314c339ad10126e4e06ec1">
+        <bounds x="574" y="40" width="184" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-462d89d71d154fc2ac206acaa6cdb54e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-gateway">
+        <bounds x="40" y="180" width="160" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-ca17f1dda76842a28fd9294f8da982a1" lineWidth="1" source="id-462d89d71d154fc2ac206acaa6cdb54e" target="id-350b992853d442d6b405612785086942" archimateRelationship="rel-acc-gateway-acct" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-350b992853d442d6b405612785086942" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-obj-account" targetConnections="id-ca17f1dda76842a28fd9294f8da982a1">
+        <bounds x="480" y="180" width="184" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-639e04a1359941adb7529a85172ffc71" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-catalog">
+        <bounds x="40" y="880" width="177" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-7bdfe329b91740a1aa21ea4c1f159033" lineWidth="1" source="id-639e04a1359941adb7529a85172ffc71" target="id-3256ec3e7fa846eeaf02e15407bbe38c" archimateRelationship="rel-xsrv-catalog" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-3256ec3e7fa846eeaf02e15407bbe38c" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-browse" targetConnections="id-7bdfe329b91740a1aa21ea4c1f159033">
+        <bounds x="497" y="880" width="170" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-82e27fe2cf5a458884a9431fd9a9d5a5" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-search">
+        <bounds x="40" y="740" width="170" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-5aa818be97344fd597c524f37661cf41" lineWidth="1" source="id-82e27fe2cf5a458884a9431fd9a9d5a5" target="id-e443d89f960048cba7c1e37609ff9693" archimateRelationship="rel-xsrv-search" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-e443d89f960048cba7c1e37609ff9693" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-browse" targetConnections="id-5aa818be97344fd597c524f37661cf41">
+        <bounds x="490" y="740" width="170" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-0f3bbfb6c48e4f3b939aec3dde539cb0" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-cart">
+        <bounds x="40" y="1440" width="160" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-bef821cd2d834848bcee83eec2d0305f" lineWidth="1" source="id-0f3bbfb6c48e4f3b939aec3dde539cb0" target="id-4918299cadd346eca5df2c584a5194b2" archimateRelationship="rel-xsrv-cart" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-4918299cadd346eca5df2c584a5194b2" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-cart" targetConnections="id-bef821cd2d834848bcee83eec2d0305f">
+        <bounds x="480" y="1440" width="212" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-2236e4d21d2e4b649e917ed8c91669c1" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-checkout">
+        <bounds x="40" y="600" width="184" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-41270d326a384fcca8ddeaf331d35d2f" lineWidth="1" source="id-2236e4d21d2e4b649e917ed8c91669c1" target="id-28be9a7a3028428aa69ba3b986f578f2" archimateRelationship="rel-xsrv-checkout" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-28be9a7a3028428aa69ba3b986f578f2" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-checkout" targetConnections="id-41270d326a384fcca8ddeaf331d35d2f">
+        <bounds x="504" y="600" width="160" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-1bbc805e50b54538b3bf363d5a2a611e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-payment">
+        <bounds x="40" y="1020" width="177" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-8cab7f65a8da4035a69ebe48f70231b1" lineWidth="1" source="id-1bbc805e50b54538b3bf363d5a2a611e" target="id-c45a3d5d00864e44b9c54ebfa21d71bc" archimateRelationship="rel-xsrv-payment" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-c45a3d5d00864e44b9c54ebfa21d71bc" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-payment" targetConnections="id-8cab7f65a8da4035a69ebe48f70231b1">
+        <bounds x="497" y="1020" width="177" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-c0f104d242eb40af8b1be4fb6b62c0a9" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-orders">
+        <bounds x="40" y="1580" width="240" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e7d485d7795341a49a5a900ea2debd0e" lineWidth="1" source="id-c0f104d242eb40af8b1be4fb6b62c0a9" target="id-da18445d6a79440e8cb9ab94cf1ac751" archimateRelationship="rel-xsrv-orders" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-da18445d6a79440e8cb9ab94cf1ac751" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-fulfillment" targetConnections="id-e7d485d7795341a49a5a900ea2debd0e">
+        <bounds x="560" y="1580" width="191" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-967c8a9d289e459695891098dce031cf" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-inventory">
+        <bounds x="40" y="1300" width="191" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-ac5739738ef14452ab338ac44aeb917b" lineWidth="1" source="id-967c8a9d289e459695891098dce031cf" target="id-358fdea28fdb46a6959cfce1e05d011a" archimateRelationship="rel-xsrv-inventory" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-358fdea28fdb46a6959cfce1e05d011a" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-fulfillment" targetConnections="id-ac5739738ef14452ab338ac44aeb917b">
+        <bounds x="511" y="1300" width="191" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-5d18dfcf541647b9868832eaf70bfe49" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-shipping">
+        <bounds x="40" y="1160" width="184" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-94be00c154e9452a8ee6c48bbc9d356d" lineWidth="1" source="id-5d18dfcf541647b9868832eaf70bfe49" target="id-94af481b0f334ff389301186f7d20608" archimateRelationship="rel-xsrv-shipping" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-94af481b0f334ff389301186f7d20608" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-fulfillment" targetConnections="id-94be00c154e9452a8ee6c48bbc9d356d">
+        <bounds x="504" y="1160" width="191" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-363f811df6444e54a954e9c057438f2f" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-notification">
+        <bounds x="40" y="1720" width="212" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-f7df642d3def47e2b94057f6747bdecf" lineWidth="1" source="id-363f811df6444e54a954e9c057438f2f" target="id-1976200f8701410cb5bdc3589979f56e" archimateRelationship="rel-xsrv-notification" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-1976200f8701410cb5bdc3589979f56e" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-support" targetConnections="id-f7df642d3def47e2b94057f6747bdecf">
+        <bounds x="532" y="1720" width="184" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-fd0ba9f8460c4ee887f7578adb055d42" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-svc-support">
+        <bounds x="40" y="460" width="240" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-3633a3dc0e914eceb2d75ded802ee8cb" lineWidth="1" source="id-fd0ba9f8460c4ee887f7578adb055d42" target="id-5b4fc2a2d6c943979be1a6e790b798aa" archimateRelationship="rel-xsrv-support" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-5b4fc2a2d6c943979be1a6e790b798aa" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-support" targetConnections="id-3633a3dc0e914eceb2d75ded802ee8cb">
+        <bounds x="560" y="460" width="184" height="60"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-fcc3c99bb5e94972ad6cc4032ff428d6" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="app-storefront">
+        <bounds x="40" y="320" width="198" height="60"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-1a72ce7a1e854d6daf098a93f63b2067" lineWidth="1" source="id-fcc3c99bb5e94972ad6cc4032ff428d6" target="id-b3058d442c3c4ed6aec115c07c75ba93" archimateRelationship="rel-xsrv-sf-browse" font="1|Segoe UI|9|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" textPosition="1">
+          <feature name="nameVisible" value="true"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-b3058d442c3c4ed6aec115c07c75ba93" font="1|Segoe UI|9.0|0|WINDOWS|1|0|0|0|0|0|0|0|0|1|0|0|0|0|Segoe UI" archimateElement="bus-proc-browse" targetConnections="id-1a72ce7a1e854d6daf098a93f63b2067">
+        <bounds x="518" y="320" width="170" height="60"/>
+      </child>
+      <property key="mcp:relationship_coverage_view" value="true"/>
+      <property key="is_quality_assurance_view" value="true"/>
+      <property key="is_stakeholder_facing" value="false"/>
+    </element>
+  </folder>
+  <purpose>Reference ArchiMate model of a composite e-commerce platform: business processes for browsing, cart, checkout, payment, fulfillment and support, realized by a microservice application landscape running on cloud infrastructure. ArchiMate 3.2 conventions; not tied to any real company.</purpose>
+  <property key="Architecture" value="Composite e-commerce reference"/>
+  <property key="Standard" value="ArchiMate 3.2"/>
+  <property key="Status" value="Reference model"/>
+</archimate:model>
