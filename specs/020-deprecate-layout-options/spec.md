@@ -2,7 +2,7 @@
 
 **Feature Branch**: `020-deprecate-layout-options`
 **Created**: 2026-12-03
-**Status**: Draft
+**Status**: Implemented (branch `020-deprecate-layout-options`, 2026-12-04; not yet merged)
 **Input**: User description: "Deprecate LayoutConfig.algorithm and LayoutConfig.routing_style
 instead of making apply_layout honour them (Option B); roll back the Option A specification."
 
@@ -143,6 +143,9 @@ with version and replacement.
    directly, with their known limitations.
 3. **Given** the release notes for the release that ships this feature, **When** they are
    read, **Then** they list the deprecation and the change to the reported algorithm.
+4. **Given** the project README, **When** its layout section is read, **Then** auto-layout and
+   auto-route are presented as stable (no BETA label), its quick-start example runs as
+   written, and it links to the current user guide rather than to older feature specs.
 
 ### Edge Cases
 
@@ -193,6 +196,11 @@ with version and replacement.
   (failure on notes and groups; overlaps with force-directed).
 - **FR-014**: The release notes MUST list the deprecation and the change to the reported
   algorithm.
+- **FR-015**: The README MUST present auto-layout and auto-route as stable (remove the BETA
+  label and status note), MUST describe layout and routing without implying that the
+  algorithm option selects a layout, MUST contain a quick-start example that runs against
+  the current API, and MUST link to the current user guide instead of the feature 011
+  specification documents.
 
 ### Key Entities
 
@@ -217,6 +225,8 @@ with version and replacement.
   and the release notes.
 - **SC-005**: A developer reading the warning alone can tell, without opening the
   documentation, what to change in their code.
+- **SC-006**: The README quick-start example runs without error as written, and the README
+  carries no BETA label for auto-layout or auto-route.
 
 ## Assumptions
 
