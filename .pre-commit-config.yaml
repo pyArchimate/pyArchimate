@@ -28,11 +28,14 @@ repos:
 
   - repo: local
     hooks:
+      # Pre-push hooks run only when the pushed commits touch the files they
+      # check, so a docs/specs-only push skips them (pre-commit diffs the push range).
       - id: pyright
         name: pyright type check
         entry: poetry run pyright src/ tests/
         language: system
         pass_filenames: false
+        files: ^(src/|tests/).*\.py$|^pyproject\.toml$
         stages: [pre-push]
 
       - id: mypy
@@ -40,6 +43,7 @@ repos:
         entry: poetry run mypy src/
         language: system
         pass_filenames: false
+        files: ^src/.*\.py$|^pyproject\.toml$
         stages: [pre-push]
 
       - id: check-layer-boundaries
@@ -47,6 +51,7 @@ repos:
         entry: poetry run python scripts/check_layer_boundaries.py
         language: system
         pass_filenames: false
+        files: ^src/.*\.py$|^scripts/check_layer_boundaries\.py$
         stages: [pre-push]
 
       - id: requirements-sync
@@ -54,6 +59,7 @@ repos:
         entry: poetry export --without-hashes --with docs --format=requirements.txt --output requirements.txt
         language: system
         pass_filenames: false
+        files: ^(pyproject\.toml|poetry\.lock)$
         stages: [pre-push]
 
       - id: behave
@@ -61,25 +67,23 @@ repos:
         entry: poetry run behave
         language: system
         pass_filenames: false
+        files: ^(src/|tests/|scripts/|pyproject\.toml$|poetry\.lock$)
         stages: [pre-push]
 
+      # Tests run in parallel (pytest-xdist); `slow` corpus/performance gates
+      # are left to CI, which runs the full suite.
       - id: pytest-unit
         name: pytest unit (coverage)
-        entry: poetry run pytest tests/unit/ --cov-fail-under=79 --cov=src --cov-report=term-missing
+        entry: poetry run pytest tests/unit/ -n auto -m "not slow" --cov-fail-under=79 --cov=src --cov-report=term-missing
         language: system
         pass_filenames: false
+        files: ^(src/|tests/|scripts/|pyproject\.toml$|poetry\.lock$)
         stages: [pre-push]
 
       - id: pytest-integration
-        name: pytest integration
-        entry: poetry run pytest tests/integration/ tests/fixtures/
+        name: pytest integration and legacy
+        entry: poetry run pytest tests/integration/ tests/fixtures/ tests/legacy_unit/ tests/legacy_integration/ tests/legacy_examples/ -n auto -m "not slow" --no-cov
         language: system
         pass_filenames: false
-        stages: [pre-push]
-
-      - id: pytest-legacy
-        name: pytest legacy
-        entry: poetry run pytest tests/legacy_unit/ tests/legacy_integration/ tests/legacy_examples/
-        language: system
-        pass_filenames: false
+        files: ^(src/|tests/|scripts/|pyproject\.toml$|poetry\.lock$)
         stages: [pre-push]

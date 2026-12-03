@@ -28,6 +28,9 @@ from src.pyArchimate.view.layout.routing.validation import diagonal_segments
 from src.pyArchimate.view.layout.utils.geometry import Point
 from tests.integration.routing_corpus import ecommerce_view, ecommerce_view_count, random_view
 
+# Corpus-wide gates take minutes; the pre-push hook skips them, CI runs them.
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BASELINE = REPO_ROOT / "tests" / "integration" / "data" / "routing_baseline_019.json"
 

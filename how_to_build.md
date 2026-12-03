@@ -10,13 +10,20 @@ One-time setup per clone:
 
 ```bash
 pip install pre-commit
-pre-commit install --hook-type pre-commit --hook-type pre-push
+pre-commit install -f --hook-type pre-commit --hook-type pre-push
 ```
+
+`-f` replaces older hand-written hooks in `.git/hooks` (the legacy
+`scripts/pre_commit_checks.sh` / `pre_push_checks.sh` chain) instead of chaining them.
 
 This wires two gates:
 
 - **pre-commit**: ruff lint + format, pymarkdown, vulture — runs on staged files only, fast
-- **pre-push**: pyright, mypy, layer boundaries, behave, full pytest suite — runs on every push
+- **pre-push**: pyright, mypy, layer boundaries, behave, pytest — runs only when the pushed
+  commits touch code (`src/`, `tests/`, `scripts/`, `pyproject.toml`, `poetry.lock`), so a
+  docs- or specs-only push skips it. Tests run in parallel (`pytest -n auto`, about 20 s) and
+  skip tests marked `slow` (corpus and performance gates); CI runs the full suite, and
+  `poetry run pytest -m slow` runs them locally.
 
 To run either gate manually against the entire codebase:
 
