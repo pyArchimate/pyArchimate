@@ -1,3 +1,14 @@
+## v2.4.0 (2026-12-04)
+
+### Feat
+
+- **routing**: deprecate LayoutConfig algorithm and routing_style (feature 020) (#202)
+- **routing**: reduce connection crossings (feature 019) (#201)
+
+### Refactor
+
+- **routing**: resolve SonarCloud findings in routing validation (#204)
+
 ## v2.3.0 (2026-11-30)
 
 ### Feat
