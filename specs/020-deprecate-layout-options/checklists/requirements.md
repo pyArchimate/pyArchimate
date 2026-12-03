@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Layout Algorithm Selection with Grid Default
+# Specification Quality Checklist: Deprecate the Layout Algorithm and Routing Style Options
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-03
@@ -31,9 +31,9 @@
 
 ## Notes
 
-- Validated in one pass on 2026-12-03. Choice names ("grid", "hierarchical",
-  "force_directed") are user-visible option values, not implementation details.
-- The baseline table was measured by running the existing layouts directly on 15 corpus
-  views; the full 018 corpus is the acceptance set (see Assumptions).
-- Implementation is deferred by the maintainer; the spec is ready for `/speckit-clarify` or
-  `/speckit-plan` when the decision is made.
+- Revalidated on 2026-12-03 after switching from Option A (honour the algorithm option) to
+  Option B (deprecate the algorithm and routing style options). All items pass.
+- Option names ("algorithm", "routing style") and "deprecation warning" are user-visible
+  API concepts, not implementation details.
+- The Option A baseline table is kept in Context as the reason for the decision.
+- Ready for `/speckit-clarify` or `/speckit-plan`.
