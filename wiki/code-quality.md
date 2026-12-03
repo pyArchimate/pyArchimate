@@ -133,12 +133,14 @@ See [Documentation System](documentation.md) for the docs being refreshed.
 - routing tools: `validate_routing.py` and `routing_fingerprint.py` (see
   [Connection Routing](routing.md)).
 
-## Where sources disagree
+## Two complexity metrics
 
-- Specs 002 and 014 state the limit as Sonar **cognitive** complexity (S3776), while
-  `how_to_build.md` and `pyproject.toml` enforce ruff's **McCabe** complexity (`C901`) with
-  the same threshold of 15. The two metrics are computed differently, so passing one does
-  not guarantee passing the other.
-- Feature 014 FR-004 describes a pre-commit config that runs only `ruff check` and
-  `ruff format --check`. The current config also runs pymarkdown and vulture at commit time,
-  plus a full pre-push stage (`.pre-commit-config.yaml`).
+Both metrics use a threshold of 15, but they are computed differently:
+
+- the commit hook enforces ruff's **McCabe (cyclomatic)** complexity (`C901`);
+- SonarCloud reports **cognitive** complexity (rule S3776), which specs 002 and 014 target.
+
+A function can pass the hook and still be flagged by SonarCloud, so run
+`scripts/check_sonarcloud.py` before a release (`how_to_build.md` §Pre-commit hooks). Spec 014
+also notes that the hook set has grown beyond the ruff-only configuration it specified
+(`specs/014-complexity-precommit/spec.md` FR-004).

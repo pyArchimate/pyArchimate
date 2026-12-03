@@ -39,7 +39,7 @@ sources:
 |---|---|---|---|---|
 | Archi native | `.archimate` (ZIP containing `model.xml` and images) | `readers/archiReader.py` | `writers/archiWriter.py` | supported |
 | Open Group Exchange | `.xml` | `readers/archimateReader.py` | `writers/archimateWriter.py` | supported |
-| ARIS AML | `.xml` (AML) | `readers/arisAMLreader.py` | — | deprecated since 1.4.0 |
+| ARIS AML | `.xml` (AML) | `readers/arisAMLreader.py` | — | deprecated since 1.4.0; feature 007 planned removal but kept it deprecated (`specs/007-fix-writers-bugs/spec.md` US3) |
 | CSV | `.csv` (several files) | — | `writers/csvWriter.py` | export only |
 
 (`specs/007-fix-writers-bugs/spec.md` US2; `specs/008-fix-archimate-format-reading/research.md`;
@@ -124,12 +124,3 @@ From `specs/006-archi-tool-compliance/ArchiToolGap.md` §Other Gaps:
   Technology and junctions into Other, so a custom folder layout is not preserved;
 - the Archi reader knows only four diagram node kinds (DiagramObject, Group, Note,
   DiagramModelReference); others are logged and dropped.
-
-## Where sources disagree
-
-- Feature 007 US3 planned to **remove** ARIS support. The ARIS reader still exists and is
-  marked **deprecated** instead (`docs/arisAMLReader.rst`; `src/pyArchimate/enums.py:23-30`).
-- `specs/007-fix-writers-bugs/IMPLEMENTATION.md` contradicts itself. Its root-cause table and
-  "after" sample show an `archimate:ArchimateModel` root with a 3.1 namespace, but its
-  "Change 1" says only the schema location changed and the `<model>` root with a child
-  `<name>` was kept.

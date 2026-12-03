@@ -112,11 +112,3 @@ the model modularisation (feature 001): `package.puml` (modules and their depend
 sequence, deployment, …) cover other views of the system (`docs/diagrams/README.md`).
 Render them with `plantuml docs/diagrams/<name>.puml`. See [Model API](model-api.md) for
 the modular structure they depict.
-
-## Where sources disagree
-
-- `specs/003-ai-documentation/research.md` §1 chooses `mistune` for Markdown validation.
-  `specs/003-ai-documentation/plan.md` and the script itself use `pymarkdownlnt` instead
-  (`scripts/generate_ai_docs.py:61-75`).
-- Feature 003's required-section list (FR-012) omits Non-Conformances. FR-016 and the
-  script include it.

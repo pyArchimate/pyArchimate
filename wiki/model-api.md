@@ -131,15 +131,3 @@ Writers are registered with `register_writer(key, callable)`
 Each entry is a `ReaderEntry` holding a root-tag key and a loader; `Model.read` picks the first
 entry whose key appears in the file's root tag (`src/pyArchimate/constants.py:75-112`;
 `src/pyArchimate/model.py:680-700`).
-
-## Where sources disagree
-
-- `docs/guides/extending.rst` §Custom Readers registers a reader as
-  `MODEL_READER_REGISTRY['csv'] = CSVReader()` with a `read(filepath)` method. In the code
-  `MODEL_READER_REGISTRY` is a **list** of `ReaderEntry(tag_key, loader, ...)` that is matched
-  on the XML root tag, so the documented snippet would fail
-  (`src/pyArchimate/constants.py:109-112`).
-- Feature 001's spec status is still "Draft (pending remaining implementation)", yet the module
-  split it describes is in place (`specs/001-modularize-model/spec.md`).
-- `docs/api/model.rst` calls the depth limit of 5 "configurable"; feature 005 fixes it at 5
-  (`specs/005-archimate-notation-support/spec.md` FR1).

@@ -111,10 +111,3 @@ From `AI.md` §Limitations and §Non-Conformances:
 - viewpoints are supported as canonical slugs, but viewpoint content rules are not enforced;
 - when writing Archi files, the model version is fixed at `4.9.0`, the folder layout is
   rebuilt, and unknown diagram node kinds are dropped on import.
-
-## Where sources disagree
-
-- `README.md` labels auto-layout as BETA and leads with the 011 `apply_layout` API.
-  `AI.md` §Limitations presents the 013 `auto_layout` / `auto_route` pair, and describes the
-  router as "BFS" although it is an A* search since feature 018 (see
-  [Connection Routing](routing.md#path-search)).

@@ -43,7 +43,7 @@ sources:
 `auto_route(view, config=None)` recomputes the path of every connection in a view as an
 orthogonal polyline that avoids the nodes; it never moves nodes unless explicitly allowed,
 and returns a `LayoutResult` with counts and warnings (`specs/013-layout-routing-refactor/spec.md`
-§Functional Requirements FR-010–FR-012, FR-021; `src/pyArchimate/view/layout/__init__.py:495-540`).
+§Functional Requirements FR-010–FR-012, FR-021; `src/pyArchimate/view/layout/__init__.py:495-541`).
 It is independent of `auto_layout`, which only moves nodes; `apply_layout` chains the two for
 backward compatibility (`specs/013-layout-routing-refactor/research.md` §R-001).
 
@@ -94,16 +94,16 @@ The router grew in three features:
 ## The pipeline
 
 `auto_route` passes one list of waypoints per connection from stage to stage
-(`src/pyArchimate/view/layout/__init__.py:495-540`, docstring):
+(`src/pyArchimate/view/layout/__init__.py:495-541`, docstring):
 
 1. **Obstacle map** — nodes are rasterised on a 10 px grid (20 px when the view exceeds
-   2000 px), each inflated by `node_clearance` (`src/pyArchimate/view/layout/__init__.py:569-572`).
+   2000 px), each inflated by `node_clearance` (`src/pyArchimate/view/layout/__init__.py:570-573`).
 2. **Anchors** — connection ends are grouped per node edge (the edge facing the other node)
-   and spread evenly along it, just outside the clearance zone (`src/pyArchimate/view/layout/__init__.py:804-913`).
+   and spread evenly along it, just outside the clearance zone (`src/pyArchimate/view/layout/__init__.py:805-914`).
    With `reduce_crossings`, slots follow the order of the far nodes, and a connection alone on
-   two facing edges gets one shared coordinate so it runs straight (`src/pyArchimate/view/layout/__init__.py:732-803`).
+   two facing edges gets one shared coordinate so it runs straight (`src/pyArchimate/view/layout/__init__.py:733-804`).
 3. **Routing** — A* between the two anchors, with a fallback chain (see below)
-   (`src/pyArchimate/view/layout/__init__.py:1111-1175`).
+   (`src/pyArchimate/view/layout/__init__.py:1112-1176`).
 4. **Conflict passes** — connections that still cross a node or cross another route twice are
    re-routed with the penalty tripled each pass; with `allow_node_move`, a blocking node may be
    shifted (`src/pyArchimate/view/layout/__init__.py:343-387`; `specs/013-layout-routing-refactor/phase2-routing-quality.md`
@@ -111,18 +111,18 @@ The router grew in three features:
 5. **Separation and cleanup** — overlapping parallel segments are spread `min_segment_gap`
    apart, anchors restored, collinear points merged, `min_turn_segment` enforced, U-turns and
    hairpins removed, and routes sharing a stub column pushed apart (`src/pyArchimate/view/layout/__init__.py:388-395`,
-   `1023-1066`; `src/pyArchimate/view/layout/routing/segment_separation.py:169`, `744`).
+   `1024-1067`; `src/pyArchimate/view/layout/routing/segment_separation.py:169`, `744`).
 6. **Double crossings (018)** — two routes crossing each other twice exchange a pair of close
    parallel segments when that is safe (`src/pyArchimate/view/layout/routing/segment_separation.py:992`).
 7. **Finalize** — exact orthogonality, whole pixels, no point on a node border
-   (`src/pyArchimate/view/layout/__init__.py:1220`).
-8. **Crossing reduction (019)** — see [below](#crossing-reduction) (`src/pyArchimate/view/layout/__init__.py:683-730`).
+   (`src/pyArchimate/view/layout/__init__.py:1221`).
+8. **Crossing reduction (019)** — see [below](#crossing-reduction) (`src/pyArchimate/view/layout/__init__.py:684-731`).
 9. **Safety net** — a route that still loops, doubles back or zig-zags as drawn is routed again
-   alone through a minimal pipeline, keeping the better result (`src/pyArchimate/view/layout/__init__.py:1176-1219`).
+   alone through a minimal pipeline, keeping the better result (`src/pyArchimate/view/layout/__init__.py:1177-1220`).
 10. The waypoints become the connections' bendpoints.
 
 With `strict_invariants`, each post-processing stage is checked for diagonals and the first
-offending stage is named in a `RoutingInvariantError` (`src/pyArchimate/view/layout/__init__.py:991-1005`;
+offending stage is named in a `RoutingInvariantError` (`src/pyArchimate/view/layout/__init__.py:992-1006`;
 `src/pyArchimate/view/layout/core.py:8`).
 
 ### Path search
@@ -144,7 +144,7 @@ does not reduce crossings; crossing reduction is therefore done after routing
 
 When A* fails: (1) retry on a clearance-0 twin map with the anchors pulled closer to their
 edge, so a neighbour inside the clearance zone no longer boxes them in; (2) otherwise build a
-Z/L/U route around the bounding box of all nodes (`src/pyArchimate/view/layout/__init__.py:1111-1175`;
+Z/L/U route around the bounding box of all nodes (`src/pyArchimate/view/layout/__init__.py:1112-1176`;
 `src/pyArchimate/view/layout/routing/fallback.py:22`; `specs/018-routing-orthogonal-verify/research.md` §R-3, §R-8). Each
 fallback is reported in `LayoutResult.warnings`.
 
@@ -156,9 +156,9 @@ centre-to-centre lines, which any routing roughly has to pay
 
 **Before routing**, each edge's anchor slots are sorted by the far node's position (along the
 edge, then nearest first), so a fan leaves the edge already ordered
-(`src/pyArchimate/view/layout/__init__.py:913-923`; `specs/019-reduce-routing-crossings/research.md` §R-2).
+(`src/pyArchimate/view/layout/__init__.py:914-924`; `specs/019-reduce-routing-crossings/research.md` §R-2).
 
-**After routing** (`_reduce_crossings`, `src/pyArchimate/view/layout/__init__.py:683-730`), on the routes as drawn — the
+**After routing** (`_reduce_crossings`, `src/pyArchimate/view/layout/__init__.py:684-731`), on the routes as drawn — the
 edge stub from the anchor to the node edge is added so the ends never move
 (`src/pyArchimate/view/layout/routing/edge_fans.py:414`):
 
@@ -235,21 +235,17 @@ pre-019 output (`specs/019-reduce-routing-crossings/research.md` §R-8).
 - **Dense views**: the gap rule overrides the post-turn minimum; on views with nested nodes
   many connections need the clearance-0 fallback (reported as warnings).
 
-## Where sources disagree
+## Requirements from feature 013 not yet met
 
-- `auto_route`'s docstring still says it "skips unroutable connections with a warning"
-  (`src/pyArchimate/view/layout/__init__.py:499`), as feature 013 required (`specs/013-layout-routing-refactor/spec.md` FR-019). Feature 018 replaced
-  skipping with the fallback chain, so no connection is skipped (`specs/018-routing-orthogonal-verify/spec.md` FR-001, FR-004).
-- Feature 013 requires routes to avoid label boxes (FR-014, SC-007); later sources state this
-  is not implemented (see Known limits).
-- Feature 013 targets 3 s for 500 nodes / 1 000 connections (FR-018). Feature 018 measured
-  about 9.5 s (`specs/018-routing-orthogonal-verify/research.md` §R-8); the 019 benchmark test allows 45 s and routes in about
-  17 s (`specs/019-reduce-routing-crossings/plan.md` §Progress).
-- Feature 013's research gives a 10 px default for `min_segment_gap` (`specs/013-layout-routing-refactor/research.md` §R-004);
-  the spec and `RoutingConfig` use 20 px.
-- The user guide's `routing_style` (`orthogonal` / `mixed_45`) is a `LayoutConfig` option of
-  the older `apply_layout` path (`docs/features/layout.rst` §Routing Styles); `auto_route`
-  always routes orthogonally.
+The 013 spec now carries status notes for these
+(`specs/013-layout-routing-refactor/spec.md` FR-014, FR-018, FR-019):
+
+- **Label clearance** (FR-014, SC-007) is not implemented; routes do not avoid labels.
+- **Speed** (FR-018): the 3 s target for 500 nodes / 1 000 connections is missed. Feature 018
+  measured about 9.5 s (`specs/018-routing-orthogonal-verify/research.md` §R-8); with
+  crossing reduction it is about 17 s (`specs/019-reduce-routing-crossings/plan.md` §Progress).
+- **Skipping** (FR-019) is superseded: no connection is skipped any more (see
+  [Fallback chain](#fallback-chain); `src/pyArchimate/view/layout/__init__.py:497-501`).
 
 ## Modules at a glance
 

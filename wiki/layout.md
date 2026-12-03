@@ -26,13 +26,13 @@ sources:
 
 | Function | Origin | What it does |
 |---|---|---|
-| `apply_layout(view, config)` | 011 | runs force-directed or hierarchical layout on nodes, then routes connections |
+| `apply_layout(view, config)` | 011, reworked in 013 | runs `auto_layout`, then `auto_route` with a default `RoutingConfig` |
 | `apply_format(view, config)` | 011 | standardises element size and font and optionally snaps to a grid |
 | `undo_layout(view)` | 011 | reverts the last `apply_layout` / `apply_format` |
 | `auto_layout(view, config)` | 013 | places nodes on a coarse grid in ArchiMate layer order, without touching connections |
 | `auto_route(view, config)` | 013 → 019 | recomputes every connection; see [Connection Routing](routing.md) |
 
-(`src/pyArchimate/view/layout/__init__.py:48`, `1803`, `1889`, `1990`;
+(`src/pyArchimate/view/layout/__init__.py:48`, `1804`, `1890`, `1991`;
 `docs/features/layout.rst` §Quickstart, §Auto-Format, §Undo/Rollback.) Feature 013 split
 layout and routing into two independent calls, and kept `apply_layout` as the combined
 wrapper (`specs/013-layout-routing-refactor/research.md` §R-001).
@@ -48,8 +48,8 @@ Every algorithm respects ArchiMate layering: Business above (or left of) Applica
 is above (or left of) Technology. Layering wins over crossing reduction
 (`specs/011-view-auto-layout/spec.md` FR-011, SC-008;
 `specs/011-view-auto-layout/research.md` §2). `get_layer_priority` maps an element type to its
-band (`src/pyArchimate/view/layout/layout_engine.py:11`). `layer_priority="soft"` lets the
-algorithm break the order when that helps the layout (`docs/features/layout.rst` §Layer
+band (`src/pyArchimate/view/layout/layout_engine.py:11`). For the algorithm classes,
+`layer_priority="soft"` lets the algorithm break the order when that helps the layout (`docs/features/layout.rst` §Layer
 Constraints).
 
 ## auto_layout (grid placement)
@@ -70,7 +70,7 @@ Constraints).
 
 Excluded elements (`excluded_element_ids`) keep their positions.
 
-## apply_layout algorithms (011)
+## Algorithm classes (011)
 
 - **Force-directed** (default) is a spring-embedder: nodes repel each other, connected
   nodes attract, and damping reduces oscillation. It stops early once every node moves less
@@ -80,8 +80,11 @@ Excluded elements (`excluded_element_ids`) keep their positions.
   minimises crossings and orders nodes within each layer. Use it for tree-like structures
   (`docs/features/layout.rst` §Hierarchical Layout).
 
-Both are pluggable behind an algorithm base class and registry, configured by a
-`LayoutConfig` object (`specs/011-view-auto-layout/research.md` §8;
+Both are pluggable behind an algorithm base class and registry and are called directly:
+`get_algorithm("hierarchical")().apply(view, LayoutConfig(...))`. `apply_layout` does **not**
+use them; it only validates `config.algorithm` and reports it in `algorithm_used`
+(`docs/features/layout.rst` §Algorithms; `src/pyArchimate/view/layout/__init__.py:1804-1890`).
+They are configured by a `LayoutConfig` object (`specs/011-view-auto-layout/research.md` §8;
 `specs/011-view-auto-layout/ARCHITECTURE.md` §Extension Points).
 
 ## Auto-format
@@ -95,7 +98,7 @@ Sizing). The goal is an 80 % reduction in size variance (`specs/011-view-auto-la
 
 `undo_layout` uses the existing view transaction system rather than a new undo layer. It can
 be called repeatedly to step back through several operations
-(`specs/011-view-auto-layout/research.md` §7; `src/pyArchimate/view/layout/__init__.py:1990-2005`).
+(`specs/011-view-auto-layout/research.md` §7; `src/pyArchimate/view/layout/__init__.py:1991-2006`).
 
 ## Configuration
 
@@ -103,23 +106,24 @@ be called repeatedly to step back through several operations
 
 | Field | Default | Used by |
 |---|---|---|
-| `algorithm` | `"force_directed"` | `apply_layout` (`"hierarchical"` also accepted) |
-| `spacing` / `margin` | 50 / 20 px | `apply_layout`; validated to `(0, 500]` / `[0, 500]` |
+| `algorithm` | `"force_directed"` | algorithm classes (`"hierarchical"` also accepted); reported only by `apply_layout` |
+| `spacing` / `margin` | 50 / 20 px | `spacing`: algorithm classes; `margin`: grid offset in `auto_layout`; validated to `(0, 500]` / `[0, 500]` |
 | `alignment` | `"free"` | `"grid"` snaps to `grid_size` |
 | `grid_size` | 80 | `auto_layout` cell size, grid snapping |
 | `layer_direction` | `"vertical"` | `auto_layout` |
-| `layer_priority` | `"mandatory"` | `"soft"` relaxes layer order |
+| `layer_priority` | `"mandatory"` | algorithm classes; `"soft"` relaxes layer order |
 | `high_degree_threshold` | 5 | `auto_layout` |
 | `excluded_element_ids` | `[]` | elements left in place |
 | `node_size_constraints` | `{}` | min/max width and height |
-| `routing_style` | `"orthogonal"` | legacy routing in `apply_layout` (`"mixed_45"` allows 45° segments) |
+| `routing_style` | `"orthogonal"` | only the low-level `generate_polyline` helper (`"mixed_45"` allows 45°); `auto_route` is always orthogonal |
 
 ## Performance targets
 
 011 targets under 2 s for 300 elements and a "reasonable" time for 500
 (`specs/011-view-auto-layout/spec.md` FR-009, SC-001). The user guide gives benchmarks of
 force-directed under 5 s and hierarchical under 1 s for 500 elements
-(`docs/features/layout.rst` §Performance Targets).
+(`docs/features/layout.rst` §Performance Targets). These figures are for the algorithm
+classes; on large views the time is dominated by `auto_route` (see [Connection Routing](routing.md)).
 
 ## Known limitations
 
@@ -133,14 +137,11 @@ From `specs/011-view-auto-layout/ARCHITECTURE.md` §Known Limitations:
 
 Routing-specific limits are on the [Connection Routing](routing.md) page.
 
-## Where sources disagree
+## Status of the 011 requirements
 
-- `grid_size` defaults to **80** in `LayoutConfig`, whereas feature 013 assumes a default of
-  **120**, the node width (`src/pyArchimate/view/layout/core.py:33-60`;
-  `specs/013-layout-routing-refactor/spec.md` §Assumptions).
-- Feature 011 makes ±45° routing a fallback for too many crossings (FR-007), and the user
-  guide documents a `mixed_45` style. The newer `auto_route` is strictly orthogonal and
-  ignores `routing_style`.
-- `docs/features/layout.rst` §Error Handling says a timed-out layout returns partial results.
-  Feature 013 defers timeouts and runs to completion (`specs/013-layout-routing-refactor/spec.md`
-  §Clarifications).
+The 011 spec now records that `apply_layout` no longer selects an algorithm (FR-006) and that
+the ±45° routing fallback was superseded by strictly orthogonal routing (FR-007). The default
+grid cell is 80, not the 120 assumed by feature 013
+(`specs/011-view-auto-layout/spec.md` FR-006, FR-007;
+`specs/013-layout-routing-refactor/spec.md` §Assumptions). No operation has a timeout; all run
+to completion (`docs/features/layout.rst` §Error Handling).

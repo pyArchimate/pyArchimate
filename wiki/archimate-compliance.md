@@ -138,12 +138,3 @@ and [SVG Export and Visual Styling](svg-export-styling.md) (styles and colours).
   `specs/004-archimate-spec-compliance/REMEDIATION_SUMMARY.md`).
 - Only the unambiguous derivation rules are implemented; see
   [Derived Relationships](derived-relationships.md).
-
-## Where sources disagree
-
-- `specs/005-archimate-notation-support/spec.md` still reads "Phase 1 Design Complete, Ready
-  for Phase 2 Implementation", yet the grouping, junction and style APIs it specifies exist in
-  the code (`src/pyArchimate/model.py:1283-1392`; `src/pyArchimate/element.py:512-641`).
-- `specs/005-archimate-notation-support/spec.md` FR1 fixes the maximum depth at 5. The
-  `Model` class docstring describes it as "default max depth 5, configurable"
-  (`src/pyArchimate/model.py:198`).
