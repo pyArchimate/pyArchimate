@@ -498,3 +498,73 @@ class TestSelfCrossingAndHairpin:
         view = self._view([(662, 64), (568, 64), (568, 220)])
         rep = validate_routing(view, anchor_model="orthogonal")
         assert rep.ok, rep.format()
+
+
+# ---------------------------------------------------------------------------
+# Feature 019 — crossing metrics on the report (T027)
+# ---------------------------------------------------------------------------
+
+
+def _cross_model():
+    """A->B horizontal and C->D vertical: one crossing, straight-line reference 1."""
+    model = Model("x")
+    elems = [model.add(ArchiType.ApplicationComponent, n) for n in "ABCD"]
+    view = model.add(ArchiType.View, "X")
+    pos = {"A": (40, 200), "B": (500, 200), "C": (270, 40), "D": (270, 400)}
+    nodes = {e.name: view.add(e, x=pos[e.name][0], y=pos[e.name][1], w=120, h=55) for e in elems}
+    for s, t in (("A", "B"), ("C", "D")):
+        rel = model.add_relationship(source=elems["ABCD".index(s)], target=elems["ABCD".index(t)], rel_type="Serving")
+        view.add_connection(ref=rel, source=nodes[s], target=nodes[t])
+    return model, view
+
+
+class TestCrossingSummaryOnReport:
+    def test_view_report_carries_crossings(self) -> None:
+        _, view = _cross_model()
+        s = validate_routing(view).crossings
+        assert s is not None
+        assert (s.total, s.straight_line_reference, s.excess) == (1, 1, 0)
+
+    @pytest.mark.parametrize("ext", [".archimate", ".xml", ".svg"])
+    def test_file_reports_match_view(self, tmp_path, ext: str) -> None:
+        model, view = _cross_model()
+        path = tmp_path / f"x{ext}"
+        if ext == ".svg":
+            view.to_svg(str(path))
+        else:
+            model.write(str(path))
+        s = validate_routing(path).crossings
+        v = validate_routing(view).crossings
+        assert s is not None
+        assert v is not None
+        assert (s.total, s.straight_line_reference, s.double_pairs, s.near_edge) == (
+            v.total,
+            v.straight_line_reference,
+            v.double_pairs,
+            v.near_edge,
+        )
+
+    def test_format_ends_with_crossings_line(self) -> None:
+        _, view = _cross_model()
+        last = validate_routing(view).format().splitlines()[-1]
+        assert (
+            last
+            == "  crossings: total=1 straight-line=1 excess=0 | double pairs=0 (avoidable 0) | near-edge=0 (avoidable 0)"
+        )
+
+    def test_crossing_summary_helper(self) -> None:
+        from src.pyArchimate.view.layout import crossing_summary
+
+        _, view = _cross_model()
+        assert crossing_summary(view) == validate_routing(view).crossings
+
+    def test_crossings_never_fail_a_report(self) -> None:
+        _, view = _cross_model()
+        rep = validate_routing(view)
+        assert rep.ok
+        assert rep.failed == 0
+
+    def test_report_without_crossings_still_builds(self) -> None:
+        rep = RoutingReport("view", "projection", ())
+        assert rep.crossings is None
+        assert rep.ok

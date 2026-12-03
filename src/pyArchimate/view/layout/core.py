@@ -125,6 +125,8 @@ class RoutingConfig:
     - max_node_displacement: Max cells a node may be shifted per move (default 1)
     - strict_invariants: When True, auto_route asserts every waypoint list stays strictly
       orthogonal after each post-processing stage and raises RoutingInvariantError (feature 018)
+    - reduce_crossings: When True (default), order edge fans, untangle double crossings and
+      edge fans after routing (feature 019). When False, routes are identical to feature 018.
     """
 
     node_clearance: int = 25
@@ -137,6 +139,7 @@ class RoutingConfig:
     allow_node_move: bool = False
     max_node_displacement: int = 1
     strict_invariants: bool = False
+    reduce_crossings: bool = True
 
     def __post_init__(self) -> None:
         """Validate RoutingConfig parameters after initialization."""

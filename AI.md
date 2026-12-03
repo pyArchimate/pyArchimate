@@ -607,6 +607,7 @@ All fields are optional; used by `auto_route`. Defaults shown below.
 | `allow_node_move` | `False` | Last-resort: shift a blocking node ≤ `max_node_displacement` cells to open a corridor |
 | `max_node_displacement` | `1` | Max cells a node may be shifted per move |
 | `strict_invariants` | `False` | When `True`, `auto_route` asserts every waypoint list stays strictly orthogonal after each post-processing stage and raises `RoutingInvariantError` on violation |
+| `reduce_crossings` | `True` | Crossing reduction (feature 019): order each edge's anchors like the far nodes, then after routing untangle edge fans and avoidable double crossings and touch up spacing. Every change is vetted by one guard (orthogonal, node clearance, `min_segment_gap`, `min_turn_segment`, ≤ +10 % length and ≤ +1 bend, fewer crossings). `False` reproduces the pre-019 routes exactly |
 
 ### RoutingInvariantError
 
@@ -624,9 +625,22 @@ Read-only check that every connection in a target is strictly orthogonal and att
 | `config` | `RoutingConfig` whose `corner_clearance_pct` defines the edge range |
 | `edge_range` | Explicit `(lo, hi)` override, clamped to `[0.05, 0.95]` |
 
-Returns a `RoutingReport` (`.passed`, `.failed`, `.ok`, `.connections: tuple[ConnectionReport, ...]`, `.format()` for a human-readable summary). Each `ConnectionReport` carries `.ok`, `.start`/`.end` (`EdgeHit`: `node_name`, `edge`, `fraction`), and `.violations: tuple[Violation, ...]` (`kind`, `segment_index`, `role`, `detail`).
+Returns a `RoutingReport` (`.passed`, `.failed`, `.ok`, `.connections: tuple[ConnectionReport, ...]`, `.crossings: CrossingSummary | None`, `.format()` for a human-readable summary). Each `ConnectionReport` carries `.ok`, `.start`/`.end` (`EdgeHit`: `node_name`, `edge`, `fraction`), and `.violations: tuple[Violation, ...]` (`kind`, `segment_index`, `role`, `detail`).
 
 A CLI wrapper is available at `scripts/validate_routing.py` (exit codes: `0` pass, `1` violations found, `2` error).
+
+### crossing_summary (`pyArchimate.view.layout`)
+
+`crossing_summary(target, *, view_name=None, anchor_model="projection", config=None) -> CrossingSummary` — same inputs as `validate_routing`; returns its `crossings` field. Informational only: crossings never fail a validation.
+
+| `CrossingSummary` field | Meaning |
+|---|---|
+| `total` | Distinct perpendicular crossing points between pairs of drawn routes |
+| `straight_line_reference` | Crossings of the centre-to-centre lines of the same connections (what any routing must roughly pay) |
+| `excess` | `total - straight_line_reference` |
+| `double_pairs` / `double_pairs_avoidable` | Route pairs crossing each other twice or more; avoidable when the loop between two consecutive crossings encloses no node other than the routes' own end nodes |
+| `near_edge` / `near_edge_avoidable` | Crossings between two routes sharing an end node, near that node; avoidable when the loop back to the node encloses no other node |
+| `records` | One `CrossingRecord` (`conn_a`, `conn_b`, `points`, `kind`, `avoidable`) per double pair or near-edge crossing |
 
 ### LayoutResult (dataclass)
 

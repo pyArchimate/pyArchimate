@@ -35,6 +35,7 @@ from lxml import etree
 
 from ..core import RoutingConfig
 from ..utils.geometry import Point, Rectangle
+from .crossings import EMPTY_SUMMARY, CrossingRecord, CrossingSummary, RouteInfo, classify_crossings
 
 MIN_EDGE_FRACTION = 0.05
 ORTHO_TOL = 0.5
@@ -111,6 +112,7 @@ class RoutingReport:
     source_kind: Literal["view", "archimate", "xml", "svg"]
     anchor_model: AnchorModel
     connections: tuple[ConnectionReport, ...]
+    crossings: CrossingSummary | None = None  # feature 019; informational, ignored by ok/passed/failed
 
     @property
     def passed(self) -> int:
@@ -136,6 +138,8 @@ class RoutingReport:
             lines.append(f"  FAIL [{c.view}] {c.source} -> {c.target} ({len(c.points)} pts)")
             lines.extend(f"       - {v.kind}: {v.detail}" for v in c.violations)
         lines.append(f"  -> {self.passed}/{len(self.connections)} pass")
+        if self.crossings is not None:
+            lines.append(f"  {self.crossings.format()}")
         return "\n".join(lines)
 
 
@@ -695,12 +699,57 @@ def validate_routing(
     source_kind, geo = _load(target, view_name, marker_len, edge_tol)
     rules = _Rules(anchor_model, lo, hi, ortho_tol, edge_tol, (config or RoutingConfig()).min_segment_gap)
     reports = tuple(_check_connection(c, geo, rules) for c in geo.conns)
-    return RoutingReport(source_kind, anchor_model, reports)  # type: ignore[arg-type]
+    return RoutingReport(source_kind, anchor_model, reports, _crossings(geo, reports))  # type: ignore[arg-type]
+
+
+def _crossings(geo: _Geometry, reports: tuple[ConnectionReport, ...]) -> CrossingSummary:
+    """Crossing metrics per view (connections of different views never cross), summed (feature 019)."""
+    boxes = {nid: box.rect for nid, box in geo.boxes.items()}
+    by_view: dict[str, list[RouteInfo]] = {}
+    for conn, rep in zip(geo.conns, reports, strict=True):
+        by_view.setdefault(conn.view, []).append(RouteInfo(conn.conn_id, conn.source, conn.target, rep.points))
+    summaries = [classify_crossings(routes, boxes) for _, routes in sorted(by_view.items())]
+    return _sum_summaries(summaries)
+
+
+def _sum_summaries(summaries: list[CrossingSummary]) -> CrossingSummary:
+    if not summaries:
+        return EMPTY_SUMMARY
+    if len(summaries) == 1:
+        return summaries[0]
+    return CrossingSummary(
+        total=sum(s.total for s in summaries),
+        straight_line_reference=sum(s.straight_line_reference for s in summaries),
+        excess=sum(s.excess for s in summaries),
+        double_pairs=sum(s.double_pairs for s in summaries),
+        double_pairs_avoidable=sum(s.double_pairs_avoidable for s in summaries),
+        near_edge=sum(s.near_edge for s in summaries),
+        near_edge_avoidable=sum(s.near_edge_avoidable for s in summaries),
+        records=tuple(r for s in summaries for r in s.records),
+    )
+
+
+def crossing_summary(
+    target: Any,
+    *,
+    view_name: str | None = None,
+    anchor_model: AnchorModel = "projection",
+    config: RoutingConfig | None = None,
+) -> CrossingSummary:
+    """Crossing metrics of a View or a ``.archimate`` / ``.xml`` / ``.svg`` file (feature 019).
+
+    Same inputs and errors as :func:`validate_routing`, whose ``crossings`` field it returns.
+    """
+    report = validate_routing(target, view_name=view_name, anchor_model=anchor_model, config=config)
+    return report.crossings or EMPTY_SUMMARY
 
 
 __all__ = [
     "MIN_EDGE_FRACTION",
     "ConnectionReport",
+    "CrossingRecord",
+    "CrossingSummary",
+    "crossing_summary",
     "EdgeHit",
     "RoutingReport",
     "Violation",

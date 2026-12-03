@@ -4,6 +4,9 @@
 Every connection must be orthogonal and attach to each node edge inside the allowed
 fraction range ``[p, 1 - p]`` with ``p = max(corner_clearance_pct, 0.05)`` (feature 018).
 
+The report ends with a crossings line (total, straight-line reference, excess, double/near-edge;
+feature 019).
+
 Usage:
     poetry run python scripts/validate_routing.py FILE [FILE ...]
         [--anchor-model {projection,orthogonal,chopbox}] [--corner-clearance-pct PCT]

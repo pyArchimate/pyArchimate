@@ -859,3 +859,16 @@ class TestTrappedEndPoints:
         result = auto_route(view, RoutingConfig())
         assert not [w for w in result.warnings if "orthogonal fallback applied" in w], result.warnings
         assert validate_routing(view, anchor_model="orthogonal").ok
+
+
+# ---------------------------------------------------------------------------
+# Feature 019: crossing-reduction switch (T007)
+# ---------------------------------------------------------------------------
+
+
+class TestReduceCrossingsSwitch:
+    def test_on_by_default(self) -> None:
+        assert RoutingConfig().reduce_crossings is True
+
+    def test_can_be_switched_off(self) -> None:
+        assert RoutingConfig(reduce_crossings=False).reduce_crossings is False
