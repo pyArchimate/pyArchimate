@@ -6,7 +6,7 @@ All numbers come from probes run on 2026-12-03 against develop `78bc9c1`, using 
 
 **Finding**: drawn as straight lines between node centres, the same views already cross 5 023 times (route-only) and 4 470 times (layout + route), against 6 158 and 5 552 once routed. The 5 ecommerce views: 139 / 202 straight-line against 271 / 298 routed. Tutorial: 2 against 14.
 
-**Decision**: gate on *excess crossings* (routed − straight-line reference). SC-001 was redefined with the user on 2026-12-03. Baseline excess: 1 135 / 1 082, so the targets are ≤ 567 / ≤ 541.
+**Decision**: gate on *excess crossings* (routed − straight-line reference). SC-001 was redefined with the user on 2026-12-03. Baseline excess: 1 135 / 1 082, so the targets are ≤ 567 / ≤ 541. *Re-measured on the committed ecommerce fixture (T004): 1 077 / 1 072, so ≤ 538 / ≤ 536.*
 
 **Rationale**: with nodes fixed on random graphs, total crossings cannot fall far below the straight-line reference. The excess is the part that routing controls.
 

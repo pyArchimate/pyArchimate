@@ -36,4 +36,4 @@ poetry run python specs/019-reduce-routing-crossings/baseline_crossings.py
 poetry run python examples/tutorial_auto_layout_routing.py
 ```
 
-Expected after implementation (SC-001…SC-004): excess ≤ 567 (route-only) / ≤ 541 (layout+route); avoidable double pairs = 0; avoidable near-edge = 0; tutorial total ≤ 7.
+Expected after implementation (SC-001…SC-004): excess ≤ 538 (route-only) / ≤ 536 (layout+route); avoidable double pairs = 0; avoidable near-edge = 0; tutorial total ≤ 7.

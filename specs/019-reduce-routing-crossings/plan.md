@@ -100,11 +100,15 @@ tests/
 4. **Double crossings (US2, FR-004)**: generalized `resolve_double_crossings` (swap → multi-swap → targeted re-route).
 5. **Gates and docs**: `test_crossing_reduction.py`; regenerate the tutorial and ecommerce outputs; visual check (SC-008); update the docs, wiki and diagrams through pr-preflight.
 
+## Baseline timings (T004, 2026-12-03)
+
+`scripts/routing_fingerprint.py` on unchanged develop `78bc9c1` code (committed ecommerce fixture): summed `auto_route` time over 111 cases (55 views × 2 pipelines + tutorial) = **21.7–22.0 s**, so the SC-006 corpus budget is ≤ 27.5 s. Fingerprint `tests/integration/data/routing_baseline_019.json` is stable across runs and across `PYTHONHASHSEED` values.
+
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| Excess gate (≤ 567 / ≤ 541) not reached with local moves only | Phase 1 metrics give per-view numbers early. If the gap remains after Phase 4, escalate to the user before adding global moves. |
+| Excess gate (≤ 538 / ≤ 536) not reached with local moves only | Phase 1 metrics give per-view numbers early. If the gap remains after Phase 4, escalate to the user before adding global moves. |
 | Guard rejects most fan permutations because of the gap and min-turn rules (FR-009a) | Try a partial permutation (sub-groups by turn direction) before rejecting the whole fan. Count rejections in test diagnostics. |
 | `_reroute_defective` (last stage) undoes gains | The gates are measured after the full pipeline. If needed, re-run `untangle_edge_fans` on re-routed connections only. |
 | Floating-point drift breaks the bit-identical off-switch | Fingerprint rounds to 0.01 px. The off path does no extra arithmetic. |

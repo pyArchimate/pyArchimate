@@ -20,7 +20,7 @@
   - **avoidable**: the enclosed loop contains no other node.
   - **straight-line reference**: the number of crossings between connections drawn as straight lines between node centres, counting only pairs with no shared node.
   - **excess**: total crossings minus the straight-line reference.
-- Probe baseline (develop `78bc9c1`, see the T001 caveat): totals 6 158 / 5 552; double pairs 439 / 352; near-edge 111 / 129; straight-line 5 023 / 4 470; excess 1 135 / 1 082; tutorial 14 / 0 / 0 with a straight-line reference of 2.
+- Probe baseline (develop `78bc9c1`, committed ecommerce fixture): totals 6 045 / 5 508; double pairs 438 / 367; near-edge 109 / 135; straight-line 4 968 / 4 436; excess 1 077 / 1 072 (targets ≤ 538 / ≤ 536); tutorial 14 / 0 / 0 with a straight-line reference of 2.
 - Layer rule: code in `src/pyArchimate/view/**` MUST NOT import `pyArchimate.readers` or `pyArchimate.writers`.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -30,9 +30,9 @@
 ## Phase 1: Setup
 
 - [X] T001 Resolve the state of `examples/ecommerce.archimate`. The working copy (23 KB) differs from the committed corpus fixture (162 KB, commit `aca139b`), and the probe baseline's ecommerce rows were measured on the working copy. Ask the user whether to restore the committed fixture (`git restore examples/ecommerce.archimate`) or commit the new one. Do NOT freeze any baseline (T004) until this is settled.
-- [ ] T002 [P] Create module skeletons with docstrings only: `src/pyArchimate/view/layout/routing/crossings.py`, `src/pyArchimate/view/layout/routing/edge_fans.py`, `src/pyArchimate/view/layout/routing/crossing_guard.py`
-- [ ] T003 [P] Create `scripts/routing_fingerprint.py`. For every corpus case (50 random + all ecommerce views) × pipeline (`route`, `layout+route`) plus the tutorial, it runs `auto_route` and records the SHA-256 of the bendpoints rounded to 0.01 px, per `(case, pipeline)`. Modes: `--write PATH` and `--check PATH` (exit 1 on mismatch, listing the differing cases). It also prints the total wall time. Accept `--config-kw key=value` so the check can pass `reduce_crossings=False`. Only pass the key when it exists on `RoutingConfig`, so the script runs on unchanged code.
-- [ ] T004 On UNCHANGED routing code (after T001), run `poetry run python scripts/routing_fingerprint.py --write tests/integration/data/routing_baseline_019.json` and commit the file. Record the baseline corpus routing time (sum of `auto_route` times) in plan.md under a new "Baseline timings" note. Re-run `specs/019-reduce-routing-crossings/baseline_crossings.py` and update the spec Baseline table if the ecommerce numbers changed.
+- [X] T002 [P] Create module skeletons with docstrings only: `src/pyArchimate/view/layout/routing/crossings.py`, `src/pyArchimate/view/layout/routing/edge_fans.py`, `src/pyArchimate/view/layout/routing/crossing_guard.py`
+- [X] T003 [P] Create `scripts/routing_fingerprint.py`. For every corpus case (50 random + all ecommerce views) × pipeline (`route`, `layout+route`) plus the tutorial, it runs `auto_route` and records the SHA-256 of the bendpoints rounded to 0.01 px, per `(case, pipeline)`. Modes: `--write PATH` and `--check PATH` (exit 1 on mismatch, listing the differing cases). It also prints the total wall time. Accept `--config-kw key=value` so the check can pass `reduce_crossings=False`. Only pass the key when it exists on `RoutingConfig`, so the script runs on unchanged code.
+- [X] T004 On UNCHANGED routing code (after T001), run `poetry run python scripts/routing_fingerprint.py --write tests/integration/data/routing_baseline_019.json` and commit the file. Record the baseline corpus routing time (sum of `auto_route` times) in plan.md under a new "Baseline timings" note. Re-run `specs/019-reduce-routing-crossings/baseline_crossings.py` and update the spec Baseline table if the ecommerce numbers changed.
 
 ---
 
@@ -155,7 +155,7 @@
 
 **Goal**: crossing metrics appear in every validation report, and the excess gate (SC-001) is met.
 
-**Independent test**: `validate_routing(view).crossings` is filled for a View, `.archimate`, `.xml` and `.svg` input. Corpus excess is ≤ 567 (route-only) and ≤ 541 (layout + route).
+**Independent test**: `validate_routing(view).crossings` is filled for a View, `.archimate`, `.xml` and `.svg` input. Corpus excess is ≤ 50 % of the baseline excess for each pipeline (probe: ≤ 538 / ≤ 536).
 
 ### Tests first
 
@@ -165,7 +165,7 @@
   - `crossing_summary(target)` equals `validate_routing(target).crossings`;
   - `ok` / `passed` / `failed` ignore the crossings;
   - a `RoutingReport` built without `crossings` still works (default None).
-- [ ] T028 [P] [US3] Write the integration test `tests/integration/test_crossing_reduction.py::test_excess_crossings_halved` (SC-001), which sums `excess` per pipeline over the corpus: route-only ≤ 567 and layout + route ≤ 541 (or ≤ 50 % of the re-measured T004 baseline if T004 changed it). Add `test_tutorial_crossings` (SC-004): total ≤ 7, double pairs = 0, near-edge = 0.
+- [ ] T028 [P] [US3] Write the integration test `tests/integration/test_crossing_reduction.py::test_excess_crossings_halved` (SC-001), which sums `excess` per pipeline over the corpus: route-only and layout + route each ≤ 50 % of the baseline excess re-measured with the validator metric (T009); probe values ≤ 538 / ≤ 536. Add `test_tutorial_crossings` (SC-004): total ≤ 7, double pairs = 0, near-edge = 0.
 
 ### Implementation
 

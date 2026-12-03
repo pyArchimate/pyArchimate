@@ -24,15 +24,17 @@ Measured with the 018 default routing settings (nodes fixed), projection anchor 
 
 | Corpus slice | Pipeline | Connections | Crossings | Double-crossing pairs | Near-edge crossings |
 |---|---|---|---|---|---|
-| 50 random + 5 ecommerce views | route-only | 1 603 | 6 158 | 439 | 111 |
-| 50 random + 5 ecommerce views | layout + route | 1 603 | 5 552 | 352 | 129 |
+| 50 random + 5 ecommerce views | route-only | 1 595 | 6 045 | 438 | 109 |
+| 50 random + 5 ecommerce views | layout + route | 1 595 | 5 508 | 367 | 135 |
 | Tutorial | layout + route (tutorial settings) | 20 | 14 | 0 | 0 |
 
-Straight-line reference (same views and positions): 5 023 (route-only) and 4 470 (layout + route) on the 55 views; 139 / 202 on the 5 ecommerce views alone; 2 on the tutorial. Baseline **excess crossings**: 1 135 (route-only), 1 082 (layout + route), 12 (tutorial).
+Straight-line reference (same views and positions): 4 968 (route-only) and 4 436 (layout + route) on the 55 views; 84 / 168 on the 5 ecommerce views alone; 2 on the tutorial. Baseline **excess crossings**: 1 077 (route-only), 1 072 (layout + route), 12 (tutorial).
+
+*Correction (2026-12-03, T001/T004)*: the first measurement used a locally modified `examples/ecommerce.archimate`. The numbers above use the committed corpus fixture (commit `aca139b`). The feasibility probes and the clarification below still quote the first measurement (6 158 / 5 552 totals, 5 023 / 4 470 straight-line); their conclusions are unchanged. These counts come from the probe script; T009 re-measures them with the validator metric, which becomes the reference.
 
 Feasibility probes (2026-12-03): ordering anchors on each edge by the position of the far node cuts near-edge crossings from 111 to 48 (route-only) and 129 to 90 (layout + route), but total crossings by only 4–6 %. Raising the routing crossing penalty from 3 to 10 or 30 changes nothing or makes things worse. Most crossings are therefore forced by node positions, not created by routing.
 
-Ecommerce detail (route-only / layout + route): view 0 — 33/37 crossings; view 1 — 63/45 (1/5 double pairs); view 2 — 155/167 (7/4 double pairs); view 3 — 20/43 (2/0 double pairs); view 4 — 0/6.
+Ecommerce detail (route-only / layout + route): view 0 — 60/110 crossings (6/7 double pairs); view 1 — 72/76 (3/12 double pairs); view 2 — 5/13 (0/3); view 3 — 21/27 (0/2); view 4 — 0/28.
 
 Observed causes:
 
@@ -158,9 +160,9 @@ Everything feature 018 guarantees still holds after crossing reduction: all conn
 
 ### Measurable Outcomes
 
-- **SC-001**: Excess crossings on the 50 random + 5 ecommerce views drop from 1 135 to at most 567 (route-only, i.e. total ≤ 5 590) and from 1 082 to at most 541 (layout then route, i.e. total ≤ 5 011).
-- **SC-002**: Zero avoidable double-crossing pairs on the acceptance corpus (baseline: 439 route-only, 352 layout then route); every remaining pair is reported as unavoidable.
-- **SC-003**: Zero avoidable near-edge crossings on the acceptance corpus (baseline: 111 route-only, 129 layout then route); every remaining one is reported as unavoidable.
+- **SC-001**: Excess crossings on the 50 random + 5 ecommerce views drop from 1 077 to at most 538 (route-only) and from 1 072 to at most 536 (layout then route), i.e. at least 50 % below the baseline excess measured with the validator metric (T009).
+- **SC-002**: Zero avoidable double-crossing pairs on the acceptance corpus (baseline: 438 route-only, 367 layout then route); every remaining pair is reported as unavoidable.
+- **SC-003**: Zero avoidable near-edge crossings on the acceptance corpus (baseline: 109 route-only, 135 layout then route); every remaining one is reported as unavoidable.
 - **SC-004**: The tutorial has at most 7 crossings (baseline 14, straight-line reference 2) and still 0 double-crossing pairs and 0 near-edge crossings.
 - **SC-005**: Zero feature-018 violations: 220 corpus view checks plus the round-trip and tutorial checks all pass.
 - **SC-006**: Tutorial routing stays at or under 200 ms; total corpus routing time grows by no more than 25 %.
