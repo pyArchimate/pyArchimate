@@ -1,15 +1,15 @@
-generated: '2026-12-03'
+generated: '2026-12-04'
 generator: claude-opus-5-5
 topics:
   routing:
     title: Connection Routing
     page: wiki/routing.md
-    built: '2026-12-03'
+    built: '2026-12-04'
     sources:
       files:
         docs/features/layout.rst:
-          sha256: be257a8b8a671c399baa95d9f2815eafe596a5c6a9301544014cda6f77527b6f
-          lines: 406
+          sha256: a7cf1283ce307603cc0a6341afbb194f2e4b3189c42a04c6fc34c8c14d0dadb9
+          lines: 429
         specs/013-layout-routing-refactor/data-model.md:
           sha256: f5da829370c13882b35b6404b619735e1815a8e155b7d566c3016d9a87fd54ea
           lines: 185
@@ -56,11 +56,11 @@ topics:
           sha256: 602cbb64b5baaf18e4b29b3679563efd60dd6419e4b0b0b0d69bb5b356ac93db
           lines: 183
         src/pyArchimate/view/layout/__init__.py:
-          sha256: 188b03e7bf3563554ffd988175a3f35ff8966149d8dd6054af0c244eac259ed4
-          lines: 2449
+          sha256: c2f2240d21fbf52cc1612d581c55ebaba3c1535e3da798e8f3d5af135d0e6d7f
+          lines: 2458
         src/pyArchimate/view/layout/core.py:
-          sha256: c3182ac401cff8b6c801afe65b928c5e34e783d8f32544a7ababf19bd36bc78c
-          lines: 186
+          sha256: 4d307317b9fe999768b93d86ff69eff961d6cc8a2c6ea2b7be62abd8e13b46a0
+          lines: 218
         src/pyArchimate/view/layout/routing/__init__.py:
           sha256: e4dcad96bde11b1f3d5923a9b5cd3eb82e35faaaf390a9945f34372619139614
           lines: 3
@@ -101,18 +101,18 @@ topics:
   overview:
     title: Project Overview
     page: wiki/overview.md
-    built: '2026-12-03'
+    built: '2026-12-04'
     sources:
       files:
         AI.md:
-          sha256: 28b73518c9fccdf2ed5f5d724054539a8aec18e4d3df0b256402fd218fd11d09
+          sha256: f8bbc956b17fdc497cf122d0aac5542b2172487ecb420cf3afece138a1bfc63e
           lines: 690
         CHANGELOG.md:
           sha256: da607803fe69f652fc4ed5cb1214182af06ac7ecc19e715171ccefae00f39c72
           lines: 620
         README.md:
-          sha256: aaf32ba44ab66f61d1abe36778c1c4f4d32cb70f4874b7753f96a1b75b99411d
-          lines: 129
+          sha256: 2297915a42ea10a9abe81b9ef85e5921c1ded518b9c2baed2ec53c1dc5d224db
+          lines: 128
         docs/architecture.rst:
           sha256: e3afd234fa36af3f4cfd9077d2ed21d69ea61d5aa9ec8dadfd77215029de2816
           lines: 126
@@ -366,12 +366,12 @@ topics:
   layout:
     title: View Auto-Layout
     page: wiki/layout.md
-    built: '2026-12-03'
+    built: '2026-12-04'
     sources:
       files:
         docs/features/layout.rst:
-          sha256: be257a8b8a671c399baa95d9f2815eafe596a5c6a9301544014cda6f77527b6f
-          lines: 406
+          sha256: a7cf1283ce307603cc0a6341afbb194f2e4b3189c42a04c6fc34c8c14d0dadb9
+          lines: 429
         specs/011-view-auto-layout/ARCHITECTURE.md:
           sha256: e3a3d89be54a11f1c2e519ef4b2e88156800f182f4fcf91f8d40e9a79b8e7309
           lines: 373
@@ -400,8 +400,8 @@ topics:
           sha256: 9b32e7dbed58c7b0b72765a132a9b5078764302003930880fd75ecc46a8ab71d
           lines: 167
         src/pyArchimate/view/layout/core.py:
-          sha256: c3182ac401cff8b6c801afe65b928c5e34e783d8f32544a7ababf19bd36bc78c
-          lines: 186
+          sha256: 4d307317b9fe999768b93d86ff69eff961d6cc8a2c6ea2b7be62abd8e13b46a0
+          lines: 218
         src/pyArchimate/view/layout/layout_engine.py:
           sha256: ca2a92c798469ef3824f13c70bcc897989488100d36726a6117b3387388f333f
           lines: 223
@@ -492,15 +492,15 @@ topics:
   code-quality:
     title: Code Quality and Tooling
     page: wiki/code-quality.md
-    built: '2026-12-03'
+    built: '2026-12-04'
     sources:
       files:
         .pre-commit-config.yaml:
-          sha256: d09480d0a2ce37eba66db9af655bd0dd03c21459180fca8242b6782872f4ccac
-          lines: 85
+          sha256: 0b3da6d897435a3c30f22d1f09845de2d72084590cf57987ff23a87ed1c04a0a
+          lines: 89
         how_to_build.md:
-          sha256: 3b45cb42b9808ddd9118d3d58ecf4258a581a6c50c05dcb8898005d33b7c29e4
-          lines: 189
+          sha256: 39fd849240346d42a57d7fe61c36521ce152c301e0e8c2b75274086e37ff3180
+          lines: 196
         scripts/README.md:
           sha256: 03db94a597861ea3b0badf8e4d9611d6a2b3a4edc8a4fc92c1e6cf1289e74b5b
           lines: 157

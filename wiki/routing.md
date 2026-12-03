@@ -1,6 +1,6 @@
 ---
 title: Connection Routing
-generated: 2026-12-03
+generated: 2026-12-04
 generator: claude-opus-5-5
 sources:
 - docs/features/layout.rst
@@ -45,7 +45,10 @@ orthogonal polyline that avoids the nodes; it never moves nodes unless explicitl
 and returns a `LayoutResult` with counts and warnings (`specs/013-layout-routing-refactor/spec.md`
 §Functional Requirements FR-010–FR-012, FR-021; `src/pyArchimate/view/layout/__init__.py:495-541`).
 It is independent of `auto_layout`, which only moves nodes; `apply_layout` chains the two for
-backward compatibility (`specs/013-layout-routing-refactor/research.md` §R-001).
+backward compatibility (`specs/013-layout-routing-refactor/research.md` §R-001). Routing is
+always orthogonal: `apply_layout` reports `quality_metrics["routing_style"] == "orthogonal"`,
+and the `LayoutConfig.routing_style` option is deprecated and ignored since feature 020
+(`src/pyArchimate/view/layout/__init__.py:1805-1897`; `docs/features/layout.rst` §Routing Styles).
 
 The router grew in three features:
 
@@ -77,7 +80,7 @@ The router grew in three features:
 
 ## Configuration
 
-`RoutingConfig` (`src/pyArchimate/view/layout/core.py:113-162`):
+`RoutingConfig` (`src/pyArchimate/view/layout/core.py:145-194`):
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -123,7 +126,7 @@ The router grew in three features:
 
 With `strict_invariants`, each post-processing stage is checked for diagonals and the first
 offending stage is named in a `RoutingInvariantError` (`src/pyArchimate/view/layout/__init__.py:992-1006`;
-`src/pyArchimate/view/layout/core.py:8`).
+`src/pyArchimate/view/layout/core.py:22`).
 
 ### Path search
 

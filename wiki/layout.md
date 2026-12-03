@@ -1,6 +1,6 @@
 ---
 title: View Auto-Layout
-generated: 2026-12-03
+generated: 2026-12-04
 generator: claude-opus-5-5
 sources:
 - docs/features/layout.rst
@@ -40,7 +40,7 @@ wrapper (`specs/013-layout-routing-refactor/research.md` §R-001).
 All functions return a `LayoutResult` with `success`, counts, `layout_time_ms`,
 `quality_metrics`, `warnings` and `error_message`. Errors go into the result instead of being
 raised; only invalid configuration raises `ValueError` (`docs/features/layout.rst` §Error
-Handling; `src/pyArchimate/view/layout/core.py:165-178`).
+Handling; `src/pyArchimate/view/layout/core.py:197-210`).
 
 ## Layer order
 
@@ -64,7 +64,7 @@ Constraints).
    horizontal ones (`src/pyArchimate/view/layout/layout_engine.py:93-175`).
 3. A node with at least `high_degree_threshold` (default 5) connections gets its own
    sub-row, with one empty cell on each side, so its connections have room to route
-   (`src/pyArchimate/view/layout/core.py:33-60`).
+   (`src/pyArchimate/view/layout/core.py:47-74`).
 4. A node larger than one cell widens its column or row to a whole number of cells
    (`src/pyArchimate/view/layout/layout_engine.py:207`).
 
@@ -72,7 +72,7 @@ Excluded elements (`excluded_element_ids`) keep their positions.
 
 ## Algorithm classes (011)
 
-- **Force-directed** (default) is a spring-embedder: nodes repel each other, connected
+- **Force-directed** is a spring-embedder: nodes repel each other, connected
   nodes attract, and damping reduces oscillation. It stops early once every node moves less
   than 0.01 px. Use it for general graphs (`docs/features/layout.rst` §Force-Directed Layout;
   `specs/011-view-auto-layout/ARCHITECTURE.md` §Algorithm Implementations).
@@ -81,9 +81,15 @@ Excluded elements (`excluded_element_ids`) keep their positions.
   (`docs/features/layout.rst` §Hierarchical Layout).
 
 Both are pluggable behind an algorithm base class and registry and are called directly:
-`get_algorithm("hierarchical")().apply(view, LayoutConfig(...))`. `apply_layout` does **not**
-use them; it only validates `config.algorithm` and reports it in `algorithm_used`
-(`docs/features/layout.rst` §Algorithms; `src/pyArchimate/view/layout/__init__.py:1804-1890`).
+`get_algorithm("hierarchical")().apply(view, LayoutConfig(...))`, followed by `auto_route`
+because they only place nodes. `apply_layout` does **not** use them: it always runs the grid
+layout and reports `algorithm_used="auto_layout"` (`docs/features/layout.rst` §Algorithms;
+`src/pyArchimate/view/layout/__init__.py:1805-1897`).
+
+The user guide lists their known limitations: both return `success=False` on views that
+contain items without an ArchiMate element type (notes, groups), the force-directed layout
+can leave nodes overlapping (and routing over overlaps can fail `validate_routing`), and
+neither snaps to the grid nor routes connections (`docs/features/layout.rst` §Algorithms).
 They are configured by a `LayoutConfig` object (`specs/011-view-auto-layout/research.md` §8;
 `specs/011-view-auto-layout/ARCHITECTURE.md` §Extension Points).
 
@@ -102,11 +108,11 @@ be called repeatedly to step back through several operations
 
 ## Configuration
 
-`LayoutConfig` (`src/pyArchimate/view/layout/core.py:33-112`):
+`LayoutConfig` (`src/pyArchimate/view/layout/core.py:47-142`):
 
 | Field | Default | Used by |
 |---|---|---|
-| `algorithm` | `"force_directed"` | algorithm classes (`"hierarchical"` also accepted); reported only by `apply_layout` |
+| `algorithm` | `None` | **deprecated** (see below); ignored |
 | `spacing` / `margin` | 50 / 20 px | `spacing`: algorithm classes; `margin`: grid offset in `auto_layout`; validated to `(0, 500]` / `[0, 500]` |
 | `alignment` | `"free"` | `"grid"` snaps to `grid_size` |
 | `grid_size` | 80 | `auto_layout` cell size, grid snapping |
@@ -115,7 +121,18 @@ be called repeatedly to step back through several operations
 | `high_degree_threshold` | 5 | `auto_layout` |
 | `excluded_element_ids` | `[]` | elements left in place |
 | `node_size_constraints` | `{}` | min/max width and height |
-| `routing_style` | `"orthogonal"` | only the low-level `generate_polyline` helper (`"mixed_45"` allows 45°); `auto_route` is always orthogonal |
+| `routing_style` | `None` | **deprecated** (see below); ignored, routing is always orthogonal |
+
+### Deprecated options (feature 020)
+
+`algorithm` and `routing_style` had no effect on `apply_layout`, so both were deprecated in
+2.4.0 and are removed in 3.0.0. They default to `None` (not set). Setting either one, to any
+valid value including the old default, emits one `DeprecationWarning` attributed to the
+caller's line; invalid values still raise the same `ValueError`. A value the caller sets reads
+back unchanged (`src/pyArchimate/view/layout/core.py:10-23`, `core.py:115-142`;
+`docs/features/layout.rst` §Deprecated options). The test suite turns this warning into an
+error so the library never sets the options itself (`pyproject.toml`
+`[tool.pytest.ini_options]`).
 
 ## Performance targets
 

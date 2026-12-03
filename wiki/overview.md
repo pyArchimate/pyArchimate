@@ -1,6 +1,6 @@
 ---
 title: Project Overview
-generated: 2026-12-03
+generated: 2026-12-04
 generator: claude-opus-5-5
 sources:
 - AI.md
@@ -64,7 +64,7 @@ The first four lines follow the getting-started doctest (`docs/getting-started.r
 | model, element, relationship and hierarchy API; module layout | [Model API](model-api.md) |
 | ArchiMate rules, viewpoints, notation (grouping, junctions, styles) | [ArchiMate Compliance and Notation](archimate-compliance.md) |
 | `.archimate`, Open Group `.xml`, CSV, ARIS (deprecated) | [File Formats: Readers and Writers](file-formats.md) |
-| automatic layout and formatting of views | [View Auto-Layout](layout.md) |
+| automatic layout and formatting of views; standalone layout classes | [View Auto-Layout](layout.md) |
 | orthogonal connection routing and its verifier | [Connection Routing](routing.md) |
 | SVG rendering, colours and stereotypes | [SVG Export and Visual Styling](svg-export-styling.md) |
 | relationships implied by chains | [Derived Relationships](derived-relationships.md) |
@@ -100,7 +100,10 @@ only depend downwards, and a hook checks this (see [Code Quality and Tooling](co
   double-crossing untangling, default layout grid 80.
 
 (`CHANGELOG.md`; `pyproject.toml` `version = "2.3.0"`.) The crossing-reduction work of
-feature 019 was merged after v2.3.0; see [Connection Routing](routing.md).
+feature 019 was merged after v2.3.0; see [Connection Routing](routing.md). Since then
+`README.md` no longer labels auto-layout and auto-route as BETA, and the `LayoutConfig`
+options `algorithm` and `routing_style` are deprecated because `apply_layout` ignores them
+(`AI.md` §LayoutConfig; see [View Auto-Layout](layout.md)).
 
 ## Known limitations
 

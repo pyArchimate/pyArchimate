@@ -1,6 +1,6 @@
 ---
 title: Code Quality and Tooling
-generated: 2026-12-03
+generated: 2026-12-04
 generator: claude-opus-5-5
 sources:
 - .pre-commit-config.yaml
@@ -36,15 +36,22 @@ pyArchimate enforces quality in three places:
 ## Git hooks
 
 The hooks live in `.pre-commit-config.yaml`. Install them once per clone with
-`pre-commit install --hook-type pre-commit --hook-type pre-push` (`scripts/README.md`
-§Git Hook Setup).
+`pre-commit install -f --hook-type pre-commit --hook-type pre-push`; `-f` replaces older
+hand-written hooks in `.git/hooks` instead of chaining them (`how_to_build.md` §Pre-commit
+hooks; `scripts/README.md` §Git Hook Setup).
 
 | Stage | Hooks |
 |---|---|
 | pre-commit (staged files, fast) | `ruff` lint and complexity check (autofix), `ruff-format`, `pymarkdownlnt fix`, `vulture src/ --min-confidence 80` |
-| pre-push (whole repo) | `pyright src/ tests/`, `mypy src/`, layer-boundary check, `requirements.txt` sync, `behave`, unit tests with coverage ≥ 79 %, integration tests, legacy tests |
+| pre-push (only when the pushed commits touch code) | `pyright src/ tests/`, `mypy src/`, layer-boundary check, `requirements.txt` sync, `behave`, unit tests with coverage ≥ 79 %, one run of the integration and legacy tests |
 
-(`.pre-commit-config.yaml`.) Run either stage by hand with
+(`.pre-commit-config.yaml`.) Each pre-push hook has a `files:` filter (`src/`, `tests/`,
+`scripts/`, `pyproject.toml`, `poetry.lock`), so a docs- or specs-only push skips them. The
+tests run in parallel with `pytest -n auto` (pytest-xdist) and skip tests marked `slow` —
+the corpus-wide crossing-reduction gates and the 500-node routing benchmarks — which CI still
+runs as part of the full suite; `poetry run pytest -m slow` runs them locally. A code push
+takes about 20 s (`how_to_build.md` §Pre-commit hooks; `pyproject.toml` markers). Run either
+stage by hand with
 `pre-commit run --all-files [--hook-stage pre-push]`. The older `pre_commit_checks.sh` /
 `pre_push_checks.sh` scripts are superseded and kept only for reference
 (`scripts/README.md`).
