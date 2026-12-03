@@ -11,6 +11,7 @@ import functools
 import importlib.util
 import io
 import json
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType
@@ -197,6 +198,19 @@ def test_change_budgets(pipeline: str, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_routing_time_budget() -> None:
-    _prints_off, ms_off = _fingerprint(False)
-    _prints_on, ms_on = _fingerprint(True)
-    assert ms_on <= 1.25 * ms_off, f"{ms_on:.0f} ms with crossing reduction vs {ms_off:.0f} ms without"
+    # On and off are timed alternately, view by view, so machine-speed drift during the run
+    # (other load, thermal throttling) hits both totals alike.
+    times = {False: 0.0, True: 0.0}
+    for build in _corpus():
+        for pipeline in ("route", "layout+route"):
+            for reduce in (False, True):
+                _model, view = build()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    if pipeline == "layout+route":
+                        auto_layout(view, LayoutConfig())
+                    start = time.perf_counter()
+                    auto_route(view, RoutingConfig(allow_node_move=False, reduce_crossings=reduce))
+                    times[reduce] += time.perf_counter() - start
+    assert times[True] <= 1.25 * times[False], (
+        f"{times[True]:.1f} s with crossing reduction vs {times[False]:.1f} s without"
+    )
