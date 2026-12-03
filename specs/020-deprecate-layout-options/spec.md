@@ -149,7 +149,9 @@ with version and replacement.
 - A configuration is copied or rebuilt from another one (for example with modified
   fields): the warning is emitted only if the caller sets a deprecated option, not because
   the library copies an existing value.
-- Code that reads the option values back keeps working until removal.
+- Code that reads the option values back keeps working until removal: a value the caller set
+  reads back unchanged; an option that was not set reads back as "not set" (no value) instead
+  of the old default, and the release notes say so.
 - Callers that turn warnings into errors (strict test settings) get an error at the line
   that sets a deprecated option, which is the intended signal.
 - The library's own code and tests set neither option, so the library itself emits no
