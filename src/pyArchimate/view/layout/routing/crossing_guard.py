@@ -82,13 +82,13 @@ def _segments_in(route: Sequence[Point], box: _Box) -> list[tuple[Point, Point]]
     return [(a, b) for a, b in zip(route, route[1:], strict=False) if _seg_meets(a, b, box)]
 
 
-def _crossings_in(r1: Sequence[Point], r2: Sequence[Point], box: _Box) -> int:
-    """Distinct crossing points of two routes among segments meeting ``box``.
+def _crossings_in(mine: list[tuple[Point, Point]], theirs: list[tuple[Point, Point]]) -> int:
+    """Distinct crossing points between segments ``mine`` and ``theirs`` (both already
+    restricted to the segments meeting one box).
 
     Every crossing inside ``box`` is found (both segments through it meet the box), so when
     only segments inside ``box`` change, the difference of two counts is the exact change.
     """
-    mine, theirs = _segments_in(r1, box), _segments_in(r2, box)
     return len({pt for a, b in mine for c, d in theirs if (pt := segment_crossing(a, b, c, d)) is not None})
 
 
@@ -242,7 +242,11 @@ class CrossingGuard:
     # -- cross-route checks -------------------------------------------------------------
 
     def _close_keys(
-        self, routes: Sequence[Sequence[Point]], ids: set[int], near: dict[int, _Box]
+        self,
+        routes: Sequence[Sequence[Point]],
+        ids: set[int],
+        near: dict[int, _Box],
+        theirs_cache: dict[tuple[int, int], list[tuple[Point, Point]]],
     ) -> dict[tuple[object, ...], float]:
         """Closest parallel distance (< gap) to each neighbour of a route in ``ids``.
 
@@ -281,7 +285,10 @@ class CrossingGuard:
             for cj, other in enumerate(routes):
                 if cj in ids or not other or not _boxes_meet(box, self._box_of(other)):
                     continue
-                scan(mine, _segments_in(other, box), cj)
+                key = (ci, cj)  # unchanged route: same segments before and after
+                if key not in theirs_cache:
+                    theirs_cache[key] = _segments_in(other, box)
+                scan(mine, theirs_cache[key], cj)
         return keys
 
     def _near(self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]], pad: float) -> dict[int, _Box]:
@@ -299,14 +306,23 @@ class CrossingGuard:
         after = [changed.get(i, r) for i, r in enumerate(routes)]
         ids = set(changed)
         near = self._near(routes, changed, self._gap)
-        before_keys, after_keys = self._close_keys(routes, ids, near), self._close_keys(after, ids, near)
+        cache: dict[tuple[int, int], list[tuple[Point, Point]]] = {}
+        before_keys, after_keys = self._close_keys(routes, ids, near, cache), self._close_keys(after, ids, near, cache)
         return all(k in before_keys and d >= before_keys[k] - _GAP_TOL for k, d in after_keys.items())
 
-    def _crossings_of(self, routes: Sequence[Sequence[Point]], ids: set[int], near: dict[int, _Box]) -> int:
+    def _crossings_of(
+        self,
+        routes: Sequence[Sequence[Point]],
+        ids: set[int],
+        near: dict[int, _Box],
+        theirs_cache: dict[tuple[int, int], list[tuple[Point, Point]]],
+    ) -> int:
         """Crossings that involve a route in ``ids``, counted only where they can differ.
 
         Against an unchanged route, only crossings inside the changed region ``near[ci]`` can
         differ before/after; between two changed routes every crossing is counted.
+        ``theirs_cache`` keeps the in-region segments of unchanged routes, which are the same
+        in the before and after counts.
         """
         total = 0
         for ci in sorted(ids):
@@ -316,17 +332,24 @@ class CrossingGuard:
             box = near.get(ci)
             if box is None:
                 continue
+            mine = _segments_in(routes[ci], box)  # once per changed route, not per neighbour
+            if not mine:
+                continue
             for cj, other in enumerate(routes):
                 if cj in ids or not other or not _boxes_meet(box, self._box_of(other)):
                     continue
-                total += _crossings_in(routes[ci], other, box)
+                key = (ci, cj)
+                if key not in theirs_cache:
+                    theirs_cache[key] = _segments_in(other, box)
+                total += _crossings_in(mine, theirs_cache[key])
         return total
 
     def _net_crossings(self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]]) -> int:
         after = [changed.get(i, r) for i, r in enumerate(routes)]
         ids = set(changed)
         near = self._near(routes, changed, 0.0)
-        return self._crossings_of(after, ids, near) - self._crossings_of(routes, ids, near)
+        cache: dict[tuple[int, int], list[tuple[Point, Point]]] = {}
+        return self._crossings_of(after, ids, near, cache) - self._crossings_of(routes, ids, near, cache)
 
 
 __all__ = ["CrossingGuard", "RouteSnapshot", "route_bends", "route_length"]
