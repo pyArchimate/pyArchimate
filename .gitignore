@@ -47,3 +47,6 @@ Thumbs.db
 .env
 temp/
 /reference/
+
+# wiki-librarian local semantic index
+index.sqlite

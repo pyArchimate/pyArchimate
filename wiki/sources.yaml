@@ -1,0 +1,185 @@
+# wiki/sources.yaml — declares what the wiki is built from.
+# Edit this file; everything else under wiki/ is generated.
+topics:
+- name: overview
+  title: Project Overview
+  description: What pyArchimate is, how it is organised, and how to get started.
+  sources:
+  - path: README.md
+  - path: AI.md
+  - path: docs/concepts.rst
+  - path: docs/getting-started.rst
+  - path: docs/architecture.rst
+  - path: CHANGELOG.md
+- name: model-api
+  title: Model API
+  description: Model, elements, relationships, views and their modular structure.
+  sources:
+  - path: specs/001-modularize-model/spec.md
+  - path: specs/001-modularize-model/plan.md
+  - path: specs/001-modularize-model/research.md
+  - path: specs/001-modularize-model/data-model.md
+  - path: specs/001-modularize-model/contracts/*.md
+  - path: specs/001-modularize-model/extraction-plan.md
+  - path: docs/model.rst
+  - path: docs/element.rst
+  - path: docs/relationship.rst
+  - path: docs/view.rst
+  - path: docs/api/*.rst
+  - path: docs/enums.rst
+  - path: docs/constants.rst
+  - path: docs/exceptions.rst
+  - path: docs/helpers.rst
+  - path: docs/guides/element-hierarchy.rst
+  - path: docs/guides/junction-types.rst
+  - path: docs/guides/extending.rst
+  - path: src/pyArchimate/__init__.py
+  - path: src/pyArchimate/helpers/*.py
+- name: archimate-compliance
+  title: ArchiMate Compliance and Notation
+  description: How the library follows the ArchiMate 3.x specification and its notation.
+  sources:
+  - path: specs/004-archimate-spec-compliance/spec.md
+  - path: specs/004-archimate-spec-compliance/plan.md
+  - path: specs/004-archimate-spec-compliance/research.md
+  - path: specs/004-archimate-spec-compliance/data-model.md
+  - path: specs/004-archimate-spec-compliance/contracts/*.md
+  - path: specs/004-archimate-spec-compliance/Archimategap.md
+  - path: specs/004-archimate-spec-compliance/P3_NOTATION_SPEC.md
+  - path: specs/004-archimate-spec-compliance/REMEDIATION_SUMMARY.md
+  - path: specs/005-archimate-notation-support/spec.md
+  - path: specs/005-archimate-notation-support/plan.md
+  - path: specs/005-archimate-notation-support/data-model.md
+  - path: specs/005-archimate-notation-support/contracts/*.md
+  - path: specs/005-archimate-notation-support/README.md
+  - path: src/pyArchimate/checker_rules.yml
+  - path: src/pyArchimate/viewpoint_registry.py
+- name: file-formats
+  title: 'File Formats: Readers and Writers'
+  description: Reading and writing .archimate, Open Group exchange XML, ARIS AML and CSV, and Archi fidelity.
+  sources:
+  - path: specs/006-archi-tool-compliance/spec.md
+  - path: specs/006-archi-tool-compliance/plan.md
+  - path: specs/006-archi-tool-compliance/research.md
+  - path: specs/006-archi-tool-compliance/data-model.md
+  - path: specs/006-archi-tool-compliance/contracts/*.md
+  - path: specs/006-archi-tool-compliance/ArchiToolGap.md
+  - path: specs/007-fix-writers-bugs/spec.md
+  - path: specs/007-fix-writers-bugs/plan.md
+  - path: specs/007-fix-writers-bugs/IMPLEMENTATION.md
+  - path: specs/007-fix-writers-bugs/README.md
+  - path: specs/008-fix-archimate-format-reading/spec.md
+  - path: specs/008-fix-archimate-format-reading/plan.md
+  - path: specs/008-fix-archimate-format-reading/research.md
+  - path: specs/008-fix-archimate-format-reading/data-model.md
+  - path: specs/008-fix-archimate-format-reading/contracts/*.md
+  - path: docs/archiReader.rst
+  - path: docs/archiWriter.rst
+  - path: docs/archimateReader.rst
+  - path: docs/archimateWriter.rst
+  - path: docs/arisAMLReader.rst
+  - path: docs/csvWriter.rst
+  - path: src/pyArchimate/writers/__init__.py
+  - path: src/pyArchimate/enums.py
+  - path: src/pyArchimate/constants.py
+- name: layout
+  title: View Auto-Layout
+  description: How auto_layout and the layout algorithms arrange nodes in a view.
+  sources:
+  - path: specs/011-view-auto-layout/spec.md
+  - path: specs/011-view-auto-layout/plan.md
+  - path: specs/011-view-auto-layout/research.md
+  - path: specs/011-view-auto-layout/data-model.md
+  - path: specs/011-view-auto-layout/contracts/*.md
+  - path: specs/011-view-auto-layout/ARCHITECTURE.md
+  - path: specs/011-view-auto-layout/auto-layout-specifications.md
+  - path: specs/011-view-auto-layout/LAYOUT_QUICKSTART.md
+  - path: docs/features/layout.rst
+  - path: src/pyArchimate/view/layout/core.py
+  - path: src/pyArchimate/view/layout/layout_engine.py
+- name: routing
+  title: Connection Routing
+  description: How auto_route draws orthogonal connections, verifies them and reduces crossings.
+  sources:
+  - path: docs/features/layout.rst
+  - path: specs/013-layout-routing-refactor/spec.md
+  - path: specs/013-layout-routing-refactor/plan.md
+  - path: specs/013-layout-routing-refactor/research.md
+  - path: specs/013-layout-routing-refactor/data-model.md
+  - path: specs/013-layout-routing-refactor/phase2-routing-quality.md
+  - path: specs/018-routing-orthogonal-verify/spec.md
+  - path: specs/018-routing-orthogonal-verify/plan.md
+  - path: specs/018-routing-orthogonal-verify/research.md
+  - path: specs/018-routing-orthogonal-verify/data-model.md
+  - path: specs/018-routing-orthogonal-verify/contracts/*.md
+  - path: specs/019-reduce-routing-crossings/spec.md
+  - path: specs/019-reduce-routing-crossings/plan.md
+  - path: specs/019-reduce-routing-crossings/research.md
+  - path: specs/019-reduce-routing-crossings/data-model.md
+  - path: specs/019-reduce-routing-crossings/contracts/*.md
+  - path: src/pyArchimate/view/layout/routing/*.py
+  - path: src/pyArchimate/view/layout/core.py
+  - path: src/pyArchimate/view/layout/__init__.py
+- name: svg-export-styling
+  title: SVG Export and Visual Styling
+  description: How views render to SVG, and how hierarchy and stereotypes drive styling.
+  sources:
+  - path: specs/012-enhance-svg-view/spec.md
+  - path: specs/012-enhance-svg-view/plan.md
+  - path: specs/017-stereotype-colors/spec.md
+  - path: specs/017-stereotype-colors/plan.md
+  - path: specs/017-stereotype-colors/research.md
+  - path: specs/017-stereotype-colors/data-model.md
+  - path: specs/017-stereotype-colors/contracts/*.md
+  - path: docs/guides/visual-styling.rst
+  - path: docs/hierarchy-styling-overview.rst
+  - path: docs/examples/*.rst
+  - path: src/pyArchimate/view/layout/export/svg_export.py
+- name: derived-relationships
+  title: Derived Relationships
+  description: How relationships are derived across chains of relationships, scanned and rendered.
+  sources:
+  - path: specs/015-derived-relationships/spec.md
+  - path: specs/015-derived-relationships/plan.md
+  - path: specs/015-derived-relationships/research.md
+  - path: specs/015-derived-relationships/data-model.md
+  - path: specs/015-derived-relationships/contracts/*.md
+  - path: specs/016-derivation-n-hop/spec.md
+  - path: specs/016-derivation-n-hop/plan.md
+  - path: specs/016-derivation-n-hop/research.md
+  - path: specs/016-derivation-n-hop/data-model.md
+  - path: specs/016-derivation-n-hop/contracts/*.md
+  - path: src/pyArchimate/derivation.py
+- name: code-quality
+  title: Code Quality and Tooling
+  description: Quality gates, complexity limits, SonarQube remediation and the build workflow.
+  sources:
+  - path: specs/002-sonarqube-remediation/spec.md
+  - path: specs/002-sonarqube-remediation/plan.md
+  - path: specs/002-sonarqube-remediation/research.md
+  - path: specs/002-sonarqube-remediation/data-model.md
+  - path: specs/009-quality-uplift/spec.md
+  - path: specs/009-quality-uplift/plan.md
+  - path: specs/009-quality-uplift/research.md
+  - path: specs/014-complexity-precommit/spec.md
+  - path: specs/014-complexity-precommit/plan.md
+  - path: specs/014-complexity-precommit/data-model.md
+  - path: specs/014-complexity-precommit/contracts/*.md
+  - path: how_to_build.md
+  - path: scripts/README.md
+  - path: .pre-commit-config.yaml
+- name: documentation
+  title: Documentation System
+  description: How the Sphinx docs, AI.md and diagrams are produced and organised.
+  sources:
+  - path: specs/003-ai-documentation/spec.md
+  - path: specs/003-ai-documentation/plan.md
+  - path: specs/003-ai-documentation/research.md
+  - path: specs/003-ai-documentation/data-model.md
+  - path: specs/010-restructure-sphinx-docs/spec.md
+  - path: specs/010-restructure-sphinx-docs/plan.md
+  - path: specs/010-restructure-sphinx-docs/research.md
+  - path: specs/010-restructure-sphinx-docs/data-model.md
+  - path: docs/diagrams/README.md
+  - path: docs/index.rst
+  - path: scripts/generate_ai_docs.py

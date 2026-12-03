@@ -1,0 +1,580 @@
+generated: '2026-12-03'
+generator: claude-opus-5-5
+topics:
+  routing:
+    title: Connection Routing
+    page: wiki/routing.md
+    built: '2026-12-03'
+    sources:
+      files:
+        docs/features/layout.rst:
+          sha256: 14b85b8b90daba2ff7d6f5627e2bd525018ef02afc70413b2c19a815b52fb657
+          lines: 377
+        specs/013-layout-routing-refactor/data-model.md:
+          sha256: f5da829370c13882b35b6404b619735e1815a8e155b7d566c3016d9a87fd54ea
+          lines: 185
+        specs/013-layout-routing-refactor/phase2-routing-quality.md:
+          sha256: 64622714e303110ac8b28b31dc1c974a08cc4dc0e61cdbcd4c708a6830fe3f4e
+          lines: 408
+        specs/013-layout-routing-refactor/plan.md:
+          sha256: 123cd1d2d83c3908a078811edb0c96889d15ae6f96ae4e8daa1855c67cd963df
+          lines: 151
+        specs/013-layout-routing-refactor/research.md:
+          sha256: 9ce125f684ec0ad8eabdd83034d57192386452e5dd39567b27afdb4eb964d2d7
+          lines: 79
+        specs/013-layout-routing-refactor/spec.md:
+          sha256: ee90a0cbc186645d795e028a4e9eb1d36fc43200436819969be472e234790fea
+          lines: 262
+        specs/018-routing-orthogonal-verify/contracts/validate_routing.md:
+          sha256: 1baae228db1af2052661c391071c3216026d7c60042e5e60337e442ad4a557cd
+          lines: 33
+        specs/018-routing-orthogonal-verify/data-model.md:
+          sha256: be2971f632709ffb35548e14494cdefb5258a9e44b026e235486605160086b84
+          lines: 42
+        specs/018-routing-orthogonal-verify/plan.md:
+          sha256: 4926f4165d3778d81ce61f3a0a2beaf364888921cd0b573147ffc37717feea46
+          lines: 109
+        specs/018-routing-orthogonal-verify/research.md:
+          sha256: 8a928f95148e3daea5059f95c57bbf37a62efe7869052238e9048b33a550e8e5
+          lines: 72
+        specs/018-routing-orthogonal-verify/spec.md:
+          sha256: 3a93babc339964c7a30478a3fd6459a90c6d6b98e172664589451ce076dece99
+          lines: 96
+        specs/019-reduce-routing-crossings/contracts/routing-crossings.md:
+          sha256: b3268a3777c68031ebd1d943c28d96228eb870aaa87e631aab14c9f0cccf0e89
+          lines: 56
+        specs/019-reduce-routing-crossings/data-model.md:
+          sha256: b207a676ce903599042078378c9fc26cd7d98ae86e23baeef1cd02db04445ee5
+          lines: 63
+        specs/019-reduce-routing-crossings/plan.md:
+          sha256: 15da9acf4be6ac1c7db577eff0286963bc3668eca06e7be51c007a0a8c09d7a8
+          lines: 171
+        specs/019-reduce-routing-crossings/research.md:
+          sha256: 9d072a7ac04be27bc252e581e54a02b3df4be08dc10067e8737f65a241871cac
+          lines: 117
+        specs/019-reduce-routing-crossings/spec.md:
+          sha256: 602cbb64b5baaf18e4b29b3679563efd60dd6419e4b0b0b0d69bb5b356ac93db
+          lines: 183
+        src/pyArchimate/view/layout/__init__.py:
+          sha256: 30b97638241341fb85292dd3d553054c158c4c49e8b49889a913099d1e5fc80d
+          lines: 2448
+        src/pyArchimate/view/layout/core.py:
+          sha256: c3182ac401cff8b6c801afe65b928c5e34e783d8f32544a7ababf19bd36bc78c
+          lines: 186
+        src/pyArchimate/view/layout/routing/__init__.py:
+          sha256: e4dcad96bde11b1f3d5923a9b5cd3eb82e35faaaf390a9945f34372619139614
+          lines: 3
+        src/pyArchimate/view/layout/routing/crossing_guard.py:
+          sha256: cec9045e5a79baa074422904ebd5edc191d470714f7a1400d10d360a652f8327
+          lines: 355
+        src/pyArchimate/view/layout/routing/crossings.py:
+          sha256: cfac407e3399ef33d7442fff80bd9ae1bbcc1508f2abe5c258d0a6e2d63d1e1b
+          lines: 334
+        src/pyArchimate/view/layout/routing/double_crossings.py:
+          sha256: d2c69d5ce638b8a571e7aa228e5d288a09195b68952c5eec832ffbc5a79cbbd6
+          lines: 240
+        src/pyArchimate/view/layout/routing/edge_fans.py:
+          sha256: bf089e832ebe6c7622d6ff14d83af51777d8d675fc4f986c9deb1f17bd4c6fd6
+          lines: 596
+        src/pyArchimate/view/layout/routing/fallback.py:
+          sha256: bd9c520289a720351fed3b9f94da6d85708023bfeab26b30a9ee51a69149c323
+          lines: 111
+        src/pyArchimate/view/layout/routing/label_placement.py:
+          sha256: 8ae1a0cbb2486cd6754834802ed5417f97cdccaa2ddf819738cf36a5d0c7209d
+          lines: 223
+        src/pyArchimate/view/layout/routing/layer_constraints.py:
+          sha256: 6d70ed310c665b6821bc7e80573cd39a075c58e36410bbb924a9fdee4d72853b
+          lines: 207
+        src/pyArchimate/view/layout/routing/obstacle_map.py:
+          sha256: 8dfc869d63caf93ac7ac0d7e30dc5ebc0e1e1a440d8c513f89ef0feb3d11e6cd
+          lines: 433
+        src/pyArchimate/view/layout/routing/orthogonal.py:
+          sha256: 6e8dfbd0ebc3319161b2111cc7d4dccc0d2f326e017825e7a841dba958e0f1bf
+          lines: 230
+        src/pyArchimate/view/layout/routing/segment_separation.py:
+          sha256: 63c0b67b05d722bcb31dfaf6ace9a7a03caa19203db6e7c372ab62ed79470678
+          lines: 1172
+        src/pyArchimate/view/layout/routing/validation.py:
+          sha256: 06e4bcb054cf2b1346981956c4a64a3677b72cec29940d5b1917d06cff9952dc
+          lines: 767
+      urls: {}
+  overview:
+    title: Project Overview
+    page: wiki/overview.md
+    built: '2026-12-03'
+    sources:
+      files:
+        AI.md:
+          sha256: 5c6394cd8735d70b12aa4f11d9ee0ca7d8248460d34cedd62436907ecc947000
+          lines: 690
+        CHANGELOG.md:
+          sha256: da607803fe69f652fc4ed5cb1214182af06ac7ecc19e715171ccefae00f39c72
+          lines: 620
+        README.md:
+          sha256: c944107277c31e5231273f1209e1bdaa2c1245ed9d470c3ef6c9ad6d960ae70d
+          lines: 127
+        docs/architecture.rst:
+          sha256: e3afd234fa36af3f4cfd9077d2ed21d69ea61d5aa9ec8dadfd77215029de2816
+          lines: 126
+        docs/concepts.rst:
+          sha256: 68a8163baf938b25535b893eb2e40729d2d92002706ffa4d0824c76fb72e3817
+          lines: 196
+        docs/getting-started.rst:
+          sha256: 75bf91bc7560b0bbdfaf080ee1ffdebdab93a9915946d09092b2c8925751d223
+          lines: 52
+      urls: {}
+  model-api:
+    title: Model API
+    page: wiki/model-api.md
+    built: '2026-12-03'
+    sources:
+      files:
+        docs/api/element.rst:
+          sha256: ca302c0ee4c2e0bb5515a86092be101caf477c15ffa7e7b71de881d74c38106f
+          lines: 293
+        docs/api/model.rst:
+          sha256: f18a8c8a3da7c5b0b6493974d405c79de2d41aca4953cc535f2ba71c5f506c64
+          lines: 324
+        docs/api/viewpoints.rst:
+          sha256: 162c8d6c31c51f1fcf3fd65c48eee4ae75f9a96214c0bf0628bb7f0ab7e9d890
+          lines: 167
+        docs/constants.rst:
+          sha256: 281d4468d543c098761275a71a81836fed75ddc126f5e1ec69318808c247a895
+          lines: 14
+        docs/element.rst:
+          sha256: 8344d564f8aa7d3381aafb351995c82ed543c413b01511dbb7c8f3c610523f64
+          lines: 14
+        docs/enums.rst:
+          sha256: 4a95abbd7872f269e56b0f857c05d5e83f26d7e126cc488bcd943d8eff6617a6
+          lines: 26
+        docs/exceptions.rst:
+          sha256: f0ee269cbcda06fb4d7d2fa5f44aae3bd06467145cc67e97b10157e1579848d7
+          lines: 14
+        docs/guides/element-hierarchy.rst:
+          sha256: bfa009e64d5c144d4820ac54d69df1f806b1b2df11e799c0a1a3d3e47ba54fba
+          lines: 230
+        docs/guides/extending.rst:
+          sha256: ef3e15acc41e434c44be83709f8e158a61e2b15473e402d8244a2243d017802d
+          lines: 235
+        docs/guides/junction-types.rst:
+          sha256: 60c2de03b9de602df69aab3ebeaad1ccb08fc8746515aa486a61a9e99a83f028
+          lines: 240
+        docs/helpers.rst:
+          sha256: e912104601b93ca65bd3597198d17900e1fff92e2cb0bd43e8e05f61fb9f98c2
+          lines: 38
+        docs/model.rst:
+          sha256: cb0d6bf8afab52c505491d101b437f2d60411636de6ca5fdb2bab66c9ae8835b
+          lines: 14
+        docs/relationship.rst:
+          sha256: efd1e0a35fc93791759ea4ca5545f05f4189b0534c8339f7a820da7fe6a85fb2
+          lines: 15
+        docs/view.rst:
+          sha256: 11dd06c446cc2ef33188707d91ce9c52e8c87ea6f9806242fa876b6498dd773b
+          lines: 17
+        specs/001-modularize-model/contracts/pyarchimate-api.md:
+          sha256: a618f1f0d4bc66ad0ac2dbdd7e4273ce25356060b47fc2ca8ad742257e2267c8
+          lines: 21
+        specs/001-modularize-model/data-model.md:
+          sha256: b1e1cc9580ceb6309caea0e4b698cfc4308163a284e7bc63bcbb79cccd9e0dbb
+          lines: 37
+        specs/001-modularize-model/extraction-plan.md:
+          sha256: 2c0e9154cee7150dca7944ee5c1a8e7b5f639e89c58e3e33a7c5d14afc3334fa
+          lines: 293
+        specs/001-modularize-model/plan.md:
+          sha256: be6ba896b0491cfc8ea8d4dca91e0ce8e30dd17071a9d2de159b6f9c21a697e8
+          lines: 84
+        specs/001-modularize-model/research.md:
+          sha256: 4e85e1cdbd7f080f38b85b4d660aa497ede965673b6ca8c2d9ceb7c3213ee948
+          lines: 16
+        specs/001-modularize-model/spec.md:
+          sha256: e10d821dec1fb98a5eae9119471ba5832e2402786846101d39953c7761a2e1e8
+          lines: 371
+        src/pyArchimate/__init__.py:
+          sha256: e8ce0b3b47c1114553ced302f285bf73fb54866371ede47e22219a54a1c67148
+          lines: 20
+        src/pyArchimate/helpers/__init__.py:
+          sha256: 8535727448d788597491ab946e4172f752ad8f5804e0159041008a1eebe0de14
+          lines: 24
+        src/pyArchimate/helpers/diagram.py:
+          sha256: af2c503bdfebd8009ad78daf68f0a6ce58f671322d771251a71d94e06187af10
+          lines: 56
+        src/pyArchimate/helpers/logging.py:
+          sha256: 7201b95fe540557491699cde6eed1c425f4cf526600ce18e8750c56adeece73a
+          lines: 8
+        src/pyArchimate/helpers/parsing.py:
+          sha256: ccf8457298275112e2b0253f7431896f7b0243dfeed57296eb097bc8c090b298
+          lines: 95
+        src/pyArchimate/helpers/properties.py:
+          sha256: 1b78d23130c72040230bad4d2c429bf5be65e69cfa0ca6e62c0f4b19cf8e6387
+          lines: 35
+      urls: {}
+  archimate-compliance:
+    title: ArchiMate Compliance and Notation
+    page: wiki/archimate-compliance.md
+    built: '2026-12-03'
+    sources:
+      files:
+        specs/004-archimate-spec-compliance/Archimategap.md:
+          sha256: 5f6b659b71fbb095a844101483ad950048ac95e322bbde8c8b507fa83c73d4b8
+          lines: 112
+        specs/004-archimate-spec-compliance/P3_NOTATION_SPEC.md:
+          sha256: 610193b663b517dd72fa012b10b831e1e949d336f56502501b06b357ee88aaa3
+          lines: 395
+        specs/004-archimate-spec-compliance/REMEDIATION_SUMMARY.md:
+          sha256: 8320a516ab5b3ac0f2799025cce81f2a9ba6cba41521bf6896f6ca92f34a1eaf
+          lines: 147
+        specs/004-archimate-spec-compliance/contracts/business-interaction-element.md:
+          sha256: 46d2dba58595939264ef28c93c183703274606ce0d9a02b020da5b4a3df8bfdc
+          lines: 157
+        specs/004-archimate-spec-compliance/contracts/grouped-elements.md:
+          sha256: e5e99c40d48c61ef15eb7fb23437234f76ebc00a9c56c88bc42ef134e9281c05
+          lines: 121
+        specs/004-archimate-spec-compliance/contracts/influence-strength-field-mapping.md:
+          sha256: a6531b219af13146a056a9eb0efa951219aadc80f9292022ecde0777061107cc
+          lines: 234
+        specs/004-archimate-spec-compliance/contracts/junctions.md:
+          sha256: ed1cc6be3a9605592a7acdde6d64800f499256e56a19311718d0a9367c18dc2a
+          lines: 132
+        specs/004-archimate-spec-compliance/contracts/relationship-documentation-preservation.md:
+          sha256: 8df2a5cc61511ef4118d2563baaaa6e3474b35fac48fdb2beb8e4faf81e05b7e
+          lines: 343
+        specs/004-archimate-spec-compliance/contracts/viewpoint-associations.md:
+          sha256: ee729ba273071e031d0cfeeb232f8a5a84560aa09287e761668b8d809700c260
+          lines: 320
+        specs/004-archimate-spec-compliance/contracts/visual-properties.md:
+          sha256: f060f7b2b06696e0236cc8daba629291a01360c74fb0ca1e664aa285fcc44841
+          lines: 143
+        specs/004-archimate-spec-compliance/data-model.md:
+          sha256: 9e9b1aed62a7381097c972caa3abcfb99ab33ec2f8778a5ec2884eebe6bc4ca5
+          lines: 269
+        specs/004-archimate-spec-compliance/plan.md:
+          sha256: 0486468401d96942195f7d700d42ca7e9e3f70a04d29621da9500ccdc6a8807e
+          lines: 184
+        specs/004-archimate-spec-compliance/research.md:
+          sha256: 8207e3b80a498389f99743543665980365454d13131bbab085b7530c46386c7c
+          lines: 182
+        specs/004-archimate-spec-compliance/spec.md:
+          sha256: 290662623aa7d20e1d31afe64a502046370f4f4eee94a49de7155196c13c8861
+          lines: 248
+        specs/005-archimate-notation-support/README.md:
+          sha256: 996b38d9adeefc556cfa191e6ff50a0defdef9ef0833749be22d15fff6e1a378
+          lines: 128
+        specs/005-archimate-notation-support/contracts/grouping-api.md:
+          sha256: 7bf9a83ebbc1c7aed5e721e4b83e076695488de044260de71adbba096283b4b3
+          lines: 389
+        specs/005-archimate-notation-support/contracts/visual-style-api.md:
+          sha256: 0cc157a677fe8f9f15bb6fb8efa07fe0c6a7639f49ffdf492ba81df77891ca9e
+          lines: 420
+        specs/005-archimate-notation-support/data-model.md:
+          sha256: ed6aab30c7b097fa362b88ff88d332b990ff3a839a3f38fc734f7a79e0355e64
+          lines: 549
+        specs/005-archimate-notation-support/plan.md:
+          sha256: 5ad267630e370c73fe957dafa61bf76d633f3aea9d2f0b5195087d729cdd1e41
+          lines: 104
+        specs/005-archimate-notation-support/spec.md:
+          sha256: afd9fff482eece3748fb52e9557a485fd7f9679d8f4cdc8db3cf5779caaba68c
+          lines: 263
+        src/pyArchimate/checker_rules.yml:
+          sha256: 6dafbcf41e56961fcbaeb37bc65058b177eac3620600e5ac98e5966e2a665e1d
+          lines: 4205
+        src/pyArchimate/viewpoint_registry.py:
+          sha256: 08781309c1e039ea0f2fd3839da9cfff95f7810d0aadcfe2be82e0ccd2a57e10
+          lines: 40
+      urls: {}
+  file-formats:
+    title: 'File Formats: Readers and Writers'
+    page: wiki/file-formats.md
+    built: '2026-12-03'
+    sources:
+      files:
+        docs/archiReader.rst:
+          sha256: 3df0e7be7c50898a55b5a1fcc638336229c58b28ecf498904dc23e6bbd160189
+          lines: 12
+        docs/archiWriter.rst:
+          sha256: e87aaec543b772267ed77b09228777e6b232338b0da8c8873dc1953c86f25846
+          lines: 12
+        docs/archimateReader.rst:
+          sha256: e999f637b4f210e11f0c437de044360648f2de1ad0bbeec6062b050074311eca
+          lines: 13
+        docs/archimateWriter.rst:
+          sha256: 4b43fa2738ed1a44ba83e9cee93a9d9d2c9d214eb438a015a507e1dbf54a5941
+          lines: 12
+        docs/arisAMLReader.rst:
+          sha256: a18a80d17d823330248f1de45f2c156cf7be26c7e6e51d8a99ec496d4f97b914
+          lines: 21
+        docs/csvWriter.rst:
+          sha256: 1ff0dca4adfb2a3e279e09bcbdf53ee8513b5486a80efcbae54148ee07590e88
+          lines: 12
+        specs/006-archi-tool-compliance/ArchiToolGap.md:
+          sha256: f475ad8d3906a5773af7371b1b0369745f94224b6815d78c7d2db47792afb163
+          lines: 51
+        specs/006-archi-tool-compliance/contracts/boolean-handling.md:
+          sha256: c67509c373ead05fbcfe727d04963a121d5ee843ee7fca7645af613ff5d97d8d
+          lines: 119
+        specs/006-archi-tool-compliance/contracts/documentation-extraction.md:
+          sha256: f80b24450949df350959e6ee859c625f1930c01365b3e4a42d2141a25cb6c71f
+          lines: 188
+        specs/006-archi-tool-compliance/data-model.md:
+          sha256: bfc98876c3dbfd72dea906a4b0be26b39e51aea245cb14737e74a9dd1b9f869f
+          lines: 156
+        specs/006-archi-tool-compliance/plan.md:
+          sha256: c668b354505d48fda2283afe471ce47e3b58578dcffb80bf76930844799f3514
+          lines: 200
+        specs/006-archi-tool-compliance/research.md:
+          sha256: 3366da3036b79d573cbdcda5a3c781ef22c1ef023dad5d15e67026be76327140
+          lines: 125
+        specs/006-archi-tool-compliance/spec.md:
+          sha256: e1e23fc7d3691f14a42fe633cd9befb470191bf304d25500db4f15b0fed099ee
+          lines: 126
+        specs/007-fix-writers-bugs/IMPLEMENTATION.md:
+          sha256: 67e605621bc7b98bda5fcc3bccb80f8437a2e7aa4314be5eaa2f9dff75db3be5
+          lines: 135
+        specs/007-fix-writers-bugs/README.md:
+          sha256: 6e4928047bde1dae71491787d77c7c1bb8e97ffdbb1fab08563f3f587ff2f76f
+          lines: 47
+        specs/007-fix-writers-bugs/plan.md:
+          sha256: 90ac40ce7698efd10b1262fca76535782eec1e3c72a6842919d9df03fd6eac83
+          lines: 140
+        specs/007-fix-writers-bugs/spec.md:
+          sha256: 1063a6175538189e146149fe2950ac2d9facf936eeab665a6ee7af6b01f735a6
+          lines: 81
+        specs/008-fix-archimate-format-reading/contracts/api-contract.md:
+          sha256: dc08d5a58631b858d80c23b8a732d5c1f019ee4b9ec37e8d9f20aa4c2aed89ba
+          lines: 112
+        specs/008-fix-archimate-format-reading/data-model.md:
+          sha256: d7bd8900cfcc4fedef0c5c0f6a361979d439cc02982eede8f3c0be98ceea5e2c
+          lines: 154
+        specs/008-fix-archimate-format-reading/plan.md:
+          sha256: 5ad267630e370c73fe957dafa61bf76d633f3aea9d2f0b5195087d729cdd1e41
+          lines: 104
+        specs/008-fix-archimate-format-reading/research.md:
+          sha256: 8d4296d5f9ca967cb098ff518fa5ff3f6f48cd602ac4c688d984cb187c1d96d5
+          lines: 100
+        specs/008-fix-archimate-format-reading/spec.md:
+          sha256: 4c83096873cbc8b36e47f9cd11f389c52a8060fb0630a6dff441bfceed8bc1b8
+          lines: 61
+        src/pyArchimate/constants.py:
+          sha256: 193adf1407c52729f82d45ca53d90f4823d7debdb2b731533c17171719c24030
+          lines: 353
+        src/pyArchimate/enums.py:
+          sha256: 46defa22546b754199c456916ebc2990e06656298287568cef20cb3073372bb2
+          lines: 183
+        src/pyArchimate/writers/__init__.py:
+          sha256: bec319584eaeda1ffe20fc0bf0c61a69375f6ac8a3fbea30ef4dda53b667352d
+          lines: 90
+      urls: {}
+  layout:
+    title: View Auto-Layout
+    page: wiki/layout.md
+    built: '2026-12-03'
+    sources:
+      files:
+        docs/features/layout.rst:
+          sha256: 14b85b8b90daba2ff7d6f5627e2bd525018ef02afc70413b2c19a815b52fb657
+          lines: 377
+        specs/011-view-auto-layout/ARCHITECTURE.md:
+          sha256: e3a3d89be54a11f1c2e519ef4b2e88156800f182f4fcf91f8d40e9a79b8e7309
+          lines: 373
+        specs/011-view-auto-layout/LAYOUT_QUICKSTART.md:
+          sha256: 75fbce7fc4ab32ed1cf576638353c5ef74bb4d0e4d409e3050d6c5135da1f806
+          lines: 290
+        specs/011-view-auto-layout/auto-layout-specifications.md:
+          sha256: 49ba83ce5d6f9aaf1eb66de66eeea975343f3b3cfc8b70ad41a9c5dec577922a
+          lines: 464
+        specs/011-view-auto-layout/contracts/layout-api.md:
+          sha256: ff089b2a735638312b209c2dcf6709c0eb0a03d9106d7e633901489222409fc7
+          lines: 298
+        specs/011-view-auto-layout/contracts/svg-export.md:
+          sha256: cf64038fbcd4105e69e72ae572be5d22900ab088a83499fc92fb0057479e7de0
+          lines: 369
+        specs/011-view-auto-layout/data-model.md:
+          sha256: fdbabf7770933f131a562d6d459c2a0da970b19c448c804f4b2cb6f1ecca688e
+          lines: 295
+        specs/011-view-auto-layout/plan.md:
+          sha256: e0391b627cd03268c67e8e3f7079bb001b0d8d0ce3e02285282eeee6d39c3268
+          lines: 111
+        specs/011-view-auto-layout/research.md:
+          sha256: 1bf817c235dc9e3628af1279ebe2b4f59b56372403c3b21fc6cfa14626e3d3fd
+          lines: 207
+        specs/011-view-auto-layout/spec.md:
+          sha256: c10fbeffea6e3c3bfa009b2045e0ebfaf8d518c55044fa22fe80b7062ae2d973
+          lines: 165
+        src/pyArchimate/view/layout/core.py:
+          sha256: c3182ac401cff8b6c801afe65b928c5e34e783d8f32544a7ababf19bd36bc78c
+          lines: 186
+        src/pyArchimate/view/layout/layout_engine.py:
+          sha256: ca2a92c798469ef3824f13c70bcc897989488100d36726a6117b3387388f333f
+          lines: 223
+      urls: {}
+  svg-export-styling:
+    title: SVG Export and Visual Styling
+    page: wiki/svg-export-styling.md
+    built: '2026-12-03'
+    sources:
+      files:
+        docs/examples/hierarchy_examples.rst:
+          sha256: 905c5dc0324f9aff2e0073857809ae472072102db9e2ee24137f7c8535175bd6
+          lines: 232
+        docs/examples/styling_examples.rst:
+          sha256: 549837bf9ef98290f1a1d54ee0f9b83da7ee37f5ea1a0e4bc2df94ef585e5a5d
+          lines: 231
+        docs/guides/visual-styling.rst:
+          sha256: daa6f8369614ffd4419ace60fd82830d5c48c4f99f726f0015ec6fda4af20897
+          lines: 271
+        docs/hierarchy-styling-overview.rst:
+          sha256: aef7a0707be56b428420054a415fb7dc61589e84e2b9e8dd8a5a8fa460e1bdf0
+          lines: 17
+        specs/012-enhance-svg-view/plan.md:
+          sha256: 7b6d94e52ac55adb554911ce43ba86635ad1ca2b7bc32e81ef947ce317ad0156
+          lines: 266
+        specs/012-enhance-svg-view/spec.md:
+          sha256: d4c59fea35a0045e762ffa74c4ee28617d0e4f2523ebd6e2c72d3bc223f6d23b
+          lines: 205
+        specs/017-stereotype-colors/contracts/public-api.md:
+          sha256: f23e55f56b88b22852d5d5349c43308180b3170dd40891f14e6ad0098aeba97c
+          lines: 70
+        specs/017-stereotype-colors/data-model.md:
+          sha256: 850376d2d986c487f0fdf3ccabad15ec94864ee56cc4f5ae0b11829cd6beb63d
+          lines: 167
+        specs/017-stereotype-colors/plan.md:
+          sha256: 2a9e751238be01bf8fccdde3a593b5938b9517f4c7e29566d1280b89d65ae1a5
+          lines: 111
+        specs/017-stereotype-colors/research.md:
+          sha256: f97a8e0bf0c51e25c05eaaa5ed35103936237c2b9059724149bff176b62a88aa
+          lines: 53
+        specs/017-stereotype-colors/spec.md:
+          sha256: e4ded747ad1fc8f4f2e07933ca93ac19594c70a61fb3784d13141ba8373f9e71
+          lines: 353
+        src/pyArchimate/view/layout/export/svg_export.py:
+          sha256: 7b647dbc1a24f6a06c843a48c0e306abe9952649fbe40fa95ddbf631e30b4ba3
+          lines: 1879
+      urls: {}
+  derived-relationships:
+    title: Derived Relationships
+    page: wiki/derived-relationships.md
+    built: '2026-12-03'
+    sources:
+      files:
+        specs/015-derived-relationships/contracts/derivation-api.md:
+          sha256: 8d3d178b8f1ab0c4a2940540ee16fe4e1fb2e9187bebafc3142b9350423fe8c3
+          lines: 55
+        specs/015-derived-relationships/data-model.md:
+          sha256: ec9ff1306dd80b9f129add062f9f8006e65fc3d20b336948fac3bb87170d21c1
+          lines: 58
+        specs/015-derived-relationships/plan.md:
+          sha256: 99b73070a3af846c67af96182f3c3d824a9e62970b70bbf96d086d9e20f857c0
+          lines: 82
+        specs/015-derived-relationships/research.md:
+          sha256: c431afa3df3007c146f38077a0fd7ed9e42aeda93e087ac94ed9005521f93b25
+          lines: 68
+        specs/015-derived-relationships/spec.md:
+          sha256: 5c09fde4e50a1b27c50dd2076f6ee0a620b71d511645003ba229e649726b22e7
+          lines: 105
+        specs/016-derivation-n-hop/contracts/derivation-api.md:
+          sha256: 6c744182aa9076ff7617bbb0ed7f6fa76b0d4f3466f13f265f6a5142b1fa2d52
+          lines: 121
+        specs/016-derivation-n-hop/data-model.md:
+          sha256: 2c870ec0002bcbf029e91e9d4d0d2855d7ceba255507bedee4f710c794667701
+          lines: 118
+        specs/016-derivation-n-hop/plan.md:
+          sha256: f78fcfcd3cab431b9c71740b03d812ea1872965dc82f7557181a0a615b8968ec
+          lines: 123
+        specs/016-derivation-n-hop/research.md:
+          sha256: 58c611eb70215048bccfd5846484fdb6da63d8df878bdc45d681af2add260f2f
+          lines: 77
+        specs/016-derivation-n-hop/spec.md:
+          sha256: 3adb755425387b488bbd12b93fb8fad2bd1f3d79efea3b81099d7b400166b173
+          lines: 198
+        src/pyArchimate/derivation.py:
+          sha256: 2a4011978164ece393b0103eacd51a460597f82a154a67d792b721ef690bf9b1
+          lines: 599
+      urls: {}
+  code-quality:
+    title: Code Quality and Tooling
+    page: wiki/code-quality.md
+    built: '2026-12-03'
+    sources:
+      files:
+        .pre-commit-config.yaml:
+          sha256: d09480d0a2ce37eba66db9af655bd0dd03c21459180fca8242b6782872f4ccac
+          lines: 85
+        how_to_build.md:
+          sha256: 7e3752939a461e866d7ac98b11d282a8ee3752f6fbcb167141529a0653853e9f
+          lines: 183
+        scripts/README.md:
+          sha256: 03db94a597861ea3b0badf8e4d9611d6a2b3a4edc8a4fc92c1e6cf1289e74b5b
+          lines: 157
+        specs/002-sonarqube-remediation/data-model.md:
+          sha256: 5479a14646a1ffb80e8b775e084f1160ff9733a14336a3e741ff479b5372fc16
+          lines: 118
+        specs/002-sonarqube-remediation/plan.md:
+          sha256: d3555570ff7494f26a6c80b2d866040a621b985c8972ba6c997a4ee02c976431
+          lines: 195
+        specs/002-sonarqube-remediation/research.md:
+          sha256: ba2deec79485f7183a1a749a4dd677a120755d9dc95d802e72a3f74d77967f99
+          lines: 104
+        specs/002-sonarqube-remediation/spec.md:
+          sha256: f27c8c9450fb80062a941ec410b0d6897c5efc74db3909db4928fbd547b82feb
+          lines: 163
+        specs/009-quality-uplift/plan.md:
+          sha256: a053d85ab57f11c507d1305446eea0dac09ce83cfbf71c72a4460822de82da5e
+          lines: 162
+        specs/009-quality-uplift/research.md:
+          sha256: 92097a9bd4c226763a553f003e3dc382865ffd0cd268b1a6a4921699da8cfb79
+          lines: 97
+        specs/009-quality-uplift/spec.md:
+          sha256: 9144d85c84bfa1713373446ee4c18027e9b266bbbafe4accebdb9592701b5a4e
+          lines: 177
+        specs/014-complexity-precommit/contracts/public-api.md:
+          sha256: 56d11b8ffe8875e94d5eafb3c7cff235e90027bd850c3e92019e8b209bd58cc5
+          lines: 102
+        specs/014-complexity-precommit/data-model.md:
+          sha256: f098cb9a564627692b7dc66aa967b0fd8fd1fd1309265c4dacc3b71afd8566dc
+          lines: 51
+        specs/014-complexity-precommit/plan.md:
+          sha256: a7a5af96522e15321cdb5af9f1ff346f32ced8ba9ec660fb6d49b74f7a0adef6
+          lines: 263
+        specs/014-complexity-precommit/spec.md:
+          sha256: ce3a35642013a2df880322ab7e392dc29c0589317c3ca771d2368ab6c05aae5b
+          lines: 140
+      urls: {}
+  documentation:
+    title: Documentation System
+    page: wiki/documentation.md
+    built: '2026-12-03'
+    sources:
+      files:
+        docs/diagrams/README.md:
+          sha256: 703851f69fb9b5be34519bcd0a1f561659221fc0b3aa70235a9713713a55ab49
+          lines: 55
+        docs/index.rst:
+          sha256: a4cf3aaec6f4be785fd1614fc00ec896b689caf07c7be3e7b68e93bfc77a052d
+          lines: 47
+        scripts/generate_ai_docs.py:
+          sha256: 134ce502409c474be760b8ac5bf26929c92e3703877c65db4810cc196d23c8dd
+          lines: 132
+        specs/003-ai-documentation/data-model.md:
+          sha256: fab00bf97232b40cd4a918988a53ee9137d2b831ced53edece4900fd008dbb0f
+          lines: 18
+        specs/003-ai-documentation/plan.md:
+          sha256: 99ce10d971d22feb6026590c797e50834fa39ee494ebd742ebea4d2a84a8b061
+          lines: 75
+        specs/003-ai-documentation/research.md:
+          sha256: d9daf78063938102c4858c5a56e586d5831f3e95c95d137f282e90c94b24243e
+          lines: 31
+        specs/003-ai-documentation/spec.md:
+          sha256: 9bdbfc5bac7465685ee61f636848818a68c4d97f432e5fe206a4bae7bad167cf
+          lines: 310
+        specs/010-restructure-sphinx-docs/data-model.md:
+          sha256: 968430b229d9bfb14556696333eac7652129e8e240682e53cdd831a8e791e763
+          lines: 53
+        specs/010-restructure-sphinx-docs/plan.md:
+          sha256: e3050f2bc1494af18fc850e951ba3f74ee02d930b4e9727887a74d6c4d2dcf8d
+          lines: 187
+        specs/010-restructure-sphinx-docs/research.md:
+          sha256: cd073efc22686d8132602d5c5d52da6b8728c312db0e379275ab0485a7a983db
+          lines: 69
+        specs/010-restructure-sphinx-docs/spec.md:
+          sha256: 92b61a97ed3b2ddcc8c91d34c0eee3c25786eb52e51322b0d2345df4bfcc0afc
+          lines: 137
+      urls: {}
