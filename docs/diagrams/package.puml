@@ -88,6 +88,24 @@ package "pyArchimate" {
       }
       package "routing" {
         class "orthogonal.py"
+        class "crossings.py" as CrossingsMod {
+          class RouteInfo
+          class CrossingRecord
+          class CrossingSummary
+          classify_crossings()
+        }
+        class "double_crossings.py" as DoubleCrossMod {
+          untangle_double_crossings()
+        }
+        class "edge_fans.py" as EdgeFansMod {
+          class FanMember
+          class EdgeFan
+          untangle_edge_fans()
+        }
+        class "crossing_guard.py" as CrossGuardMod {
+          class RouteSnapshot
+          class CrossingGuard
+        }
         class "fallback.py" as FallbackMod {
           {public API}
           orthogonal_fallback()
@@ -106,6 +124,7 @@ package "pyArchimate" {
         class "validation.py" as ValidationMod {
           {public API}
           validate_routing()
+          crossing_summary()
           class RoutingReport
           class ConnectionReport
           class Violation
