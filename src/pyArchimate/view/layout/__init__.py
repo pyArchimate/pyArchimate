@@ -707,7 +707,7 @@ def _reduce_crossings(
     ends = _end_rects(conn_refs, nodes_dict)
     extended, added = with_edge_points(routes, ends)
     snap_routes, _ = with_edge_points(snapshot.routes, ends)
-    guard = CrossingGuard(RouteSnapshot.from_routes(snap_routes), obstacles, ends, config)
+    guard = CrossingGuard(RouteSnapshot.from_routes(snap_routes, snapshot.routes), obstacles, ends, config)
     untangled = untangle_edge_fans(extended, ends, guard)
     untangled = untangle_double_crossings(untangled, ends, obstacles, guard, config.min_segment_gap)
     return strip_edge_points(separate_close_segments(untangled, guard, config.min_segment_gap), added)

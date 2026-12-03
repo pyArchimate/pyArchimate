@@ -108,3 +108,22 @@ def test_max_net_one_allows_a_single_extra_crossing() -> None:
     routes = [A_RAISED, B]
     down = [P(10, 0), P(10, 50), P(90, 50), P(90, 0)]  # +2 crossings
     assert not _guard(routes).accept(routes, {0: down}, max_net=1)
+
+
+def test_length_budget_ignores_the_fixed_edge_stubs() -> None:
+    plain = [A, B]
+    stubbed = [[P(10, -100), *A, P(90, -100)], B]  # 200 px of drawn edge stubs around A
+    deeper = [P(10, -100), P(10, 0), P(10, 60), P(90, 60), P(90, 0), P(90, -100)]  # A: 180 -> 200 px
+    diluted = CrossingGuard(RouteSnapshot.from_routes(stubbed), [], {}, RoutingConfig())
+    assert diluted.accept(stubbed, {0: deeper}, max_net=0)  # +5 % of the stubbed length
+    exact = CrossingGuard(RouteSnapshot.from_routes(stubbed, plain), [], {}, RoutingConfig())
+    assert not exact.accept(stubbed, {0: deeper}, max_net=0)  # +11 % of the route itself
+
+
+def test_two_changed_routes_may_not_gain_close_segment_pairs() -> None:
+    x, y = [P(0, 0), P(100, 0)], [P(0, 5), P(100, 5)]  # one close pair, 5 px apart
+    x2 = [P(0, 0), P(50, 0), P(50, 30), P(100, 30)]
+    y2 = [P(0, 10), P(40, 10), P(40, 40), P(100, 40)]  # three close pairs, each 10 px apart
+    routes = [x, y]
+    guard = _guard(routes, min_segment_gap=20.0, min_turn_segment=1).with_budget(10.0, 5)
+    assert not guard.accept(routes, {0: x2, 1: y2}, max_net=0)

@@ -110,12 +110,23 @@ class RouteSnapshot:
     routes: tuple[tuple[Point, ...], ...]
     lengths: tuple[float, ...]
     bends: tuple[int, ...]
+    fixed: tuple[float, ...] = ()  # length of the fixed edge stubs per route (not budgeted)
 
     @classmethod
-    def from_routes(cls, routes: Sequence[Sequence[Point]]) -> RouteSnapshot:
-        """Freeze the current routes."""
+    def from_routes(
+        cls, routes: Sequence[Sequence[Point]], plain: Sequence[Sequence[Point]] | None = None
+    ) -> RouteSnapshot:
+        """Freeze the current routes.
+
+        ``plain`` are the same routes without the drawn edge stubs added by
+        ``with_edge_points``; when given, the stubs' length is excluded from the length budget
+        (the stubs never move, and counting them would let a short route grow by more than
+        10 %).
+        """
         frozen = tuple(tuple(r) for r in routes)
-        return cls(frozen, tuple(route_length(r) for r in frozen), tuple(route_bends(r) for r in frozen))
+        lengths = tuple(route_length(r) for r in frozen)
+        fixed = tuple(lengths[k] - route_length(p) for k, p in enumerate(plain)) if plain is not None else ()
+        return cls(frozen, lengths, tuple(route_bends(r) for r in frozen), fixed)
 
 
 @dataclass(frozen=True)
@@ -211,7 +222,9 @@ class CrossingGuard:
     def _within_budget(self, ci: int, new: list[Point]) -> bool:
         if ci >= len(self._snap.routes):
             return True
-        if route_length(new) > self._snap.lengths[ci] * self._budget.length_growth + _GAP_TOL:
+        stubs = self._snap.fixed[ci] if ci < len(self._snap.fixed) else 0.0
+        budget = (self._snap.lengths[ci] - stubs) * self._budget.length_growth + stubs
+        if route_length(new) > budget + _GAP_TOL:
             return False
         return route_bends(new) <= self._snap.bends[ci] + self._budget.extra_bends
 
@@ -237,7 +250,10 @@ class CrossingGuard:
         to a segment it was not close to before, or closer to one it already was close to, is
         caught even if the same change frees another neighbour. Against unchanged routes only
         the region ``near[ci]`` (where route ci changed) is scanned: elsewhere nothing moved.
-        Two changed routes may meet anywhere, so such pairs are scanned in full (key "pair").
+        Two changed routes may meet anywhere, so such pairs are scanned in full: both move, so
+        their segments cannot be keyed by coordinates; the pair gets two keys instead, its
+        closest distance and (stored negated, so "may not decrease" reads the same) its number
+        of close segment pairs.
         """
         limit = self._gap - _GAP_TOL
         keys: dict[tuple[object, ...], float] = {}
@@ -249,6 +265,9 @@ class CrossingGuard:
                     if _seg_pair_close(a, b, c, d, limit):
                         dist = abs(a.y - c.y) if abs(a.y - b.y) < _GAP_TOL else abs(a.x - c.x)
                         keys[key] = min(keys.get(key, limit), dist)
+                        if isinstance(key_of, tuple):  # pair of changed routes: count close pairs
+                            count_key = (*key_of, "count")
+                            keys[count_key] = keys.get(count_key, 0.0) - 1.0
 
         for ci in sorted(ids):
             whole = _all_segments(routes[ci])
