@@ -95,8 +95,8 @@ topics:
           sha256: 63c0b67b05d722bcb31dfaf6ace9a7a03caa19203db6e7c372ab62ed79470678
           lines: 1172
         src/pyArchimate/view/layout/routing/validation.py:
-          sha256: 06e4bcb054cf2b1346981956c4a64a3677b72cec29940d5b1917d06cff9952dc
-          lines: 767
+          sha256: 5b8ad722c591cf14528e91d2c74695ad028120d4a538e740022241cacbea9a78
+          lines: 795
       urls: {}
   overview:
     title: Project Overview

@@ -200,7 +200,7 @@ targets were relaxed to "fewer than baseline" (`specs/019-reduce-routing-crossin
 
 `validate_routing(target, *, view_name=None, anchor_model="projection", config=None, ...)`
 checks a `View` or an `.archimate`, `.xml` or `.svg` file without modifying it
-(`src/pyArchimate/view/layout/routing/validation.py:667`; `specs/018-routing-orthogonal-verify/contracts/validate_routing.md`).
+(`src/pyArchimate/view/layout/routing/validation.py:695`; `specs/018-routing-orthogonal-verify/contracts/validate_routing.md`).
 Per connection it reports diagonal segments, U-turns, loops, hairpins and endpoints outside the
 edge range (`docs/features/layout.rst` §Verifying Routes).
 
@@ -216,7 +216,7 @@ The report's `crossings` field, also returned by `crossing_summary`, gives total
 straight-line reference, excess, double-crossing pairs and near-edge crossings, each split into
 avoidable and unavoidable. A crossing is unavoidable when the loop formed by the two routes
 encloses another node. These figures are informational and never fail a connection
-(`src/pyArchimate/view/layout/routing/crossings.py:53`, `201-226`; `src/pyArchimate/view/layout/routing/validation.py:732`;
+(`src/pyArchimate/view/layout/routing/crossings.py:53`, `201-226`; `src/pyArchimate/view/layout/routing/validation.py:760`;
 `specs/019-reduce-routing-crossings/contracts/routing-crossings.md`). From the shell:
 `scripts/validate_routing.py` (exit 0 pass, 1 violations, 2 usage error).
 
