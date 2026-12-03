@@ -42,7 +42,7 @@
 
 ## R-004: Segment Separation
 
-**Decision**: Post-routing pass: detect collinear overlapping segments across all connections, displace each overlapping segment by `min_segment_gap` (default 10px) perpendicular to the segment direction.
+**Decision**: Post-routing pass: detect collinear overlapping segments across all connections, displace each overlapping segment by `min_segment_gap` (default 10px at research time; the spec and `RoutingConfig` settled on 20px) perpendicular to the segment direction.
 
 **Rationale**: Collinear overlap is visually indistinguishable from a single line and hides connection count. A post-processing pass is simpler than baking separation into the routing algorithm itself.
 

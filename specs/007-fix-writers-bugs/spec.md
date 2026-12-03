@@ -47,6 +47,10 @@ Fix critical bugs in the archimateWriter preventing valid OpenGroup Exchange for
 ### US3: Remove ARIS Format Support [P3]
 **Goal**: Clean up deprecated ARIS format code and references
 
+**Outcome**: ARIS support was **deprecated** rather than removed (deprecated since 1.4.0): `arisAMLreader` and
+`Readers.aris` remain, marked deprecated in the docs and enums, for removal in a future major
+version.
+
 **Acceptance Criteria**:
 - ARIS-specific readers removed or deprecated
 - ARIS-specific writers removed or deprecated

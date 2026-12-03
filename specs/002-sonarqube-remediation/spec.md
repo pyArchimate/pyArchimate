@@ -2,7 +2,7 @@
 
 **Feature Branch**: `002-sonarqube-remediation`  
 **Created**: 2026-04-16  
-**Status**: Draft  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Input**: User description: "pyArchimate is analysed continuously by SonarCloud (project key `pyArchimate_pyArchimate`). Remediate the SonarQube errors found at https://sonarcloud.io/api/issues/search?componentKeys=pyArchimate_pyArchimate&ps=50&p=1"
 
 ## Clarifications

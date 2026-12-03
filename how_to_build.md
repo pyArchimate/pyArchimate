@@ -28,6 +28,12 @@ pre-commit run --all-files --hook-stage pre-push  # push-stage hooks
 Any commit that introduces a function exceeding McCabe complexity 15 (`C901`) or
 a formatting violation will be blocked with a descriptive error.
 
+Two complexity metrics apply, both with a threshold of 15: the hook enforces ruff's **McCabe
+(cyclomatic)** complexity (`C901`, `[tool.ruff.lint.mccabe] max-complexity = 15`), while
+SonarCloud reports **cognitive** complexity (rule `python:S3776`). They are computed
+differently, so a function can pass the hook and still be flagged by SonarCloud; check
+`python scripts/check_sonarcloud.py` before a release.
+
 ## build the doc
 - cd docs
 - poetry run make html

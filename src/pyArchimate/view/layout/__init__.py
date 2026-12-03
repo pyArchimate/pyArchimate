@@ -496,7 +496,8 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
     """Recompute all connection paths as obstacle-avoiding orthogonal polylines.
 
     Does NOT modify node positions (FR-011, SC-010).
-    Skips unroutable connections with a warning rather than raising (FR-019).
+    Never skips a connection: when A* fails it retries on a clearance-0 map, then falls back to
+    an orthogonal route around all nodes, recording a warning (feature 018, FR-001/FR-004).
 
     Pipeline (each stage hands a list of waypoint lists, one per connection, to the next; with
     ``config.strict_invariants`` every stage is checked for diagonal segments):

@@ -45,7 +45,7 @@ Elements span the full ArchiMate 3 layer stack: **Strategy, Motivation, Business
 - **Filter** — extract subsets of elements, relationships, or views by custom predicates
 - **Style** — set colours, coordinates, dimensions, and text layout on nodes
 - **Validate** — check for broken references and invalid connections
-- **Auto-Layout** — automatically arrange view elements using force-directed or hierarchical algorithms
+- **Auto-Layout** — place view elements on a layer-ordered grid and route connections orthogonally (force-directed and hierarchical algorithm classes also available)
 - **Auto-Format** — standardize element sizes, fonts, and alignment per ArchiMate conventions
 - **SVG Export** — render views as self-contained SVG with ArchiMate symbols and standard colors
 
@@ -77,23 +77,25 @@ save_view(view, "laid_out.archimate")
 
 ### Features
 
-- **Two layout algorithms**: Force-directed (general-purpose) and hierarchical (organizational structures)
-- **Respect ArchiMate layers**: Business → Application → Technology ordering enforced
-- **Connection routing**: Orthogonal polylines with intelligent label placement
+- **Grid layout in ArchiMate layer order**: `auto_layout` places nodes on a coarse grid, Business → Application → Technology
+- **Orthogonal connection routing**: `auto_route` draws obstacle-avoiding routes, spreads connection ends along node edges, reduces crossings, and keeps routes Archi-faithful; `validate_routing` checks them
+- **Algorithm classes**: force-directed and hierarchical layouts in `pyArchimate.view.layout.algorithms`
 - **SVG export**: Self-contained SVG with all 30+ ArchiMate element types and standard colors
 - **Undo/rollback**: Revert layout changes with `undo_layout(view)`
-- **Configuration**: Customize spacing, margins, alignment, element exclusion, and routing style
+- **Configuration**: `LayoutConfig` (grid size, layer direction, exclusions) and `RoutingConfig` (clearance, gaps, crossing reduction)
 
 ### Performance
 
-| View Size | Force-Directed | Hierarchical |
-|-----------|----------------|--------------|
-| 100 elements | <200ms | <50ms |
-| 300 elements | <2s | <500ms |
-| 500 elements | <5s | <1s |
+| Operation | Typical time |
+|-----------|--------------|
+| `auto_route`, tutorial view (16 nodes) | < 200 ms |
+| `auto_route`, 500 nodes / 1 000 connections | about 17 s |
+| Hierarchical algorithm class, 500 elements | < 1 s |
+| Force-directed algorithm class, 500 elements | < 5 s |
 
 ### Learn More
 
+- [Layout and routing user guide](docs/features/layout.rst)
 - [Auto-Layout Quickstart Guide](specs/011-view-auto-layout/quickstart.md)
 - [Technical Specifications](specs/011-view-auto-layout/auto-layout-specifications.md)
 - [API Reference](specs/011-view-auto-layout/contracts/layout-api.md)

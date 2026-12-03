@@ -11,7 +11,9 @@
 ## Technology Research
 
 ### 1. Markdown Structural Validation
-- **Decision**: Use `mistune` for parsing.
+- **Decision**: Use `mistune` for parsing. *Superseded during planning*: the script checks the
+  required headings with a plain scan and validates syntax with `pymarkdownlnt` (already in the
+  `lint` group), so no new dependency was added (see plan.md and `scripts/generate_ai_docs.py`).
 - **Rationale**: Python-native, robust AST support.
 - **Alternatives**: Regex-based checks (too brittle).
 

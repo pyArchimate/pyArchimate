@@ -8,12 +8,13 @@ The writer was generating XML that violated the OpenGroup Exchange format specif
 
 | Issue | Before | After | Line |
 |-------|--------|-------|------|
-| Root element | `<model>` | `<archimate:ArchimateModel>` | 381 |
-| Namespace style | Default ns | `archimate:` prefixed | 381 |
-| Namespace URI | `3.0` | `3.1` | 381 |
-| ID attribute | `identifier` | `id` | 381 |
-| Name placement | Child `<name>` element | Root attribute | 392-393 |
-| Schema location | `archimate3_Diagram.xsd` | Removed (invalid) | - |
+| Schema location | `.../3.1/archimate3_Diagram.xsd` (diagram schema) | `.../3.0/archimate3.xsd` (model schema) | 381 |
+| Schema version | `3.1` while the namespace is `3.0` | `3.0`, matching the namespace | 381 |
+
+The root element (`<model>` in the default Open Group namespace), the `identifier` attribute and
+the `<name>` child element were already correct and were **kept**. An earlier draft of this
+table proposed an `archimate:ArchimateModel` root with an `id`/`name` attribute; that draft was
+not implemented, because it is not the Open Group Exchange format.
 
 ## Implementation Details
 
@@ -48,7 +49,7 @@ The rest of the code remains unchanged - model name stays as child element.
 ```xml
 <!-- BEFORE (INVALID) -->
 <?xml version="1.0" encoding="utf-8"?>
-<model xmlns="http://www.opengroup.org/xsd/archimate/3.1/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.1/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Diagram.xsd" identifier="id-...">
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Diagram.xsd" identifier="id-...">
     <name>e-commerce platform</name>
     <elements>...</elements>
     ...
@@ -56,10 +57,11 @@ The rest of the code remains unchanged - model name stays as child element.
 
 <!-- AFTER (VALID) -->
 <?xml version="1.0" encoding="UTF-8"?>
-<archimate:ArchimateModel xmlns:archimate="http://www.opengroup.org/xsd/archimate/3.1/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="id-..." name="e-commerce platform">
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.0/archimate3.xsd" identifier="id-...">
+    <name>e-commerce platform</name>
     <elements>...</elements>
     ...
-</archimate:ArchimateModel>
+</model>
 ```
 
 ### Test Results
@@ -130,6 +132,6 @@ The rest of the code remains unchanged - model name stays as child element.
 
 ## Commits
 - `fix(writers): correct OpenGroup Exchange format structure in archimateWriter`
-  - Root element: model → archimate:ArchimateModel
-  - Attributes: identifier → id, name child → root attribute
-  - Schema location: removed invalid schemaLocation
+  - Schema location: `archimate3_Diagram.xsd` → `archimate3.xsd`
+  - Schema version aligned with the 3.0 namespace
+  - Root element, `identifier` attribute and `<name>` child unchanged

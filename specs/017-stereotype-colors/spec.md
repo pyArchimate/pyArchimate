@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 
 **Input**: User description: "Stereotype-based color coding for ArchiMate elements. Allow a user to configure a specific fill color for a given stereotype (Profile), so that any element assigned that stereotype automatically renders with that fill color, unless the element has its own explicit fill color set. Elements only, fill color only, persisted on the Profile and round-tripped through the .archimate and Open Group Exchange XML formats. Inspired by The Open Group whitepaper 'How to Model Enterprise Risk Management and Security with the ArchiMate Language', which stereotypes Motivation elements (e.g. Threat, Risk, Vulnerability, Control Objective, Control Measure, Loss Event, Asset) and distinguishes them visually by color."
 

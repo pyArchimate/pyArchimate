@@ -2,7 +2,7 @@
 
 **Feature Branch**: `009-quality-uplift`  
 **Created**: 2026-05-03  
-**Status**: Draft  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Input**: User description: "I want to do a quality uplift, remediating the remaining issues in sonarqube and incrementally enabling more checks in ruff, pyright and mypy. There are some exclusions in @pyproject.toml I would like to remove also as I think they are now obsolete."
 
 ## References

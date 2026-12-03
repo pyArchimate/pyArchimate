@@ -195,7 +195,7 @@ class Model:
 
     **Element Hierarchy (P3)**:
     - Use add_child(parent_uuid, child_uuid) to create parent-child relationships
-    - Supports unlimited nesting (default max depth 5, configurable)
+    - Supports nesting up to 5 levels (``constants.MAX_DEPTH``)
     - Automatic cycle detection prevents invalid hierarchies
     - When parent is deleted, children are orphaned (not deleted)
     - Query methods: get_parent(), get_children(), get_ancestors(), get_descendants()

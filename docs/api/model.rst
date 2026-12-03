@@ -304,7 +304,7 @@ All hierarchy relationships are automatically preserved during XML export/import
 Constraints and Limits
 ----------------------
 
-**Depth Limit:** Maximum nesting depth is 5 levels (configurable)
+**Depth Limit:** Maximum nesting depth is 5 levels (``pyArchimate.constants.MAX_DEPTH``)
 - Prevents stack overflow on deep traversals
 - Suitable for most enterprise architectures
 

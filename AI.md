@@ -287,14 +287,14 @@ is unchanged.
 ### View Auto-Layout
 
 - `auto_layout(view, config)` — reposition all nodes in ArchiMate layer order on a coarse grid; does **not** modify connections; returns `LayoutResult`
-- `auto_route(view, config)` — recompute all connection paths as obstacle-avoiding orthogonal polylines using BFS; does **not** modify node positions; returns `LayoutResult` (includes `node_moves` if `allow_node_move=True`)
+- `auto_route(view, config)` — recompute all connection paths as obstacle-avoiding orthogonal polylines using A* on a grid obstacle map, with post-routing crossing reduction; does **not** modify node positions; returns `LayoutResult` (includes `node_moves` if `allow_node_move=True`)
 - `apply_layout(view, config)` — convenience wrapper: calls `auto_layout` then `auto_route`; returns combined `LayoutResult`
 - `apply_format(view, config)` — standardize element sizes (120×55), fonts (Segoe UI 9pt), and optional grid alignment without repositioning; returns `LayoutResult`
 - `undo_layout(view)` — revert the last layout/format operation (stub; full transaction rollback planned); returns `LayoutResult`
 - Import from `pyArchimate.view.layout`
 - Layer direction: `"vertical"` (Business top, Application middle, Technology bottom) or `"horizontal"` (layers stacked left-to-right)
 - `auto_route` uses multi-pass conflict resolution; escalating crossing penalties re-route connections that pass through node bounding boxes or cross each other twice
-- Connection routing: obstacle map inflates each node by `node_clearance` (default 25 px), then BFS finds shortest orthogonal corridor
+- Connection routing: obstacle map inflates each node by `node_clearance` (default 25 px), then an A* search (Manhattan distance plus unavoidable turns, ties broken on larger cost) finds an orthogonal path with few turns
 
 ### SVG Export
 
@@ -349,7 +349,7 @@ Extract relationships and dependencies; build custom analytics or reports on arc
 ## Limitations (Important Context)
 
 - No built-in graphical editor (code-first only)
-- Layout automation available but no GUI-based constraint editor; algorithmic layout via `auto_layout()` (layer-ordered grid) and `auto_route()` (BFS obstacle-avoiding orthogonal routing), or the combined `apply_layout()` convenience function
+- Layout automation available but no GUI-based constraint editor; algorithmic layout via `auto_layout()` (layer-ordered grid) and `auto_route()` (A* obstacle-avoiding orthogonal routing), or the combined `apply_layout()` convenience function
 - Requires understanding of ArchiMate concepts
 - SVG export available via `view.to_svg()`; full interactive editing still requires external tools (e.g., Archi)
 - Not fully conformant to the complete ArchiMate 3.x specification (see Non-Conformances below; major gaps closed in v1.3.0)
@@ -579,12 +579,12 @@ All fields are optional; defaults shown below.
 
 | Field | Default | Description |
 |---|---|---|
-| `algorithm` | `"force_directed"` | `"force_directed"` or `"hierarchical"` |
+| `algorithm` | `"force_directed"` | `"force_directed"` or `"hierarchical"`; validated and reported, but only the algorithm classes in `view.layout.algorithms` use it (`apply_layout` always runs `auto_layout` + `auto_route`) |
 | `spacing` | `50.0` | Minimum pixels between elements |
 | `margin` | `20.0` | Pixels around canvas edges |
 | `alignment` | `"free"` | `"free"` or `"grid"` (snap to grid) |
 | `grid_size` | `80.0` | Coarse grid cell size in pixels for grid snapping; nodes larger than one cell widen their column/row to whole multiples of the cell; used by `auto_layout` for node placement |
-| `routing_style` | `"orthogonal"` | `"orthogonal"` (0°/90°) or `"mixed_45"` (±45°) |
+| `routing_style` | `"orthogonal"` | `"orthogonal"` (0°/90°) or `"mixed_45"` (±45°); used only by the low-level `routing.orthogonal.generate_polyline` helper — `auto_route` is always orthogonal |
 | `layer_priority` | `"mandatory"` | `"mandatory"` (enforce ArchiMate layers) or `"soft"` |
 | `layer_direction` | `"vertical"` | `"vertical"` (Business top → Technology bottom) or `"horizontal"` (Business left → Technology right) |
 | `high_degree_threshold` | `5` | Nodes with ≥ this many connections get 1-cell isolation padding to reduce routing bottlenecks |
@@ -602,7 +602,7 @@ All fields are optional; used by `auto_route`. Defaults shown below.
 | `min_turn_segment` | `40` | Minimum segment length after each L-turn (px) |
 | `corner_clearance_pct` | `0.10` | Fraction of edge length reserved at each corner (0 < pct ≤ 0.50) |
 | `corner_clearance_min` | `4.0` | Absolute floor for corner clearance (px) |
-| `crossing_penalty` | `3.0` | BFS cost weight when crossing an already-routed segment |
+| `crossing_penalty` | `3.0` | A* cost added for entering a cell an earlier route already uses |
 | `max_routing_passes` | `3` | Maximum re-routing passes for conflict resolution |
 | `allow_node_move` | `False` | Last-resort: shift a blocking node ≤ `max_node_displacement` cells to open a corridor |
 | `max_node_displacement` | `1` | Max cells a node may be shifted per move |

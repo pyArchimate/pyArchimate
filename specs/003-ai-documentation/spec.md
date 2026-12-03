@@ -2,7 +2,7 @@
 
 **Feature Branch**: `003-ai-documentation`  
 **Created**: 2026-04-27  
-**Status**: Draft  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Input**: User description: "Create a baseline specification based on GitHub issue #27. The goal is to capture and integrate AI-generated documentation into the repository. Create a dedicated structured markdown file that covers the library's core purpose, architecture, and limitations. Ensure the documentation is optimized for AI consumption, linked from the README, and free of conversational artifacts. Develop a script to automate the generation of this documentation using AI tools, ensuring it can be easily updated as the library evolves. Include a tutorial for new users on how to utilize the library effectively, with examples and best practices."
 
 ## Clarifications
@@ -103,7 +103,7 @@ A user browsing the repository's `README.md` finds a clearly marked link to `AI.
 - **FR-009**: `AI.md` MUST be version-controlled alongside the source code so it is always available without running any tooling.
 - **FR-010**: The generation script MUST NOT require credentials or API keys to be hard-coded; it MUST read them from environment variables or a standard configuration location.
 - **FR-011**: `AI.md` MUST accurately reflect the current content of the `docs/` folder; it is a derived artefact and MUST be regenerated after any significant documentation update.
-- **FR-012**: The generation script MUST validate the structural integrity of the generated content (specifically: valid Markdown syntax and presence of all mandatory sections: Summary, Overview, Core Purpose, Conceptual Model, Features, Use Cases, Strengths, Limitations) and MUST NOT overwrite `AI.md` if the AI process fails or produces invalid content.
+- **FR-012**: The generation script MUST validate the structural integrity of the generated content (specifically: valid Markdown syntax and presence of all mandatory sections: Summary, Overview, Core Purpose, Conceptual Model, Features, Use Cases, Strengths, Limitations, Non-Conformances — the last one per FR-016) and MUST NOT overwrite `AI.md` if the AI process fails or produces invalid content.
 - **FR-013**: The generation script MUST be implemented in Python to ensure consistency with the library's codebase and existing developer tooling.
 - **FR-014**: All code examples provided in `docs/tutorial/tutorial.md` MUST be automatically verified for correctness by a dedicated test (e.g., as part of the integration test suite) to prevent regression.
 - **FR-015**: the `docs/tutorial/tutorial.md` MUST include all basic guidance on Archimate standard (with references) so that an inexperienced Archimate user can understand what it is about. This guidance could be hidden by experienced Archimate users.

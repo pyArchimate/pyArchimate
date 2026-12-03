@@ -2,7 +2,7 @@
 
 **Feature ID**: 005-archimate-notation-support  
 **Phase**: 3 of 3 (P1+P2 in 004, P3 here)  
-**Status**: Phase 1 Design Complete, Ready for Phase 2 Implementation  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Timeline**: 22-30 dev days (8 phases)
 
 ---
@@ -259,5 +259,5 @@ Model._element_children: dict[str, set[str]]       # parent → children mapping
 
 ---
 
-**Status**: Phase 1 Design Complete  
+**Status**: Implemented  
 **Next**: Phase 2 Implementation (2026-05-04)

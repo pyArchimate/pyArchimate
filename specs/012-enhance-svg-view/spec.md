@@ -2,7 +2,7 @@
 
 **Feature Branch**: `012-enhance-svg-view`  
 **Created**: 2026-05-09  
-**Status**: Draft  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Input**: User description: "create a new branch on develop and a new feature to enhance and finalise a working and
 accurate SVG representation of a model view, enhancing the current draft to_svg() function"
 

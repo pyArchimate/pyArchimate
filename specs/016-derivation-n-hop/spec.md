@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-14
 
-**Status**: Draft
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 
 **Input**: User description: "GitHub issue #173: Generalize derivation to N-hop chains, not just two-step. `derive_pair_type`/`find_chains`/`derive_between` in `src/pyArchimate/derivation.py` only ever fold exactly two relationship legs (`A→B→C`) into one implied relationship. The ArchiMate 3.2 Appendix B.2 rule table is not inherently limited to two hops: it defines how to fold two relationships into their implied type, and that folding is meant to be applied repeatedly along a path of arbitrary length — the implied result of legs 1+2 becomes the new leg 1 when combined with leg 3, and so on. Today, a model with a three-hop chain (e.g. Composition→Aggregation→Realization) gets no derivation at all for the endpoints, even though folding left-to-right is just two ordinary applications of the existing two-step rule in sequence. Request: generalize the existing module to fold derivation rules along chains of arbitrary length, while preserving every existing guarantee (never persisted, cycle-safe, independently-reported multiple chains, the existing opt-in extended scope). This is additive to the existing two-step derivation feature (spec 015-derived-relationships, GitHub issues #140/#146); existing two-step-only results must remain unchanged for existing callers."
 

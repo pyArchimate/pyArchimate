@@ -2,7 +2,7 @@
 
 **Feature Branch**: `011-view-auto-layout`  
 **Created**: 2026-05-03  
-**Status**: Draft  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Input**: User description: "As a developer using the pyArchimate library, I want to have a new functionality in order to auto-format and auto-layout a view. before clarifying and making plans and tasks, I want to write a auto-layout-specifications.md documents containing the rules to apply when autoformatting"
 
 ## User Scenarios & Testing *(mandatory)*
@@ -98,7 +98,9 @@ A developer wants to configure or fine-tune auto-layout behavior—choosing diff
 - **FR-004**: System MUST provide auto-format capability that standardizes element appearance (size, font, alignment) according to ArchiMate conventions
 - **FR-005**: System MUST ensure no elements overlap after auto-layout is applied (except where intentional grouping is used)
 - **FR-006**: System MUST support both force-directed (physics-based) and hierarchical/layered layout algorithms, with force-directed as the default for general-purpose layouts and hierarchical for tree-like structures
+  *Status (2026-12-03)*: both algorithms exist as classes in `view.layout.algorithms`; since feature 013, `apply_layout` runs the grid-based `auto_layout` + `auto_route` instead and only reports `config.algorithm`.
 - **FR-007**: System MUST implement connection routing that: (1) prevents connections from overlapping with each other or passing through elements, (2) uses orthogonal (0°, ±90°) routing by default with ±45° only as fallback for excessive crossings, (3) minimizes total connection crossings, and (4) equally distributes connection endpoints across node edges
+  *Status (2026-12-03)*: superseded by features 013/018/019 — `auto_route` is strictly orthogonal; the ±45° fallback is not used.
 - **FR-008**: System MUST provide advanced configuration options including: spacing, margin, alignment, element exclusion, algorithm selection, node size constraints, and connection routing style preferences
 - **FR-011**: System MUST respect ArchiMate natural layering in all layout algorithms; elements must be organized according to their layer (Business, Application/Element, Technology) with Business layer positioned above or to the left of Application layer, which is above or to the left of Technology layer
 - **FR-009**: System MUST validate that auto-layout completes within a reasonable timeframe for views with up to 500 elements

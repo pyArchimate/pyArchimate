@@ -22,97 +22,90 @@ Custom Readers
 
 **What is a reader?**
 
-A reader is a class that parses a file in a specific format and returns a :py:class:`Model` instance. PyArchimate includes built-in readers for:
+A reader is a function that fills an existing :py:class:`Model` from the parsed XML root of a
+file. ``Model.read()`` loads the file (extracting ``model.xml`` first when the file is an Archi
+``.archimate`` ZIP archive), then picks the reader from ``MODEL_READER_REGISTRY``: a list of
+``ReaderEntry`` objects, tried in order, where the first entry whose ``tag_key`` appears in the
+lower-cased root tag wins. PyArchimate registers built-in readers for:
 
-- ArchiMate XML format (.archimate files)
-- OpenGroup XML exchange format
+- Open Group exchange format (root tag containing ``opengroup``)
+- Archi native format (root tag containing ``archimate``)
+- ARIS AML (root tag containing ``aml``, deprecated)
 
-**How to create a custom reader**
+**How to create and register a custom reader**
 
-Create a class with a ``read(filepath: str) -> Model`` method:
-
-.. code-block:: python
-
-   from pyArchimate import Model
-   from pyArchimate.readers import MODEL_READER_REGISTRY
-
-   class CSVReader:
-       """Read a simple CSV format into a Model."""
-       def read(self, filepath: str) -> Model:
-           model = Model(name="From CSV")
-           # Parse CSV and populate model
-           with open(filepath) as f:
-               for line in f:
-                   # Parse line and add elements/relationships
-                   pass
-           return model
-
-**How to register a custom reader**
-
-Register your reader in the ``MODEL_READER_REGISTRY`` dictionary:
+Write a function ``reader(model, root)`` that adds concepts to ``model`` from the lxml ``root``
+element, and register it with a ``ReaderEntry``. ``loader`` is a zero-argument callable
+returning the reader, so heavy imports can be deferred:
 
 .. code-block:: python
 
-   from pyArchimate.readers import MODEL_READER_REGISTRY
+   from pyArchimate import Model, ArchiType
+   from pyArchimate.constants import MODEL_READER_REGISTRY, ReaderEntry
 
-   MODEL_READER_REGISTRY['csv'] = CSVReader()
+   def mytool_reader(model, root):
+       """Read <mytool><item name="..."/></mytool> files."""
+       for item in root.iter("item"):
+           model.add(ArchiType.ApplicationComponent, item.get("name"))
+
+   # Insert first so it is tried before the built-in readers.
+   MODEL_READER_REGISTRY.insert(0, ReaderEntry(tag_key="mytool", loader=lambda: mytool_reader))
 
 **Using your custom reader**
 
-Once registered, you can read files using the extension key:
+No reader key is needed: the root tag selects it.
 
 .. code-block:: python
 
-   from pyArchimate import Model
+   model = Model("Imported")
+   model.read("export.xml")   # root tag <mytool> -> mytool_reader
 
-   model = Model.read("mymodel.csv", reader_key="csv")
+Readers only handle XML input. For non-XML formats (CSV, JSON), parse the file yourself and
+build the model with ``model.add()`` and ``model.add_relationship()``.
 
 Custom Writers
 ~~~~~~~~~~~~~~
 
 **What is a writer?**
 
-A writer is a class that exports a :py:class:`Model` to a specific file format. PyArchimate includes built-in writers for:
+A writer is a callable ``writer(model, file_path)`` that exports a :py:class:`Model` to a
+file format. PyArchimate includes built-in writers for:
 
-- ArchiMate XML format (.archimate files)
+- Archi native format (``.archimate``, ``Writers.archi``)
+- Open Group exchange format (``.xml``, ``Writers.archimate``)
+- CSV (``Writers.csv``)
 
 **How to create a custom writer**
 
-Create a class with a ``write(model: Model, filepath: str) -> None`` method:
-
 .. code-block:: python
 
-   from pyArchimate import Model
+   import json
 
-   class JSONWriter:
+   def json_writer(model, file_path):
        """Write a Model to JSON format."""
-       def write(self, model: Model, filepath: str) -> None:
-           import json
-           data = {
-               "name": model.name,
-               "elements": [
-                   {"name": e.name, "type": e.element_type.value}
-                   for e in model.elements
-               ],
-           }
-           with open(filepath, 'w') as f:
-               json.dump(data, f, indent=2)
+       data = {
+           "name": model.name,
+           "elements": [{"name": e.name, "type": e.type} for e in model.elements],
+       }
+       with open(file_path, "w") as f:
+           json.dump(data, f, indent=2)
+       return json.dumps(data)
 
 **How to use a custom writer**
 
-Pass your writer instance to the model's write method:
+Pass the callable to ``Model.write``, or register it under a key once and refer to it by name:
 
 .. code-block:: python
 
-   model = Model(name="My Model")
-   # ... add elements ...
+   model.write("output.json", writer=json_writer)
 
-   writer = JSONWriter()
-   writer.write(model, "output.json")
+   from pyArchimate.writers import register_writer
 
-**Registering writers in the Writers enum** (optional)
+   register_writer("json", json_writer)
+   model.write("output.json", writer="json")
 
-If you want to standardize your writer as part of the library, you can extend the ``Writers`` enum and add it to the model's write workflow. Contact the pyArchimate maintainers for guidance on this advanced pattern.
+Without ``writer``, ``Model.write`` picks the format from the extension: ``.archimate`` gives
+the Archi writer, anything else the Open Group exchange writer.
 
 Custom Properties and Profiles
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

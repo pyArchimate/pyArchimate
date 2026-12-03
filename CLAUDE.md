@@ -5,7 +5,7 @@ Auto-generated from all feature plans. Last updated: 2026-12-03
 ## Active Technologies
 - Python 3.12 + Poetry, lxml, ruff, pyright, mypy, pytest, behave, pysonar (002-sonarqube-remediation)
 - N/A (library — file I/O only) (002-sonarqube-remediation)
-- Python 3.11+ (pyproject.toml `requires-python = ">=3.11,<3.15"`); ruff targets 3.12 + `subprocess` (stdlib) for `claude code` CLI invocation; `mistune` (Markdown AST parser) for structural validation; `lxml` (already in project); `pytest` for tutorial verification (003-ai-documentation)
+- Python 3.11+ (pyproject.toml `requires-python = ">=3.11,<3.15"`); ruff targets 3.12 + `subprocess` (stdlib) for `claude code` CLI invocation; `pymarkdownlnt` for Markdown validation; `lxml` (already in project); `pytest` for tutorial verification (003-ai-documentation)
 - File I/O only — no database. Outputs: `AI.md` (root), `docs/tutorial.md`, `scripts/README.md` (003-ai-documentation)
 - Python 3.11+ (per pyproject.toml) + `zipfile` (stdlib), `lxml` (existing), `pathlib` (stdlib) (007-fix-ouput-file-format-issues)
 - File I/O only (local filesystem) (007-fix-ouput-file-format-issues)

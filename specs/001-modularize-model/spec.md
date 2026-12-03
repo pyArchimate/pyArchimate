@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-modularize-model`  
 **Created**: 2026-04-07  
-**Status**: Draft (pending remaining implementation)  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Input**: User description: "Split the gigantic `Model`, `Element`, `Relationship`, and related helpers in `src/pyArchimate/pyArchimate.py` into focused modules (e.g., `model.py`, `element.py`, `relationship.py`). The current single-file implementation mixes domain models, validation rules, reader/writer plumbing, and diagram helpers, which makes the code hard to reason about and test."
 
 ## Clarifications

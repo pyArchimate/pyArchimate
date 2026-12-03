@@ -2,7 +2,7 @@
 
 **Feature Branch**: `015-derived-relationships`
 **Created**: 2026-09-13
-**Status**: Draft
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Input**: User description: "GitHub issue #140: Compute derived relationships at view-render time instead of persisting them in the model. Follow-up to #139. Without derivation support, a modeler either omits the useful direct A→C relationship implied by a chain A—r1→B—r2→C, or duplicates it explicitly (which drifts out of sync as the chain changes). Requested capabilities: (1) a scan/lint mode reporting explicit relationships that duplicate what the ArchiMate 3.2 §3.5 derivation rule already implies, so they can be reviewed/removed; (2) a render-time helper that computes the derived relationship between two unconnected elements per the same rule, without writing it back to the model. Scope is limited to the unambiguous subset of the derivation rule (Composition/Aggregation/Assignment/Realization/Serving/Triggering/Flow); Access/Influence/Specialization/Association are intentionally left to a human."
 
 ## User Scenarios & Testing *(mandatory)*

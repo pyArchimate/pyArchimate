@@ -7,10 +7,18 @@ View Auto-Layout
 Overview
 ========
 
-The View Auto-Layout feature provides automatic graph layout algorithms for ArchiMate views, enabling diagram generation with minimal manual positioning. Two complementary algorithms are available:
+The View Auto-Layout feature arranges and routes ArchiMate views automatically. The main
+entry points are:
 
-- **Force-Directed Layout**: Physics-based simulation using spring-embedder algorithm for organic, aesthetically pleasing layouts
-- **Hierarchical Layout**: Layer-based Sugiyama algorithm for structured, dependency-aware layouts
+- ``auto_layout(view, config)``: places nodes on a coarse grid in ArchiMate layer order
+  (Business above Application above Technology); connections are not touched.
+- ``auto_route(view, routing_config)``: recomputes every connection as an orthogonal,
+  obstacle-avoiding route; nodes are not moved.
+- ``apply_layout(view, config)``: convenience wrapper that runs ``auto_layout`` then
+  ``auto_route`` with a default ``RoutingConfig``.
+
+Two stand-alone algorithm classes, force-directed and hierarchical, are also available (see
+`Algorithms`_); ``apply_layout`` does not use them.
 
 Quickstart
 ==========
@@ -19,22 +27,33 @@ Basic usage:
 
 .. code-block:: python
 
+    from pyArchimate.view.layout import LayoutConfig, RoutingConfig, auto_layout, auto_route
+
+    # Place nodes on a layer-ordered grid, then route the connections
+    auto_layout(my_view, LayoutConfig(grid_size=160))
+    result = auto_route(my_view, RoutingConfig())
+
+    # Or both in one call (default RoutingConfig)
     from pyArchimate.view.layout import apply_layout
-    from pyArchimate.view.layout.core import LayoutConfig
-
-    # Apply force-directed layout
-    config = LayoutConfig(algorithm="force_directed", spacing=50)
-    result = apply_layout(my_view, config)
-
-    # Apply hierarchical layout
-    config = LayoutConfig(algorithm="hierarchical", spacing=100)
-    result = apply_layout(my_view, config)
+    result = apply_layout(my_view)
 
     if result.success:
         print(f"Laid out {result.elements_processed} elements in {result.layout_time_ms}ms")
 
 Algorithms
 ==========
+
+The algorithm classes live in ``pyArchimate.view.layout.algorithms`` and are called
+directly; ``LayoutConfig.algorithm`` is validated and reported in ``LayoutResult.algorithm_used``
+but does not change what ``apply_layout`` does.
+
+.. code-block:: python
+
+    from pyArchimate.view.layout.algorithms import get_algorithm
+    from pyArchimate.view.layout.core import LayoutConfig
+
+    algo = get_algorithm("hierarchical")()          # or "force_directed"
+    result = algo.apply(my_view, LayoutConfig(spacing=100))
 
 Force-Directed Layout
 ---------------------
@@ -116,16 +135,22 @@ LayoutConfig parameters:
 .. code-block:: python
 
     config = LayoutConfig(
-        algorithm="force_directed",        # or "hierarchical"
-        spacing=50,                        # Element spacing in pixels
-        margin=20,                         # Canvas margin in pixels
-        alignment="free",                  # or "grid" for grid snapping
-        grid_size=10,                      # Grid cell size when alignment="grid"
+        grid_size=80,                      # auto_layout cell size in pixels
+        layer_direction="vertical",        # or "horizontal" (Business on the left)
+        high_degree_threshold=5,           # nodes with >= 5 connections get their own sub-row
+        margin=20,                         # offset of the grid / canvas margin in pixels
         excluded_element_ids=[],           # Element IDs to exclude from repositioning
-        routing_style="orthogonal",        # or "mixed_45" for diagonal segments
-        layer_priority="mandatory",        # or "soft" for layer constraints
-        node_size_constraints={}           # Optional min/max size constraints
+        algorithm="force_directed",        # algorithm classes only; "hierarchical" also valid
+        spacing=50,                        # algorithm classes only: element spacing in pixels
+        alignment="free",                  # apply_format: "grid" snaps to grid_size
+        layer_priority="mandatory",        # algorithm classes: or "soft"
+        node_size_constraints={},          # Optional min/max size constraints
+        routing_style="orthogonal",        # legacy helper only; auto_route is always orthogonal
     )
+
+Connection routing is configured separately with ``RoutingConfig`` (``node_clearance``,
+``min_segment_gap``, ``min_turn_segment``, ``corner_clearance_pct``, ``reduce_crossings``, ...)
+passed to ``auto_route``.
 
 Edge Cases
 ==========
@@ -158,7 +183,7 @@ Common error scenarios:
 - Invalid algorithm name → ValueError raised
 - Invalid spacing/margin values → ValueError raised
 - Invalid configuration → ValueError raised
-- Layout timeout → operation completes with partial results
+- There is no timeout: operations run to completion
 
 Undo/Rollback
 =============
@@ -229,28 +254,29 @@ Exclude specific elements from repositioning:
 Routing Styles
 --------------
 
-Two routing styles for connections:
-
-- ``orthogonal``: Horizontal/vertical segments only (default, clean appearance)
-- ``mixed_45``: Horizontal/vertical with optional ±45° angles (more direct paths)
-
-.. code-block:: python
-
-    config = LayoutConfig(routing_style="mixed_45")
-    result = apply_layout(view, config)
+``auto_route`` (and therefore ``apply_layout``) always produces orthogonal routes; see
+`Verifying Routes`_. ``LayoutConfig.routing_style`` (``"orthogonal"`` or ``"mixed_45"``) is
+only used by the low-level ``routing.orthogonal.generate_polyline`` helper and is otherwise
+just echoed in ``LayoutResult.quality_metrics``.
 
 Layer Constraints
 -----------------
 
-Two modes for enforcing ArchiMate layer hierarchy:
+``auto_layout`` (and ``apply_layout``) always place nodes in layer bands, Business first, then
+Application, then Technology (top to bottom, or left to right with
+``layer_direction="horizontal"``).
+
+The algorithm classes accept two modes through ``layer_priority``:
 
 - ``mandatory``: Strictly enforce Business > Application > Technology > Motivation
 - ``soft``: Prefer layer order but allow violations if needed for layout
 
 .. code-block:: python
 
+    from pyArchimate.view.layout.algorithms import get_algorithm
+
     config = LayoutConfig(layer_priority="soft")  # More flexible layout
-    result = apply_layout(view, config)
+    result = get_algorithm("force_directed")().apply(view, config)
 
 Troubleshooting
 ===============
@@ -258,27 +284,30 @@ Troubleshooting
 Layout appears too dense
 ------------------------
 
-- Increase ``spacing`` parameter (default 50, try 75-100)
-- Try hierarchical algorithm instead of force-directed
+- ``auto_layout`` / ``apply_layout``: increase ``grid_size`` (default 80; nodes are placed on
+  grid cells, so a larger cell leaves more room between them)
+- Algorithm classes: increase ``spacing`` (default 50, try 75-100)
 
 Elements are scattered too far
 ------------------------------
 
-- Increase ``margin`` parameter (adds inward force near edges)
-- Try smaller ``spacing`` value
+- ``auto_layout`` / ``apply_layout``: decrease ``grid_size``; ``margin`` only offsets the grid
+  from the canvas origin
+- Algorithm classes: increase ``margin`` (adds inward force near edges) or decrease ``spacing``
 
 Layout takes too long
 ---------------------
 
-- Force-directed with 500+ elements may take 5-10 seconds
-- Use hierarchical algorithm for faster results
-- Reduce spacing to decrease force calculation iterations
+- ``auto_route`` dominates on large views (about 17 s for 500 nodes / 1 000 connections);
+  ``RoutingConfig(reduce_crossings=False)`` saves roughly a sixth of the routing time
+- Force-directed (algorithm class) with 500+ elements may take 5-10 seconds; the hierarchical
+  class is faster; a smaller ``spacing`` reduces force calculation iterations
 
 Connections overlap too much
 -----------------------------
 
-- Increase ``spacing`` to create more room
-- Try different routing style (``mixed_45``)
+- Increase ``LayoutConfig.grid_size`` (more room between nodes) and re-run ``auto_route``
+- Keep ``RoutingConfig(reduce_crossings=True)`` (the default)
 - Check if element exclusion is inadvertently skipping elements
 
 Verifying Routes

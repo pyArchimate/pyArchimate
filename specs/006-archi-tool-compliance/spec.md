@@ -1,6 +1,6 @@
 # Feature 006: Archi Tool Fidelity & Bug Fixes
 
-**Status**: Planning  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Date**: 2026-05-02  
 **Related**: Feature 004 (ArchiMate v3.x Specification Compliance), ArchiToolGap.md
 

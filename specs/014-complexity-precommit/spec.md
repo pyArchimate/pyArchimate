@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-complexity-precommit`  
 **Created**: 2026-05-17  
-**Status**: Draft  
+**Status**: Implemented (merged into develop; status updated 2026-12-03)  
 **Input**: User description: "Fix Code Complexity & Pre-commit Enforcement"
 
 ## User Scenarios & Testing *(mandatory)*
@@ -91,6 +91,7 @@ After merging this feature, the project maintainer opens the SonarCloud dashboar
 - **FR-002**: Refactored functions MUST be decomposed into private helper functions without altering any public method signatures, return types, or observable behaviour. All extracted helpers MUST remain in the same file as the original function (module-private, prefixed `_`); no new sub-modules may be created as part of this refactoring.
 - **FR-003**: All existing unit tests and BDD acceptance tests MUST pass after each individual file refactoring. Line coverage for each of the 6 files already at 84%+ MUST finish at or above its pre-refactor level.
 - **FR-004**: A pre-commit configuration file MUST be created at the repository root, wiring both the linter (`ruff check`) and the formatter check (`ruff format --check`) to run on staged Python files before every commit.
+  *Status (2026-12-03)*: the hook set has since grown — the commit stage also runs pymarkdown and vulture, and a pre-push stage runs pyright, mypy, layer boundaries, behave and the test suites (see `.pre-commit-config.yaml`). The local complexity gate is ruff's McCabe `C901`; SonarCloud's cognitive-complexity rule S3776 (this spec's FR-001) is checked in CI.
 - **FR-005**: The `pre-commit` package MUST be added to the developer dependency group in the project's dependency manifest.
 - **FR-006**: The existing linter configuration MUST NOT be modified — the complexity rule and threshold of 15 are already correctly configured.
 - **FR-007**: Developer setup documentation MUST include a single command to activate the pre-commit hooks after cloning the repository.

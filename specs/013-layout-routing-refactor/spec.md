@@ -171,11 +171,14 @@ A developer has a dense view where some connections cannot route around nodes wi
 - **FR-012**: `auto_route` MUST generate orthogonal (rectilinear) connection paths — all segments are axis-aligned (0° or 90°)
 - **FR-013**: `auto_route` MUST ensure no connection segment passes within `node_clearance` pixels of any node side (the avoidance zone); default `node_clearance` is 25px (measured perpendicularly from each side of the node bounding box). No routing through, or within 25px of, any node edge.
 - **FR-014**: `auto_route` MUST ensure no connection segment overlaps any connection label bounding box
+  *Status (2026-12-03)*: not implemented — routing is not label-aware yet (feature 018 research R-7).
 - **FR-015**: `auto_route` MUST ensure no two connection segments from different connections are collinear and overlapping; parallel collinear segments from different connections MUST be separated by at least `min_segment_gap` (default: 20px)
 - **FR-016**: `auto_route` MUST minimize the total number of connection crossings across the view; when crossings are unavoidable, they MUST be clean X-intersections (not T-overlaps, not collinear overlaps)
 - **FR-017**: `auto_route` MUST spread connection start and end points across each node edge: departure/arrival points MUST be distributed across the middle portion of the edge, excluding corner zones defined as max(10% of edge length, 4px) from each corner; points are evenly spaced and never coincident
 - **FR-018**: `auto_route` MUST complete in under 3 seconds for views with up to 500 nodes and 1000 connections
+  *Status (2026-12-03)*: not met at the upper bound — 500 nodes / 1000 connections route in about 17 s (feature 019 plan, Progress); typical views stay well under 1 s.
 - **FR-019**: When `auto_route` cannot find any valid orthogonal path for a connection, it MUST skip that connection (preserving its existing waypoints unchanged), and MUST add a warning entry to the result object identifying the skipped connection; it MUST NOT raise an exception or roll back other successfully routed connections
+  *Superseded by feature 018 (FR-001, FR-004)*: connections are no longer skipped; A* failures fall back to a clearance-0 retry, then to an orthogonal route around all nodes, with a warning.
 - **FR-024**: After every L-turn (90° direction change) in a routed connection, the following segment MUST be at least `min_turn_segment` px long (default: 40px); this prevents cosmetically degenerate "small steps" near corners. Exception: if the segment after the L-turn is the terminal arrival segment (the final approach to the target node's attachment point), `min_turn_segment` is NOT enforced on that segment to avoid displacing the endpoint away from the target node.
 - **FR-025**: The library MUST expose a `View.duplicate(name=None)` method that creates and returns a deep copy of the view — including all nodes, connections, and their waypoints — as a new `View` object registered in the same model; if `name` is provided it becomes the duplicate's display name; the original view is not modified. If the view is not associated with a model (`self.model is None`), `duplicate()` MUST raise `ValueError("View has no parent model; cannot register duplicate")`. Callers with standalone views must explicitly assign the duplicate to a model.
 
@@ -244,7 +247,7 @@ All connections produced by `auto_route` MUST satisfy:
 
 ## Assumptions
 
-- Default node size is 120×55px (width×height); `grid_size` defaults to 120 (the node width)
+- Default node size is 120×55px (width×height); `grid_size` defaulted to 120 (the node width). *Superseded*: the default is now 80 (v2.3.0); nodes wider than one cell widen their column to whole cells
 - `auto_layout` does not need to compute optimal grid packing — a simple row-per-layer arrangement with consistent spacing is acceptable for MVP
 - `auto_route` uses an A* or corridor-based algorithm operating on a grid-inflated obstacle map; exact algorithm is an implementation detail
 - Both functions operate on in-memory `View` objects; persistence (writing to `.archimate` file) is the caller's responsibility
