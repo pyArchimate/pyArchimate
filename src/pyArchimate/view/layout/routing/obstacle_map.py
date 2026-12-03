@@ -1,4 +1,25 @@
-"""Grid-inflated obstacle map with corridor BFS and crossing-cost path finding."""
+"""Grid-inflated obstacle map with A* orthogonal path finding.
+
+How a connection is routed:
+
+* **Grid.** The view is rasterised into square cells of ``resolution`` px (10 px, or 20 px on
+  large views). Every node rectangle, inflated by ``node_clearance`` on all sides, blocks the
+  cells it overlaps (``_cells``). Cells used by routes already laid out are remembered in
+  ``_routed`` (soft obstacles).
+* **Search state.** A* explores ``(cell, direction)`` states, direction being "h" or "v"
+  (or "n" at the start), so a turn can be priced.
+* **Cost.** Each step costs one cell (``res``); entering a routed cell adds
+  ``crossing_penalty x res`` (this prices running *along* another route the same as crossing
+  it, which is why crossing reduction is done after routing - see feature 019 R-7); each
+  90-degree turn adds ``_TURN_COST_FACTOR x res``, so straight runs win over staircases.
+* **Heuristic.** Manhattan distance plus the turns still unavoidable (admissible); ties on f
+  prefer the state closest to the goal, so open areas are not flooded.
+* **Budget.** At most ~20x (36x without penalty) the Manhattan distance in visited states;
+  a failed search with a penalty is retried without it, and callers fall back to a relaxed
+  (clearance-0) twin map and finally to a geometric route around all nodes.
+* **Result.** The cell path is turned back into points and collinear runs are merged, giving
+  the route's corner points.
+"""
 
 from __future__ import annotations
 
@@ -253,11 +274,11 @@ class ObstacleMap:
             return
         if ncell in self._cells and ncell not in self._passable:
             return
-        move_cost = res
+        move_cost = res  # one cell
         if ncell in self._routed:
-            move_cost += crossing_penalty * res
+            move_cost += crossing_penalty * res  # soft obstacle: a cell another route already uses
         if direction not in ("n", ndir):
-            move_cost += res * _TURN_COST_FACTOR
+            move_cost += res * _TURN_COST_FACTOR  # a 90-degree turn
         new_g = cost + move_cost
         nstate = (ncell, ndir)
         inf = float("inf")

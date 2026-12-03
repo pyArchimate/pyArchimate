@@ -1,20 +1,43 @@
-"""Edge-fan ordering and post-routing untangling (feature 019, R-3).
+"""Edge-fan untangling and spacing touch-up, run after routing (feature 019, R-3).
 
-Connections that leave or reach the same node edge form a fan. Seen from the edge, each route
-runs out along a perpendicular stub, turns at some depth toward the low or high end of the edge
-(or keeps going straight), then follows a corridor segment parallel to the edge.
+Three tools used by ``auto_route``'s crossing-reduction stage:
+
+**Edge stubs** (``with_edge_points`` / ``strip_edge_points``). auto_route's waypoints start and
+end at an anchor just outside the node; Archi and the SVG export draw the line on to the node
+edge. The stages below work on routes extended with that edge point, so crossings on the last
+stub count, and so the first/last segment (the stub) is never moved: the route's ends stay put.
+
+**Fan untangling** (``untangle_edge_fans``). Connections that leave or reach the same node edge
+form a fan. Seen from the edge, each route runs out along a perpendicular stub, turns at some
+depth toward the low or high end of the edge (or keeps going straight), then follows a
+corridor segment parallel to the edge::
+
+        node edge
+           |---- anchor 1 ----+            route 1 turns up at depth 1
+           |                  |
+           |---- anchor 2 ---------+       route 2 turns up at depth 2 > depth 1: it crosses
+           |                  |    |       route 1's corridor. Swapping the two depths (or
+                                           the two anchors) removes the crossing.
 
 A fan nests (no two members cross near the node) when:
 
 * routes turning toward the low end occupy the low end of the edge, and the one nearest that
-  end turns first;
+  end turns first (smallest depth);
 * routes turning toward the high end occupy the high end, the one nearest that end turning first;
 * straight routes sit in between.
 
 Two permutations restore that order without moving any route end or changing the set of values
 used: swapping first-bend depths among the members (the corridor order reverses; anchors and
-far ends stay put) and swapping anchor positions along the edge. Every candidate goes through
-``CrossingGuard.accept`` and a fan changes all at once or not at all.
+far ends stay put) and swapping anchor positions along the edge. The whole fan is tried first
+(depths, anchors, both); if the guard refuses, crossing members are exchanged pairwise.
+
+**Spacing touch-up** (``separate_close_segments``). Earlier stages can leave two interior
+parallel segments closer than ``min_segment_gap`` (or exactly on top of each other) when the
+anchors were reordered. One of them is moved to full gap, or the leg bounding it is slid so
+the shared run disappears.
+
+Every candidate goes through ``CrossingGuard.accept``; both stages spend at most a fixed number
+of guard checks (``work_budget``), so the work stays bounded and deterministic on large views.
 """
 
 from __future__ import annotations
@@ -151,20 +174,23 @@ def _edge_normal(rect: Rectangle, edge: str) -> float:
 
 def _member(ci: int, end: Literal[0, -1], route: Sequence[Point], rect: Rectangle) -> tuple[str, FanMember] | None:
     """The route end as a fan member; its first bend may be the anchor point itself (k = 0)."""
-    pts = _oriented(route, end)
+    pts = _oriented(route, end)  # walk the route from the end at this node
     edge = _side(pts[0], rect) if len(pts) >= 2 else None
     if edge is None:
         return None
+    # k: first point where the route stops running away from the edge (its first bend)
     k = 0
     while k < len(pts) - 1 and _outward(pts[k], pts[k + 1], edge):
         k += 1
     if k == len(pts) - 1:
         return edge, FanMember(ci, end, pts[0], 0, _STRAIGHT_DEPTH, None, k, k)
+    # direction of the corridor run: toward the low (-1) or high (+1) end of the edge
     delta = _axis(pts[k + 1], edge) - _axis(pts[k], edge)
     turn: Turn = 1 if delta > 0 else -1
     depth = abs(_normal(pts[k], edge) - _edge_normal(rect, edge))
     if depth < _TOL:
         return None  # runs along the edge line itself: not a fan member (and no corridor to lend)
+    # j: last point of the corridor run (it may be split by straight-through points)
     j = k + 1
     while j < len(pts) - 1 and _along(pts[j], pts[j + 1], edge):
         j += 1
@@ -205,10 +231,13 @@ def target_order(fan: EdgeFan) -> list[FanMember]:
 def _rebuild(route: Sequence[Point], m: FanMember, edge: str, anchor: float, corridor: float | None) -> list[Point]:
     """Route with the member's anchor moved along the edge and its corridor run at ``corridor``."""
     pts = _oriented(route, m.end)
+    # the end point slides along the edge to the new anchor slot (same distance from the edge)
     start = _pt(edge, anchor, _normal(pts[0], edge))
     if m.corridor_coord is None or corridor is None:
         new = [start, *pts[1:]]
     else:
+        # stub out to the new depth, corridor run at that depth up to where the old run ended,
+        # then the untouched rest of the route (pts[j + 1:]) - the far end never moves
         j = m.corridor_end
         turn = _pt(edge, anchor, corridor)
         after = _pt(edge, _axis(pts[j], edge), corridor if j < len(pts) - 1 else _normal(pts[j], edge))
@@ -226,6 +255,9 @@ def _depth_movable(m: FanMember, n_points: int) -> bool:
 def _depth_plan(members: Sequence[FanMember], n_points: dict[int, int], edge: str) -> dict[int, float]:
     """New corridor coordinate per route: nest each turn group while keeping its set of depths."""
     plan: dict[int, float] = {}
+    # Within each turn group, the member nearest the end it turns toward gets the smallest depth:
+    # low-turning members sorted by anchor ascending take depths ascending; high-turning ones
+    # take them descending. The set of corridor coordinates is reused, so spacing is preserved.
     for turn in (-1, 1):
         group = [m for m in members if m.turn == turn and _depth_movable(m, n_points[m.route_index])]
         by_anchor = sorted(group, key=lambda m: (_axis(m.anchor, edge), m.route_index))
@@ -321,7 +353,8 @@ def _untangle_fan(fan: EdgeFan, routes: list[list[Point]], guard: _Guard, work: 
     """Nest the whole fan if the guard allows it, otherwise exchange crossing pairs one by one."""
     pairs = _crossing_pairs(fan, routes)
     if not pairs:
-        return False
+        return False  # already nested
+    # one move per call: the caller re-reads the fan (bends moved) and calls again
     if _try(_Builder(fan, routes).whole_fan(), routes, guard, work):
         return True
     for a, b in pairs:
@@ -511,7 +544,7 @@ def separate_close_segments(
     limit = gap - 0.5
     if limit <= 0:
         return result
-    work = _Counter(work_budget(len(result)) if budget is None else budget)
+    work = _Counter(max(150, 2 * len(result)) if budget is None else budget)  # spacing touch-up: cheaper budget
     for _ in range(3):
         if not _separate_pass(result, guard, gap, limit, work) or work.left <= 0:
             break
@@ -521,13 +554,16 @@ def separate_close_segments(
 def _separate_pass(result: list[list[Point]], guard: _Guard, gap: float, limit: float, work: _Counter) -> bool:
     """One sweep over the close pairs, closest (exact overlaps) first. True if anything moved."""
     before = [list(r) for r in result]
+    # closest first: exact overlaps (distance 0) are the worst defects
     for ci, si, cj, sj, dist, shared in sorted(_close_pairs(result, limit), key=lambda h: (h[4], h[:4])):
         if work.left <= 0:
             break  # budget spent: stop scoring candidates nobody can accept
         if result[ci] != before[ci] or result[cj] != before[cj]:
             continue  # one of the pair already changed: its indices are stale
+        # try moving the later route first, then the earlier one; first accepted move wins
         for c, k, other, ok in ((cj, sj, ci, si), (ci, si, cj, sj)):
             me, them = result[c][k], result[other][ok]
+            # "away": the side of the neighbour this segment is already on
             away = 1.0 if (me.y - them.y if _horizontal(me, result[c][k + 1]) else me.x - them.x) >= 0 else -1.0
             base = _closeness(result[c], result[other], limit)
             trial = next(
@@ -535,6 +571,8 @@ def _separate_pass(result: list[list[Point]], guard: _Guard, gap: float, limit: 
                     t
                     for seg, d in _moves(result[c], k, away, dist, shared, gap)
                     if _better(_closeness(t := _shifted(result[c], seg, d), result[other], limit), base)
+                    # an exact overlap may cost one crossing (two lines drawn as one are worse);
+                    # a near miss must not add any
                     and work.accept(guard, result, {c: t}, max_net=1 if dist < _TOL else 0)
                 ),
                 None,

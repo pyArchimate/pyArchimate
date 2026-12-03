@@ -1,8 +1,21 @@
 """Single acceptance guard for crossing-reduction changes (feature 019, R-5).
 
 Every candidate change to a route is checked against a snapshot taken when crossing reduction
-starts: orthogonality, node clearance, parallel gap, post-turn length, length/bend budget and
-a strict decrease in net crossings. Nothing is committed unless ``CrossingGuard.accept`` says so.
+starts. Nothing is committed unless ``CrossingGuard.accept`` says so. Checks, cheapest first:
+
+1. per changed route (``_route_ok``): no diagonal; clean (no node contact except nodes the
+   snapshot route already runs through, no U-turn, no self-crossing); no more hairpins and no
+   more short post-turn segments than before; length <= 1.10 x and bends <= +1 versus the
+   snapshot (FR-007); each end still on the same node edge;
+2. crossings (``_net_crossings``): the change in crossings involving the changed routes must
+   be <= ``max_net`` (default -1: a strict decrease);
+3. spacing (``_spacing_ok``): no changed segment ends up closer than ``min_segment_gap`` to a
+   parallel segment it was not already that close to, and never closer than it was.
+
+Speed: a change usually moves one to three segments, so crossings and spacing are recounted
+only in the bounding box of the segments that changed ("changed region"); outside it nothing
+differs before/after, so the difference is still exact. Pairs of changed routes are compared
+in full, since they may meet anywhere.
 """
 
 from __future__ import annotations
@@ -156,12 +169,12 @@ class CrossingGuard:
         """
         if not changed:
             return False
-        for ci, new in changed.items():
+        for ci, new in changed.items():  # 1. per-route invariants (cheap, local)
             if not self._route_ok(ci, routes[ci], new):
                 return False
-        if self._net_crossings(routes, changed) > max_net:
+        if self._net_crossings(routes, changed) > max_net:  # 2. crossings
             return False
-        return self._spacing_ok(routes, changed)
+        return self._spacing_ok(routes, changed)  # 3. spacing to other routes
 
     # -- per-route checks ---------------------------------------------------------------
 

@@ -115,6 +115,8 @@ Targets (SC-001): excess ≤ 538 (route-only), ≤ 536 (layout+route).
 | Baseline (off) | layout+route | 5 508 | 1 072 | 367 (292) | 135 (135) | 13.5 s |
 | US1 checkpoint | route | 5 580 | 612 | 382 (332) | 64 (61) | 10.1 s |
 | US1 checkpoint | layout+route | 5 078 | 642 | 302 (233) | 88 (86) | 15.5 s |
+| US2 checkpoint | route | 5 301 | 333 | 260 (205) | 47 (44) | 10.7 s |
+| US2 checkpoint | layout+route | 4 957 | 521 | 245 (177) | 75 (73) | 16.3 s |
 
 Tutorial: 14 → 10 crossings (straight-line reference 2), 0 double, 0 near-edge.
 Exact collinear overlaps over the corpus: 316 (off) → ~155 (on).
@@ -127,6 +129,13 @@ one crossing). Both post-routing stages run under a deterministic work budget
 ~17 s (6.5 s off). All 018 gates and the off-switch fingerprint pass. Remaining near-edge crossings
 are mostly *different-edge* pairs (two routes on adjacent edges of the same node) and fans the
 guard rejects (gap / length budget) — US2/US3 work continues from here.
+
+US2 checkpoint: `untangle_double_crossings` (new module `routing/double_crossings.py`) runs
+between the fan and spacing stages, budget 3 × max(300, 5 × routes) guard checks. SC-001 met
+in both pipelines; corpus routing time 27.0 s (budget 27.5 s). Still open: SC-002 / SC-003
+(zero *avoidable* double / near-edge crossings) — most remaining "avoidable" pairs need a move
+the guard refuses (node contact, diagonal from degenerate input, gap, length budget); the
+targeted re-route (T025) is the remaining lever, at a time cost.
 
 ## Risks
 

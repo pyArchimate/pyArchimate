@@ -123,7 +123,7 @@
 
 ### Tests first
 
-- [ ] T021 [P] [US2] Write unit tests in `tests/unit/view/layout/test_segment_separation.py`:
+- [X] T021 (as `tests/unit/view/layout/test_double_crossings.py`: far-apart pair, enclosed loop untouched, refusing guard, zero budget, route simplification; the 018 tests are unchanged) [P] [US2] Write unit tests in `tests/unit/view/layout/test_segment_separation.py`:
   - generalized mode untangles a pair whose parallel segments are 150 px apart (beyond the old 80 px cap);
   - a pair whose two crossings lie on different segment pairs, fixed by a 2–3 segment multi-swap;
   - a pair that only a targeted re-route can fix (the partner blocks every swap);
@@ -133,11 +133,11 @@
 
 ### Implementation
 
-- [ ] T023 [US2] Add a `generalized: bool = False` parameter and a `guard: CrossingGuard | None` parameter to `resolve_double_crossings` in `routing/segment_separation.py`. With `generalized=True`:
+- [X] T023 (deviation: the 018 `resolve_double_crossings` is left untouched — the off switch must stay byte-identical — and the generalized resolution is a new post-finalize stage `routing/double_crossings.py::untangle_double_crossings`: no distance cap, unavoidable pairs skipped, guard-vetted, work-budgeted) [US2] Add a `generalized: bool = False` parameter and a `guard: CrossingGuard | None` parameter to `resolve_double_crossings` in `routing/segment_separation.py`. With `generalized=True`:
   - drop `_MAX_SWAP_DISTANCE` and let the guard judge;
   - skip pairs that `crossings.loop_encloses_node` marks as unavoidable;
   - keep the existing budget, `max(200, 4 × routes)`.
-- [ ] T024 [US2] Implement a multi-segment swap in `routing/segment_separation.py`: `_try_multi_swap(routes, i, j, guard, index)` exchanges the normal coordinates of runs of up to `_MAX_MULTI_SWAP = 3` consecutive parallel segments between the two routes, then checks with the guard.
+- [X] T024 (as single and double shifts of one route's segment(s) beside the partner's parallel segments, plus uncapped swaps) [US2] Implement a multi-segment swap in `routing/segment_separation.py`: `_try_multi_swap(routes, i, j, guard, index)` exchanges the normal coordinates of runs of up to `_MAX_MULTI_SWAP = 3` consecutive parallel segments between the two routes, then checks with the guard.
 - [ ] T025 [US2] Implement a targeted re-route in `__init__.py`: `_reroute_against_partner(ci, cj, routes, conn_refs, nodes_dict, om, config, guard)`.
   1. Build a temporary `ObstacleMap` routed-cell set that holds only route cj.
   2. Call `_find_route` with `config.crossing_penalty × 10` and `budget_scale=1`.
@@ -145,7 +145,7 @@
   4. Ask the guard.
 
   Try ci first, then cj, and keep the cheaper accepted result. Ties go to the higher index (determinism). Inject this as a callback into `resolve_double_crossings(generalized=True)` so `segment_separation.py` stays free of routing imports.
-- [ ] T026 [US2] In `auto_route`, call `resolve_double_crossings(final_separated, obstacles, generalized=config.reduce_crossings, guard=guard, reroute=…)` with `_check_invariants`. T021 and T022 must pass.
+- [X] T026 (wired inside `_reduce_crossings`: fans → double crossings → spacing) [US2] In `auto_route`, call `resolve_double_crossings(final_separated, obstacles, generalized=config.reduce_crossings, guard=guard, reroute=…)` with `_check_invariants`. T021 and T022 must pass.
 
 **Checkpoint**: US1 and US2 are green, and so are T008 and the 018 corpus.
 
@@ -165,13 +165,13 @@
   - `crossing_summary(target)` equals `validate_routing(target).crossings`;
   - `ok` / `passed` / `failed` ignore the crossings;
   - a `RoutingReport` built without `crossings` still works (default None).
-- [ ] T028 [P] [US3] Write the integration test `tests/integration/test_crossing_reduction.py::test_excess_crossings_halved` (SC-001), which sums `excess` per pipeline over the corpus: route-only and layout + route each ≤ 50 % of the baseline excess re-measured with the validator metric (T009); probe values ≤ 538 / ≤ 536. Add `test_tutorial_crossings` (SC-004): total ≤ 7, double pairs = 0, near-edge = 0.
+- [X] T028 [P] [US3] Write the integration test `tests/integration/test_crossing_reduction.py::test_excess_crossings_halved` (SC-001), which sums `excess` per pipeline over the corpus: route-only and layout + route each ≤ 50 % of the baseline excess re-measured with the validator metric (T009); probe values ≤ 538 / ≤ 536. Add `test_tutorial_crossings` (SC-004): total ≤ 7, double pairs = 0, near-edge = 0.
 
 ### Implementation
 
 - [X] T029 [US3] In `routing/validation.py`, add `crossings: CrossingSummary | None = None` as the LAST field of `RoutingReport` and fill it in `validate_routing`. Use the resolved points and the boxes the per-connection checks already use, and node centres for the straight-line reference. Add the crossings line to `format()` and add `crossing_summary()`.
 - [X] T030 (no `--crossings` flag: `RoutingReport.format()` always prints the crossings line) [US3] Export `CrossingSummary`, `CrossingRecord` and `crossing_summary` from `src/pyArchimate/view/layout/__init__.py` (`__all__`). Add a `--crossings` flag to `scripts/validate_routing.py` that prints the summary line. Extend `tests/unit/test_validate_routing_cli.py`.
-- [ ] T031 [US3] Run T028. If SC-001 is not met, record the per-view excess in plan.md "Progress", list the 5 worst views, and STOP to report to the user before adding any global strategy (plan.md Risks).
+- [X] T031 (SC-001 met: excess 333 / 521 vs targets 538 / 536) [US3] Run T028. If SC-001 is not met, record the per-view excess in plan.md "Progress", list the 5 worst views, and STOP to report to the user before adding any global strategy (plan.md Risks).
 
 **Checkpoint**: all crossing gates are measurable; SC-001, SC-002, SC-003 and SC-004 are green.
 

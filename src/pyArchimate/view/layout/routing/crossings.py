@@ -88,12 +88,29 @@ def _is_v(a: Point, b: Point) -> bool:
 
 
 def segment_crossing(a: Point, b: Point, c: Point, d: Point) -> XY | None:
-    """Strict crossing point of two perpendicular axis-aligned segments, else None."""
-    for h1, h2, v1, v2 in ((a, b, c, d), (c, d, a, b)):
-        if _is_h(h1, h2) and _is_v(v1, v2):
-            if min(h1.x, h2.x) < v1.x < max(h1.x, h2.x) and min(v1.y, v2.y) < h1.y < max(v1.y, v2.y):
-                return (round(v1.x, _ROUND), round(h1.y, _ROUND))
+    """Strict crossing point of two perpendicular axis-aligned segments, else None.
+
+    One segment must be horizontal and the other vertical; the crossing point must lie strictly
+    inside both (touching at an end point is not a crossing). Hot path: written out by hand.
+    """
+    ax, ay, bx, by = a.x, a.y, b.x, b.y
+    cx, cy, dx, dy = c.x, c.y, d.x, d.y
+    if abs(ay - by) < _TOL and abs(ax - bx) >= _TOL:  # a-b horizontal: c-d must be vertical
+        if not (abs(cx - dx) < _TOL and abs(cy - dy) >= _TOL):
             return None
+        hy, vx, vy0, vy1, hx0, hx1 = ay, cx, cy, dy, ax, bx
+    elif abs(ax - bx) < _TOL and abs(ay - by) >= _TOL:  # a-b vertical: c-d must be horizontal
+        if not (abs(cy - dy) < _TOL and abs(cx - dx) >= _TOL):
+            return None
+        hy, vx, vy0, vy1, hx0, hx1 = cy, ax, ay, by, cx, dx
+    else:
+        return None
+    if hx0 > hx1:
+        hx0, hx1 = hx1, hx0
+    if vy0 > vy1:
+        vy0, vy1 = vy1, vy0
+    if hx0 < vx < hx1 and vy0 < hy < vy1:
+        return (round(vx, _ROUND), round(hy, _ROUND))
     return None
 
 

@@ -1,4 +1,27 @@
-"""Collinear segment detection and displacement for orthogonal connection routing."""
+"""Geometric post-processing of orthogonal routes: separation, cleanup and untangling.
+
+All functions work on plain waypoint lists (one list of ``Point`` per connection) and keep
+every segment horizontal or vertical. Sections, in pipeline order:
+
+* **Collinear overlaps** (``detect_collinear_overlaps``, ``displace_collinear_segments``) -
+  segments of different routes lying on the same line are grouped into clusters and spread
+  evenly ``min_gap`` apart around their original coordinate; a shift that would run through a
+  node, create a backtrack or a self-crossing is tried on the other side, else skipped.
+* **Per-route cleanup** (``_merge_collinear_adjacent``, ``remove_uturn_waypoints``,
+  ``_enforce_min_turn_segment``, ``_repair_orthogonality``, ``_snap_route_to_pixels``) -
+  merge straight-through points, remove U-turns, lengthen too-short segments after a turn,
+  replace any diagonal by an elbow, round to whole pixels.
+* **Spatial indexes** (``RectGrid``, ``SegmentGrid``) - uniform grids so the checks above only
+  look at nearby nodes / segments.
+* **Terminal runs** (``separate_terminal_runs``) - routes that reach their anchor by running
+  along the node edge share the stub column; all but one are pushed outward.
+* **Double crossings** (``resolve_double_crossings``, feature 018) - for two routes crossing
+  each other twice, exchange the coordinates of a pair of their parallel interior segments
+  when that lowers their crossings without adding others (feature 019 extends this later in
+  the pipeline, see ``double_crossings.py``).
+* **Loops and hairpins** (``_route_is_clean``, ``_collapse_hairpins``) - detection of
+  diagonals, self-crossings, U-turns and hairpins, and local fixes for hairpins.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +33,11 @@ from .crossings import crossing_points
 
 _EPSILON = 0.5  # tolerance for coordinate comparison (only detect truly collinear segments)
 _ORTHO_TOL = 0.5  # px: a segment is horizontal/vertical when one delta is within this (feature 018)
+
+
+# ---------------------------------------------------------------------------
+# Segment predicates and collinear overlaps
+# ---------------------------------------------------------------------------
 
 
 def _segments_from_waypoints(waypoints: list[Point]) -> list[tuple[Point, Point]]:
@@ -358,6 +386,11 @@ class RectGrid:
         return [self._rects[i] for i in sorted(hits)]
 
 
+# ---------------------------------------------------------------------------
+# Per-route cleanup: collinear points, U-turns, post-turn length, orthogonality
+# ---------------------------------------------------------------------------
+
+
 def _merge_collinear_adjacent(waypoints: list[Point]) -> list[Point]:
     """Remove redundant intermediate waypoints where three consecutive points share the same axis.
 
@@ -648,6 +681,11 @@ def _snap_route_to_pixels(waypoints: list[Point]) -> list[Point]:
     exact = _repair_orthogonality(waypoints, _EXACT_TOL)
     snapped = [Point(float(math.floor(p.x + 0.5)), float(math.floor(p.y + 0.5))) for p in exact]
     return [p for k, p in enumerate(snapped) if k == 0 or (p.x, p.y) != (snapped[k - 1].x, snapped[k - 1].y)]
+
+
+# ---------------------------------------------------------------------------
+# Terminal runs: routes sharing the stub column next to a node edge
+# ---------------------------------------------------------------------------
 
 
 def _terminal_edge(anchor: Point, node: Rectangle) -> str | None:

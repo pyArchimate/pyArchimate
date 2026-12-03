@@ -11,6 +11,7 @@ from .core import LayoutConfig, LayoutResult, NodeMove, RoutingConfig, RoutingIn
 from .format import FormatService
 from .layout_engine import apply_node_positions, assign_grid_cells
 from .routing.crossing_guard import CrossingGuard, RouteSnapshot
+from .routing.double_crossings import untangle_double_crossings
 from .routing.edge_fans import separate_close_segments, strip_edge_points, untangle_edge_fans, with_edge_points
 from .routing.fallback import orthogonal_fallback
 from .routing.obstacle_map import ObstacleMap
@@ -348,7 +349,13 @@ def _multi_pass_route(
     config: RoutingConfig,
     warnings: list[str],
 ) -> tuple[list[NodeMove], ObstacleMap]:
-    """Run escalating-penalty re-routing passes then optional node-move fallback."""
+    """Run escalating-penalty re-routing passes then optional node-move fallback.
+
+    Each pass finds the connections that still cross a node or cross another route twice, and
+    routes them again (their old path un-marked first) with the routed-cell penalty tripled
+    each pass (1x, 3x, 9x ...), pushing them away from already-used corridors. With
+    ``allow_node_move``, nodes blocking a connection may finally be shifted by a grid cell.
+    """
     node_moves: list[NodeMove] = []
     if config.max_routing_passes < 2:
         return node_moves, om
@@ -384,8 +391,11 @@ def _post_process_waypoints(
     obstacles: list[Rectangle] | None = None,
 ) -> list[list[Point]]:
     """Displace collinear overlaps, restore anchors, revert unsafe displacements."""
+    # spread segments that share a line min_segment_gap apart (clusters spread around their line)
     separated = displace_collinear_segments(all_waypoints, config.min_segment_gap, obstacles)
+    # a displaced terminal segment would move the route's anchor: put anchors back
     _apply_anchor_restore_and_safety(separated, all_waypoints)
+    # undo any displacement that brought two routes closer than the gap where they were not
     return _revert_new_close_pairs(separated, all_waypoints, config.min_segment_gap)
 
 
@@ -487,6 +497,35 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
 
     Does NOT modify node positions (FR-011, SC-010).
     Skips unroutable connections with a warning rather than raising (FR-019).
+
+    Pipeline (each stage hands a list of waypoint lists, one per connection, to the next; with
+    ``config.strict_invariants`` every stage is checked for diagonal segments):
+
+    1. **Obstacle map** - node rectangles rasterised on a 10 px (20 px on large views) grid,
+       inflated by ``node_clearance``.
+    2. **Anchors** (``_precompute_spread_anchors``) - connection ends sharing a node edge are
+       spread evenly along it, just outside the node. With ``reduce_crossings`` they are spread
+       in the order of their far nodes (019 R-2), so a fan leaves the edge already sorted.
+    3. **Routing** (``_route_connections``) - A* between the two anchors, preferring few turns
+       and penalising cells used by earlier routes; falls back to a relaxed map, then to a
+       geometric route around all nodes, so a route always exists and is orthogonal.
+    4. **Conflict passes** (``_multi_pass_route``) - re-route connections that still cross a
+       node or another route twice, with an escalating penalty; optionally move a node.
+    5. **Separation and cleanup** (``_post_process_waypoints``, ``_cleanup_waypoints``,
+       ``displace_collinear_segments``, ``separate_terminal_runs``) - spread overlapping
+       parallel segments ``min_segment_gap`` apart, restore anchors, merge collinear points,
+       enforce ``min_turn_segment``, remove U-turns, and push apart routes sharing a stub column.
+    6. **018 double crossings** (``resolve_double_crossings``) - swap close parallel segments
+       of two routes that cross each other twice.
+    7. **Finalize** (``_finalize_route``) - exact orthogonality, whole pixels, no point on a
+       node border (Archi's OrthogonalAnchor fidelity).
+    8. **019 crossing reduction** (``_reduce_crossings``, when ``reduce_crossings``) - on the
+       routes as drawn, nest edge fans, remove avoidable double crossings, and move apart
+       segments closer than the gap; every change is vetted by one ``CrossingGuard`` against
+       the snapshot taken after stage 5.
+    9. **Safety net** (``_reroute_defective``) - a route that still loops, doubles back or
+       zig-zags is routed again alone through a minimal pipeline; the better result is kept.
+    10. The waypoints become the connections' bendpoints.
 
     Args:
         view: View object with .nodes and .conns lists.
@@ -595,11 +634,12 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
         ]
         _check_invariants("_finalize_route", conn_refs, final_separated, config)
 
-        # Feature 019: on the routes as drawn, nest edge fans so routes sharing a node edge do
-        # not cross near it. Every change goes through one CrossingGuard (FR-007/FR-009/FR-009a).
+        # Feature 019: on the routes as drawn, untangle edge fans and double crossings and move
+        # apart too-close segments. Every change goes through one CrossingGuard, so nothing the
+        # stages above achieved is lost (FR-007/FR-009/FR-009a). Off: output identical to 018.
         if config.reduce_crossings:
             final_separated = _reduce_crossings(final_separated, conn_refs, nodes_dict, obstacles, snapshot, config)
-            _check_invariants("untangle_edge_fans", conn_refs, final_separated, config)
+            _check_invariants("_reduce_crossings", conn_refs, final_separated, config)
 
         # Safety net: a connection whose drawn route still loops, doubles back or zig-zags is
         # re-routed on its own through a minimal pipeline (no cross-route adjustments).
@@ -650,13 +690,26 @@ def _reduce_crossings(
 ) -> list[list[Point]]:
     """Feature 019 crossing reduction: every change is checked by one CrossingGuard (R-5).
 
-    Works on routes extended with their drawn edge stubs, so crossings next to a node edge are seen.
+    The routes are first extended with the point where the renderer meets each node edge
+    (``with_edge_points``): crossings on that last stub are real, and keeping the stub as the
+    first/last segment means no stage below can move a route's end. Then, in order:
+
+    1. ``untangle_edge_fans`` - reorder the first bends (and, if needed, anchors) of routes
+       sharing a node edge so they leave the edge without crossing each other (US1);
+    2. ``untangle_double_crossings`` - move one segment (or two) of a route that crosses
+       another route twice, unless the loop between the crossings encloses a node (US2);
+    3. ``separate_close_segments`` - push apart interior parallel segments closer than
+       ``min_segment_gap``, which earlier stages can leave behind on reordered input.
+
+    The guard's reference is the snapshot taken before stage 6 of ``auto_route`` (same stubs
+    added), so the length / bend budget is measured against the pre-019 routes.
     """
     ends = _end_rects(conn_refs, nodes_dict)
     extended, added = with_edge_points(routes, ends)
     snap_routes, _ = with_edge_points(snapshot.routes, ends)
     guard = CrossingGuard(RouteSnapshot.from_routes(snap_routes), obstacles, ends, config)
     untangled = untangle_edge_fans(extended, ends, guard)
+    untangled = untangle_double_crossings(untangled, ends, obstacles, guard, config.min_segment_gap)
     return strip_edge_points(separate_close_segments(untangled, guard, config.min_segment_gap), added)
 
 
@@ -749,6 +802,7 @@ def _precompute_spread_anchors(
     from collections import defaultdict
 
     # Collect (node_uuid, edge) → [(conn, role)] groups
+    # Each end leaves through the edge of its node that faces the other node.
     groups: dict[tuple[str, str], list[tuple[Any, str]]] = defaultdict(list)
     for conn in conns:
         src_uuid = getattr(conn, "_source", None)
@@ -769,9 +823,11 @@ def _precompute_spread_anchors(
         node = nodes_dict.get(node_uuid)
         if not node:
             continue
+        # 019 R-2: order the slots like the far nodes, so routes leave the edge already sorted
+        # (without it, the slot order is the connection order and fans often cross at the edge)
         if config.reduce_crossings:
             members = sorted(members, key=lambda m: _fan_order_key(node, edge, m[0], m[1], nodes_dict))
-        n = len(members)
+        n = len(members)  # n slots evenly spread over the edge (corner clearance kept)
         for i, (conn, role) in enumerate(members):
             conn_uuid = getattr(conn, "uuid", str(id(conn)))
             x, y = _spread_positions(node, edge, n, i, config, resolution)
@@ -899,7 +955,15 @@ def _cleanup_waypoints(
     obstacle_rects: list[Rectangle] | None = None,
     rect_grid: RectGrid | None = None,
 ) -> list[Point]:
-    """Per-connection cleanup: stub fix → merge → min-turn → u-turn removal → min-turn → snap → interior removal."""
+    """Per-connection cleanup: stub fix → merge → min-turn → u-turn removal → min-turn → snap → interior removal.
+
+    Stages, in order: absorb tiny backward stubs left by grid snapping at the ends; collapse
+    hairpins (a route doubling back on itself closer than the gap); merge straight-through
+    points; lengthen segments after a turn to ``min_turn_segment`` (unless that would bring the
+    route too close to another, see ``too_close``); remove U-turns; enforce the minimum again
+    (U-turn removal can shorten segments); snap almost-orthogonal segments; drop interior points
+    that fell inside a node; finally replace any remaining diagonal by an elbow.
+    """
     rects = obstacle_rects if obstacle_rects is not None else _obstacle_rects(nodes_dict)
     grid = RectGrid(rects, cell=100.0) if rect_grid is None else rect_grid
     stages: list[tuple[str, Any]] = [
@@ -1295,6 +1359,7 @@ def _route_one_connection(
     if src_anchor is None or tgt_anchor is None:
         return None
     route = _RouteRequest(src_node, tgt_node, src_anchor, tgt_anchor)
+    # A* (then relaxed map, then geometric corridor): always returns an orthogonal route
     wps, kind = _find_route(route, om, nodes_dict, config, config.crossing_penalty)
     _record_fallback(kind, conn_uuid, "auto_route", warnings)
     if kind == "geometric":
