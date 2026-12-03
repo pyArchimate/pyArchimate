@@ -294,6 +294,7 @@ def _build_500_node_1000_conn_view():
     return make_view(nodes, connections)
 
 
+@pytest.mark.slow
 class TestRoutingPerformance:
     def test_500_nodes_1000_connections_under_3s(self) -> None:
         timings = []
@@ -435,6 +436,7 @@ class TestMultiPassDoubleCrossing:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.slow
 class TestMultiPassPerformance:
     def test_multi_pass_500_nodes_1000_conns_under_5s(self) -> None:
         """P2-T21: 500 nodes + 1000 connections with max_routing_passes=3 routes within a generous CI wall-clock budget.

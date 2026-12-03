@@ -31,6 +31,7 @@ dev = [
     "ipykernel (>=7.3.0,<8.0.0)",
     "vulture (>=2.16,<3.0)",
     "pre-commit>=4.6.1,<5.0.0",
+    "pytest-xdist (>=3.8,<4)",
 ]
 
 testing = [  # runtime tooling required to exercise the test suite
@@ -173,6 +174,9 @@ addopts = """
 --junitxml=build/unit-tests.xml
 """
 cache_dir = "/tmp/.pytest_cache"
+markers = [
+    "slow: long-running corpus and performance gates; skipped by the pre-push hook, run in CI",
+]
 
 
 [tool.pytest-asyncio]
