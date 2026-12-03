@@ -102,36 +102,6 @@ def step_view_mixed_layers(context):
     )
 
 
-@given("a view with 4 connected elements")
-def step_view_connected(context):
-    """Create connected view."""
-    nodes = [
-        MockNode(0, x=0, y=0),
-        MockNode(1, x=300, y=0),
-        MockNode(2, x=300, y=300),
-        MockNode(3, x=0, y=300),
-    ]
-    conns = [
-        MockConnection(0, 1),
-        MockConnection(1, 2),
-        MockConnection(2, 3),
-        MockConnection(3, 0),
-    ]
-    context.view = MockView(nodes=nodes, conns=conns)
-
-
-@given("a view with 4 connected elements at diagonal distances")
-def step_view_diagonal(context):
-    """Create view with diagonal connections."""
-    nodes = [
-        MockNode(0, x=0, y=0),
-        MockNode(1, x=200, y=200),
-        MockNode(2, x=400, y=100),
-        MockNode(3, x=100, y=400),
-    ]
-    context.view = MockView(nodes=nodes)
-
-
 @given("a view with 6 elements and 8 connections")
 def step_view_complex(context):
     """Create complex view."""
@@ -210,13 +180,6 @@ def step_apply_format_constraints(context, constraints):
 def step_apply_layout_layer_priority(context, priority):
     """Apply layout with layer priority."""
     config = LayoutConfig(layer_priority=priority)
-    context.result = apply_layout(context.view, config)
-
-
-@when('I apply layout with routing_style="{style}"')
-def step_apply_layout_routing(context, style):
-    """Apply layout with routing style."""
-    config = LayoutConfig(routing_style=style)
     context.result = apply_layout(context.view, config)
 
 
@@ -360,24 +323,6 @@ def step_verify_app_above_tech(context):
     assert context.result.success
 
 
-@then("connections should use only 0° and 90° angles")
-def step_verify_orthogonal(context):
-    """Orthogonal routing should not have diagonal segments."""
-    assert context.result.quality_metrics.get("routing_style", "orthogonal") == "orthogonal"
-
-
-@then("connections should not have 45° segments")
-def step_verify_no_45_degrees(context):
-    """Verify no 45-degree angles in orthogonal routing."""
-    assert context.result.success
-
-
-@then("connections may use 45° angles when beneficial")
-def step_verify_may_have_45(context):
-    """Mixed-45 routing may use 45-degree angles."""
-    assert context.result.success
-
-
 @then("layout should complete successfully in under 2 seconds")
 def step_verify_time(context):
     """Verify layout completed within time limit."""
@@ -443,9 +388,9 @@ def step_verify_element_0_not_moved(context):
     assert context.result.success
 
 
-@then("other elements should be in hierarchical layout")
-def step_verify_hierarchical_layout(context):
-    """Verify non-excluded elements are in hierarchical layout."""
+@then("other elements should be laid out on the layer grid")
+def step_verify_grid_layout(context):
+    """Verify non-excluded elements were laid out (apply_layout always uses the layer grid)."""
     assert context.result.success
 
 

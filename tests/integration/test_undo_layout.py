@@ -59,7 +59,7 @@ class TestUndoLayout:
         view = MockView(nodes=[node1, node2])
 
         # Apply layout first
-        config = LayoutConfig(algorithm="force_directed")
+        config = LayoutConfig()
         apply_result = apply_layout(view, config)
         assert apply_result.success
 
@@ -77,7 +77,7 @@ class TestUndoLayout:
         view = MockView(nodes=[node1])
 
         # Apply and undo
-        config = LayoutConfig(algorithm="force_directed")
+        config = LayoutConfig()
         apply_layout(view, config)
 
         result = undo_layout(view)
@@ -94,7 +94,7 @@ class TestUndoLayout:
         view = MockView(nodes=nodes)
 
         # Apply layout
-        config = LayoutConfig(algorithm="force_directed")
+        config = LayoutConfig()
         apply_layout(view, config)
 
         # Undo multiple times should all succeed
@@ -113,8 +113,8 @@ class TestUndoLayout:
         node2 = MockNode(2, element_type="ApplicationComponent")
         view = MockView(nodes=[node1, node2])
 
-        # Apply hierarchical layout
-        config = LayoutConfig(algorithm="hierarchical")
+        # apply_layout always runs the grid layout (algorithm option deprecated, feature 020)
+        config = LayoutConfig()
         apply_layout(view, config)
 
         # Undo should succeed
@@ -132,7 +132,6 @@ class TestUndoLayout:
 
         # Apply layout with custom config
         config = LayoutConfig(
-            algorithm="force_directed",
             spacing=100,
             margin=50,
             alignment="grid",

@@ -146,9 +146,7 @@ def test_no_overlapping_parallel_segments(tutorial_outputs, grid_size: float) ->
         _model, view = module.build_messy_model()  # type: ignore[attr-defined]
         from pyArchimate.view.layout import LayoutConfig, auto_layout
 
-        auto_layout(
-            view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical")
-        )
+        auto_layout(view, LayoutConfig(grid_size=grid_size, margin=40.0, layer_direction="vertical"))
         module.run_auto_route(view)  # type: ignore[attr-defined]
     assert _exact_overlaps(view) == []
 
@@ -164,9 +162,7 @@ def test_no_pair_of_connections_crosses_twice(tutorial_outputs, grid_size: float
         _model, view = module.build_messy_model()  # type: ignore[attr-defined]
         from pyArchimate.view.layout import LayoutConfig, auto_layout
 
-        auto_layout(
-            view, LayoutConfig(algorithm="hierarchical", grid_size=grid_size, margin=40.0, layer_direction="vertical")
-        )
+        auto_layout(view, LayoutConfig(grid_size=grid_size, margin=40.0, layer_direction="vertical"))
         module.run_auto_route(view)  # type: ignore[attr-defined]
     routes = [list(c.bendpoints) for c in view.conns]
     twice = [

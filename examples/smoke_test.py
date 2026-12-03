@@ -6,7 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.pyArchimate.pyArchimate import Model
-from src.pyArchimate.view.layout import LayoutConfig, apply_layout
+from src.pyArchimate.view.layout import LayoutConfig, RoutingConfig, apply_layout, auto_route
+from src.pyArchimate.view.layout.algorithms import get_algorithm
 
 FIXTURE = Path(__file__).parent.parent / "tests/fixtures/test1.archimate"
 OUT_DIR = Path(__file__).parent
@@ -28,7 +29,9 @@ out = OUT_DIR / "smoke_test.svg"
 v.to_svg(str(out))
 print(f"SVG written -> {out}")
 
-result2 = apply_layout(v, LayoutConfig(algorithm="hierarchical"))
+# apply_layout always runs the grid layout; call the hierarchical class directly instead
+result2 = get_algorithm("hierarchical")().apply(v, LayoutConfig())
+auto_route(v, RoutingConfig())
 print(f"\nHierarchical: success={result2.success}, time={result2.layout_time_ms:.0f}ms")
 out2 = OUT_DIR / "smoke_test_hierarchical.svg"
 v.to_svg(str(out2))

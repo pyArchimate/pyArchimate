@@ -53,7 +53,7 @@ def auto_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
 
     Args:
         view: View object with .nodes list and .uuid attribute.
-        config: LayoutConfig with grid_size and layer_direction. Defaults to grid_size=120.
+        config: LayoutConfig with grid_size and layer_direction. Defaults to LayoutConfig() (grid_size=80).
 
     Returns:
         LayoutResult with success status, nodes processed, and any warnings.
@@ -1801,28 +1801,37 @@ def _undo_node_moves(records: list[NodeMove], nodes_dict: dict[str, Any]) -> Non
             node.y = rec.old_y
 
 
-def apply_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
-    """Apply layout algorithm to automatically position elements in a view.
+# apply_layout always runs auto_layout (+ auto_route); reported in LayoutResult.algorithm_used.
+_APPLY_LAYOUT_ALGORITHM = "auto_layout"
 
-    Repositions all elements in the view according to the selected algorithm while preserving
-    all element properties (names, types, documentation, etc.). Enforces ArchiMate layer
-    constraints (Business > Application > Technology) and applies orthogonal connection routing.
+
+def apply_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
+    """Lay out a view on the layer-ordered grid, then route its connections.
+
+    Runs ``auto_layout`` (coarse grid in ArchiMate layer order, Business > Application >
+    Technology) followed by ``auto_route`` (orthogonal routing), preserving all element
+    properties (names, types, documentation, etc.). The deprecated ``LayoutConfig.algorithm``
+    and ``LayoutConfig.routing_style`` options are ignored (feature 020): the result always
+    reports ``algorithm_used="auto_layout"`` and ``quality_metrics["routing_style"] ==
+    "orthogonal"``. To use the force-directed or hierarchical layout, call
+    ``ForceDirectedLayout`` / ``HierarchicalLayout`` from ``view.layout.algorithms`` directly.
 
     Args:
         view: View object to layout. Must have 'nodes' and 'edges' attributes.
-        config: Layout configuration with algorithm selection and parameters. If None, uses
-                LayoutConfig defaults (force_directed algorithm, 50px spacing, 20px margin).
+        config: Layout configuration (grid size, layer direction, exclusions, etc.). If None,
+                uses LayoutConfig defaults (80px grid, 50px spacing, 20px margin).
 
     Returns:
         LayoutResult with success/failure status, execution time, elements processed,
         and quality metrics (crossing count, spacing, variance, etc).
 
     Example:
-        >>> from pyArchimate.view import load_view
+        >>> from pyArchimate import Model
         >>> from pyArchimate.view.layout import apply_layout, LayoutConfig
-        >>> view = load_view("architecture.archimate")
-        >>> config = LayoutConfig(algorithm="force_directed", spacing=60)
-        >>> result = apply_layout(view, config)
+        >>> model = Model("example")
+        >>> model.read("architecture.archimate")
+        >>> view = model.views[0]
+        >>> result = apply_layout(view, LayoutConfig(grid_size=120))
         >>> if result.success:
         ...     print(f"Layout completed in {result.layout_time_ms}ms")
 
@@ -1842,7 +1851,7 @@ def apply_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
                 return LayoutResult(
                     success=True,
                     view_id=getattr(view, "id", "unknown"),
-                    algorithm_used=config.algorithm,
+                    algorithm_used=_APPLY_LAYOUT_ALGORITHM,
                     elements_processed=len(nodes),
                     connections_processed=len(getattr(view, "edges", [])),
                     layout_time_ms=0.0,
@@ -1861,14 +1870,14 @@ def apply_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
         return LayoutResult(
             success=layout_result.success and route_result.success,
             view_id=getattr(view, "id", getattr(view, "uuid", "unknown")),
-            algorithm_used=config.algorithm,
+            algorithm_used=_APPLY_LAYOUT_ALGORITHM,
             elements_processed=layout_result.elements_processed,
             connections_processed=route_result.connections_processed,
             layout_time_ms=elapsed_ms,
             warnings=merged_warnings,
             quality_metrics={
                 "layer_priority": config.layer_priority,
-                "routing_style": config.routing_style,
+                "routing_style": "orthogonal",  # always orthogonal; key kept until 3.0.0
                 "spacing": config.spacing,
                 "alignment": config.alignment,
                 "grid_size": config.grid_size,
@@ -1879,7 +1888,7 @@ def apply_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
         return LayoutResult(
             success=False,
             view_id=getattr(view, "id", "unknown"),
-            algorithm_used=config.algorithm,
+            algorithm_used=_APPLY_LAYOUT_ALGORITHM,
             elements_processed=0,
             connections_processed=0,
             layout_time_ms=elapsed_ms,
@@ -2004,10 +2013,10 @@ def undo_layout(view: Any) -> LayoutResult:
 
     Example:
         >>> result1 = apply_layout(view)
-        >>> # Try a different algorithm
+        >>> # Try a different grid size
         >>> result2 = undo_layout(view)
         >>> if result2.success:
-        ...     config = LayoutConfig(algorithm="hierarchical")
+        ...     config = LayoutConfig(grid_size=160)
         ...     result3 = apply_layout(view, config)
 
     Note:

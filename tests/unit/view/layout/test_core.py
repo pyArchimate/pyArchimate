@@ -8,24 +8,22 @@ from src.pyArchimate.view.layout.core import LayoutAlgorithm, LayoutConfig, Layo
 def test_layout_config_defaults() -> None:
     """Test LayoutConfig default values."""
     config = LayoutConfig()
-    assert config.algorithm == "force_directed"
+    assert config.algorithm is None  # deprecated, not set (feature 020)
     assert config.spacing == 50.0
     assert config.margin == 20.0
     assert config.alignment == "free"  # Default is "free" (changed from "grid")
     assert config.excluded_element_ids == []
-    assert config.routing_style == "orthogonal"
+    assert config.routing_style is None  # deprecated, not set (feature 020)
 
 
 def test_layout_config_custom_values() -> None:
     """Test LayoutConfig with custom values."""
     config = LayoutConfig(
-        algorithm="hierarchical",
         spacing=100.0,
         margin=30.0,
         alignment="grid",
         excluded_element_ids=["elem1", "elem2"],
     )
-    assert config.algorithm == "hierarchical"
     assert config.spacing == 100.0
     assert config.margin == 30.0
     assert config.alignment == "grid"

@@ -747,9 +747,10 @@ log_to_stderr()
 
 ## 23. Auto-Layout
 
-`auto_layout()` automatically positions all nodes in a view using a
-force-directed algorithm. Pass all nodes at the same coordinates and let
-pyArchimate spread them into a readable diagram. `auto_route()` then routes
+`auto_layout()` automatically positions all nodes in a view on a coarse grid in
+ArchiMate layer order (Business above Application above Technology). Pass all
+nodes at the same coordinates and let pyArchimate spread them into a readable
+diagram. `auto_route()` then routes
 connections orthogonally around obstacles. Both are imported from
 `pyArchimate.view.layout` and return a `LayoutResult` with a `success` flag.
 

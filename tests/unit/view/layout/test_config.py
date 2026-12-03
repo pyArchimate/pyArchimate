@@ -11,11 +11,11 @@ class TestLayoutConfigValidation:
     def test_default_config(self):
         """Test creating default LayoutConfig."""
         config = LayoutConfig()
-        assert config.algorithm == "force_directed"
+        assert config.algorithm is None  # deprecated, not set (feature 020)
         assert config.spacing == 50.0
         assert config.margin == 20.0
         assert config.alignment == "free"  # Default is "free" (changed from "grid")
-        assert config.routing_style == "orthogonal"
+        assert config.routing_style is None  # deprecated, not set (feature 020)
         assert config.layer_priority == "mandatory"
         assert config.grid_size == 80.0
         assert config.excluded_element_ids == []
@@ -56,16 +56,6 @@ class TestLayoutConfigValidation:
         with pytest.raises(ValueError, match="margin should not exceed 500"):
             LayoutConfig(margin=600)
 
-    def test_algorithm_force_directed(self):
-        """Test force_directed algorithm option."""
-        config = LayoutConfig(algorithm="force_directed")
-        assert config.algorithm == "force_directed"
-
-    def test_algorithm_hierarchical(self):
-        """Test hierarchical algorithm option."""
-        config = LayoutConfig(algorithm="hierarchical")
-        assert config.algorithm == "hierarchical"
-
     def test_invalid_algorithm(self):
         """Test invalid algorithm."""
         with pytest.raises(ValueError, match="Unknown algorithm"):
@@ -100,16 +90,6 @@ class TestLayoutConfigValidation:
         """Large grid_size values (e.g. 150) are now valid — no upper bound enforced."""
         config = LayoutConfig(alignment="grid", grid_size=150)
         assert config.grid_size == 150
-
-    def test_routing_style_orthogonal(self):
-        """Test orthogonal routing style."""
-        config = LayoutConfig(routing_style="orthogonal")
-        assert config.routing_style == "orthogonal"
-
-    def test_routing_style_mixed_45(self):
-        """Test mixed_45 routing style."""
-        config = LayoutConfig(routing_style="mixed_45")
-        assert config.routing_style == "mixed_45"
 
     def test_invalid_routing_style(self):
         """Test invalid routing style."""
@@ -183,12 +163,10 @@ class TestLayoutConfigValidation:
     def test_complete_custom_config(self):
         """Test creating a fully customized LayoutConfig."""
         config = LayoutConfig(
-            algorithm="hierarchical",
             spacing=80,
             margin=30,
             alignment="grid",
             grid_size=20,
-            routing_style="mixed_45",
             layer_priority="soft",
             excluded_element_ids=[1, 2],
             node_size_constraints={
@@ -198,12 +176,10 @@ class TestLayoutConfigValidation:
                 "max_height": 150,
             },
         )
-        assert config.algorithm == "hierarchical"
         assert config.spacing == 80
         assert config.margin == 30
         assert config.alignment == "grid"
         assert config.grid_size == 20
-        assert config.routing_style == "mixed_45"
         assert config.layer_priority == "soft"
         assert config.excluded_element_ids == [1, 2]
         assert config.node_size_constraints["min_width"] == 80

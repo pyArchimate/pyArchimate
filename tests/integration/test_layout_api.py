@@ -30,7 +30,7 @@ def test_apply_layout_with_defaults() -> None:
     assert isinstance(result, LayoutResult)
     assert result.success is True
     assert result.view_id == "test_view"
-    assert result.algorithm_used == "force_directed"
+    assert result.algorithm_used == "auto_layout"
     assert result.elements_processed == 10
     assert result.connections_processed == 5
     assert result.layout_time_ms >= 0
@@ -39,11 +39,11 @@ def test_apply_layout_with_defaults() -> None:
 def test_apply_layout_with_custom_config() -> None:
     """Test apply_layout with custom configuration."""
     view = MockView("test_view", num_nodes=20, num_edges=15)
-    config = LayoutConfig(algorithm="hierarchical", spacing=75.0)
+    config = LayoutConfig(spacing=75.0)
     result = apply_layout(view, config)
 
     assert result.success is True
-    assert result.algorithm_used == "hierarchical"
+    assert result.algorithm_used == "auto_layout"
     assert result.elements_processed == 20
     assert result.connections_processed == 15
 

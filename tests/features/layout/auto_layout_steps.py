@@ -144,7 +144,7 @@ def step_create_hierarchical_view(context):
 @when("hierarchical layout is applied")
 def step_apply_hierarchical_layout(context):
     """Apply hierarchical layout."""
-    config = LayoutConfig(algorithm="hierarchical")
+    config = LayoutConfig()
     context.layout_config = config
     context.result = apply_layout(context.view, config)
 
