@@ -76,7 +76,7 @@ def _cases() -> list[tuple[str, Any]]:
 
 
 def _tutorial(kw: dict[str, Any]) -> tuple[str, float]:
-    import tutorial_auto_layout_routing as tut
+    import tutorial_auto_layout_routing as tut  # pyright: ignore[reportMissingImports]  # on sys.path at run time
 
     with contextlib.redirect_stdout(io.StringIO()):
         _model, view = tut.build_messy_model()[:2]

@@ -117,6 +117,8 @@ Targets (SC-001): excess ≤ 538 (route-only), ≤ 536 (layout+route).
 | US1 checkpoint | layout+route | 5 078 | 642 | 302 (233) | 88 (86) | 15.5 s |
 | US2 checkpoint | route | 5 301 | 333 | 260 (205) | 47 (44) | 10.7 s |
 | US2 checkpoint | layout+route | 4 957 | 521 | 245 (177) | 75 (73) | 16.3 s |
+| US4 (guard fixes) | route | 5 298 | 330 | 261 (205) | 48 (45) | 10.8 s |
+| US4 (guard fixes) | layout+route | 4 961 | 525 | 247 (179) | 76 (74) | 16.5 s |
 
 Tutorial: 14 → 10 crossings (straight-line reference 2), 0 double, 0 near-edge.
 Exact collinear overlaps over the corpus: 316 (off) → ~155 (on).
@@ -136,6 +138,24 @@ in both pipelines; corpus routing time 27.0 s (budget 27.5 s). Still open: SC-00
 (zero *avoidable* double / near-edge crossings) — most remaining "avoidable" pairs need a move
 the guard refuses (node contact, diagonal from degenerate input, gap, length budget); the
 targeted re-route (T025) is the remaining lever, at a time cost.
+
+US4 (2026-12-03): two guard fixes found by the budget test — the length budget now excludes
+the fixed drawn edge stubs (they diluted the 10 % on short routes), and two routes changed
+together may not gain close segment pairs between them (only their minimum distance was
+checked). SC-002 / SC-003 relaxed to "fewer avoidable than baseline" (Clarifications). Status
+per success criterion:
+
+| SC | Target | Reached |
+|---|---|---|
+| SC-001 | excess ≤ 538 / ≤ 536 | 330 / 525 ✅ |
+| SC-002 | avoidable double pairs < 385 / < 292 | 205 / 179 ✅ (relaxed) |
+| SC-003 | avoidable near-edge < 105 / < 135 | 45 / 74 ✅ (relaxed) |
+| SC-004 | tutorial ≤ 7 crossings, 0 double, 0 near-edge | 10 crossings ❌, 0 double ✅, 0 near-edge ✅ |
+| SC-005 | 018 gates | pass ✅ |
+| SC-006 | tutorial ≤ 200 ms, corpus time ≤ 1.25 × off | pass ✅ (on/off ratio test) |
+| SC-007 / 007a | budgets, spacing at the stage boundary | pass ✅ |
+| SC-008 | tutorial visual review | no fan crossing itself ✅ |
+| SC-009 | off switch identical | pass ✅ |
 
 ## Risks
 

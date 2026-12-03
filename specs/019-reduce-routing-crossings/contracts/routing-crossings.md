@@ -23,7 +23,7 @@ class RoutingReport:
     source_kind: ...
     anchor_model: ...
     connections: tuple[ConnectionReport, ...]
-    crossings: CrossingSummary | None = None   # NEW, last field, default keeps old constructors valid
+    crossings: CrossingSummary | None = None  # NEW, last field, default keeps old constructors valid
 ```
 
 `validate_routing(...)` always fills `crossings` (View, `.archimate`, `.xml`, `.svg`), computed from the same resolved points as the per-connection checks (so it follows `anchor_model`). It is informational: `ok`, `passed`, `failed` ignore it.

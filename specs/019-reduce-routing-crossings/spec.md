@@ -46,7 +46,7 @@ Observed causes:
 
 ### Session 2026-12-02
 
-- Q: What crossing-reduction target is a hard gate? → A: Crossings at least 50 % lower than the baseline on the acceptance corpus (per pipeline; refined on 2026-12-03 to apply to excess crossings), zero avoidable double-crossing pairs, and zero avoidable near-edge crossings.
+- Q: What crossing-reduction target is a hard gate? → A: Crossings at least 50 % lower than the baseline on the acceptance corpus (per pipeline; refined on 2026-12-03 to apply to excess crossings), zero avoidable double-crossing pairs, and zero avoidable near-edge crossings (the last two relaxed on 2026-12-03 to "fewer than the baseline").
 - Q: Which route-quality trade-offs are acceptable to remove a crossing? → A: A changed connection may become at most 10 % longer and gain at most one bend. Every feature-018 guarantee stays a hard gate.
 
 ### Session 2026-12-03
@@ -55,6 +55,7 @@ Observed causes:
 - Q: Do the feature-013 spacing rules hold when crossings are removed? → A: Yes, as a hard limit. A crossing-removal change is rejected if it brings parallel segments of different connections closer than the configured minimum gap (default 20 px) or creates a post-turn segment shorter than the configured minimum (default 40 px). The existing feature-018 exceptions stay unchanged.
 - Q: SC-001 (≥50 % fewer total crossings) is infeasible: the straight-line reference already has 5 023 / 4 470 crossings against 6 158 / 5 552 routed. How should it be redefined? → A: Gate on excess crossings (routed minus straight-line reference): at least 50 % fewer per pipeline. Total crossings are still reported.
 - Q: Is crossing reduction always on or a setting? → A: On by default, with a routing setting to turn it off; when off, routes are identical to the pre-feature behaviour.
+- Q: SC-002 / SC-003 (zero avoidable double-crossing pairs / near-edge crossings) are not reachable within the routing-time and route-quality limits: the remaining "avoidable" cases need moves that touch a node, break the spacing rules or exceed the length budget, and a targeted re-route gained 1 pair for +4 s. Keep them as hard gates? → A: No. Relax both to "fewer avoidable cases than the baseline", with the reached numbers recorded; every remaining case stays reported (avoidable or unavoidable).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -139,8 +140,8 @@ Everything feature 018 guarantees still holds after crossing reduction: all conn
 - **FR-001**: Anchors sharing a node edge MUST be ordered along that edge by where each connection turns next and how far it travels before turning, so that connections turning the same way are nested and do not cross within their first two segments.
 - **FR-002**: Parallel segments that follow an ordered fan in a shared corridor MUST keep an order consistent with the anchor order (reversed when the bundle turns), so the bundle does not twist.
 - **FR-003**: Rules FR-001 and FR-002 MUST apply equally to fan-out (connection start) and fan-in (connection end), on all four edges of a node.
-- **FR-004**: The routing MUST remove every avoidable double-crossing pair, whichever segments of the two connections the crossings lie on and however far apart their parallel segments are.
-- **FR-005**: The routing MUST remove every avoidable near-edge crossing.
+- **FR-004**: The routing MUST try to remove every avoidable double-crossing pair, whichever segments of the two connections the crossings lie on and however far apart their parallel segments are, and MUST remove it when a change within the FR-007 budget and the spacing rules exists among the local moves it tries (segment swap, single or double segment shift).
+- **FR-005**: The routing MUST try to remove every avoidable near-edge crossing (anchor order, fan untangling), within the FR-007 budget and the spacing rules.
 - **FR-006**: Over the acceptance corpus, excess crossings (total routed crossings minus the straight-line reference) MUST be at least 50 % lower than the baseline excess, measured separately for each pipeline.
 - **FR-007**: A connection changed to remove crossings MUST NOT become more than 10 % longer than its pre-change route and MUST NOT gain more than one bend. A change MUST NOT add a crossing elsewhere that outweighs those it removes (net crossings strictly decrease).
 - **FR-008**: The routing validation report MUST include per view: total crossings, the straight-line reference, double-crossing pairs and near-edge crossings, each split into avoidable and unavoidable by the enclosed-loop rule of the Definitions, for views, `.archimate`, `.xml` and `.svg` inputs. These counts are informational; they do not fail a connection that is otherwise valid.
@@ -161,8 +162,8 @@ Everything feature 018 guarantees still holds after crossing reduction: all conn
 ### Measurable Outcomes
 
 - **SC-001**: Excess crossings on the 50 random + 5 ecommerce views drop from 1 077 to at most 538 (route-only) and from 1 072 to at most 536 (layout then route), i.e. at least 50 % below the baseline excess measured with the validator metric (T009).
-- **SC-002**: Zero avoidable double-crossing pairs on the acceptance corpus (baseline: 438 route-only, 367 layout then route); every remaining pair is reported as unavoidable.
-- **SC-003**: Zero avoidable near-edge crossings on the acceptance corpus (baseline: 109 route-only, 135 layout then route); every remaining one is reported as unavoidable.
+- **SC-002**: Fewer avoidable double-crossing pairs on the acceptance corpus than the baseline (baseline: 385 of 438 pairs avoidable route-only, 292 of 367 layout then route; relaxed from "zero" on 2026-12-03, see Clarifications); every remaining pair is reported, as avoidable or unavoidable.
+- **SC-003**: Fewer avoidable near-edge crossings on the acceptance corpus than the baseline (baseline: 105 of 109 avoidable route-only, 135 of 135 layout then route; relaxed from "zero" on 2026-12-03); every remaining one is reported, as avoidable or unavoidable.
 - **SC-004**: The tutorial has at most 7 crossings (baseline 14, straight-line reference 2) and still 0 double-crossing pairs and 0 near-edge crossings.
 - **SC-005**: Zero feature-018 violations: 220 corpus view checks plus the round-trip and tutorial checks all pass.
 - **SC-006**: Tutorial routing stays at or under 200 ms; total corpus routing time grows by no more than 25 %.

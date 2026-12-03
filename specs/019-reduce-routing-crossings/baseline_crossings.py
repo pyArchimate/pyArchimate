@@ -65,7 +65,7 @@ def measure_case(build, pipeline: str, config: RoutingConfig) -> tuple[CrossingS
 
 def measure_tutorial(reduce: bool) -> CrossingSummary:
     """Crossing summary of the tutorial view after layout + route with the tutorial settings."""
-    import tutorial_auto_layout_routing as tut
+    import tutorial_auto_layout_routing as tut  # pyright: ignore[reportMissingImports]  # on sys.path at run time
 
     with contextlib.redirect_stdout(io.StringIO()):
         _model, view = tut.build_messy_model()[:2]

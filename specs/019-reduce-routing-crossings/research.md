@@ -65,6 +65,12 @@ The avoidability rule (R-6) decides which pairs to try. Pairs whose loop enclose
 
 **Alternatives rejected**: exchanging sub-paths between the two crossings (the routes would then touch at the corner points and need a separate nudge stage; too fragile); raising the A* crossing penalty everywhere (the probe at 10 and 30 made things worse; see R-7).
 
+**Outcome (implementation, 2026-12-03)**: steps 1–2 are implemented as a post-finalize stage
+(`routing/double_crossings.py`). Step 3 (targeted re-route) was tried and dropped: the 10 px A*
+grid cannot keep the new path a full gap from its neighbours, so most re-routed paths failed
+the guard (gap, length, post-turn) or still crossed the partner twice; gain 1 pair per pipeline
+for +4 s of corpus routing time.
+
 ## R-5 — Acceptance guard (one function for every crossing-reduction change)
 
 **Decision**: one `CrossingGuard` checks every candidate change (R-3, R-4) against a reference snapshot. The snapshot holds the routes as they are when crossing reduction starts. A candidate is accepted only if:

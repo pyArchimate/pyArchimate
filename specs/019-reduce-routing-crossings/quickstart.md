@@ -6,13 +6,14 @@
 from pyArchimate import Model
 from pyArchimate.view.layout import RoutingConfig, auto_route, validate_routing
 
-model = Model("demo"); model.read("examples/ecommerce.archimate")
+model = Model("demo")
+model.read("examples/ecommerce.archimate")
 view = list(model.views)[2]
 
-auto_route(view, RoutingConfig())                       # crossing reduction on (default)
-print(validate_routing(view).crossings)                 # total / straight-line / excess / double / near-edge
+auto_route(view, RoutingConfig())  # crossing reduction on (default)
+print(validate_routing(view).crossings)  # total / straight-line / excess / double / near-edge
 
-auto_route(view, RoutingConfig(reduce_crossings=False)) # 018 behaviour, identical output
+auto_route(view, RoutingConfig(reduce_crossings=False))  # 018 behaviour, identical output
 ```
 
 Saved files work too: `validate_routing("out.archimate", view_name="...").format()` ends with the crossings line.
