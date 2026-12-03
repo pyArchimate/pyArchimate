@@ -385,12 +385,22 @@ def _check_endpoint(
     return eh, []
 
 
+def _box_center(box: _Box | None) -> Point:
+    """Centre of ``box``, or the origin when the box is unknown."""
+    if box is None:
+        return Point(0, 0)
+    return _center(box.rect)
+
+
 def _resolve_points(conn: _Conn, src: _Box | None, tgt: _Box | None, model: AnchorModel) -> list[Point]:
     if conn.endpoints is not None:
         return [conn.endpoints[0], *conn.bendpoints, conn.endpoints[1]]
     bps = conn.bendpoints
-    first = bps[0] if bps else (_center(tgt.rect) if tgt else Point(0, 0))
-    last = bps[-1] if bps else (_center(src.rect) if src else Point(0, 0))
+    if bps:
+        first, last = bps[0], bps[-1]
+    else:
+        # No bendpoints: each end aims at the centre of the opposite node.
+        first, last = _box_center(tgt), _box_center(src)
     return [_anchor(src, first, model), *bps, _anchor(tgt, last, model)]
 
 
@@ -544,27 +554,45 @@ def _local(tag: Any) -> str:
     return etree.QName(tag).localname if isinstance(tag, str) else ""
 
 
-def _load_exchange(path: Path, view_name: str | None) -> _Geometry:
-    root = _parse_xml_bytes(path.read_bytes())
+def _exchange_elements(root: Any) -> dict[str, tuple[str, str]]:
+    """Map each element identifier to its (name, xsi:type); the name falls back to the id."""
     elements: dict[str, tuple[str, str]] = {}
     for e in root.iter():
         if _local(e.tag) == "element" and e.get("identifier"):
             name_el = next((c for c in e if _local(c.tag) == "name"), None)
             name = (name_el.text if name_el is not None else None) or e.get("identifier", "")
             elements[e.get("identifier", "")] = (name, e.get(_XSI_TYPE) or "")
+    return elements
+
+
+def _exchange_view_nodes(view: Any, elements: dict[str, tuple[str, str]], boxes: dict[str, _Box]) -> None:
+    """Add a box for every node of ``view`` to ``boxes``."""
+    for n in (e for e in view.iter() if _local(e.tag) == "node"):
+        name, etype = elements.get(n.get("elementRef", ""), (n.get("identifier", "?"), ""))
+        rect = Rectangle(float(n.get("x", 0)), float(n.get("y", 0)), float(n.get("w", 0)), float(n.get("h", 0)))
+        boxes[n.get("identifier", "")] = _Box(name, rect, _is_junction_type(etype))
+
+
+def _exchange_view_connections(view: Any, vname: str) -> list[_Conn]:
+    """Every connection of ``view`` with its bendpoints."""
+    out: list[_Conn] = []
+    for c in (e for e in view.iter() if _local(e.tag) == "connection"):
+        bps = [Point(float(b.get("x", 0)), float(b.get("y", 0))) for b in c if _local(b.tag) == "bendpoint"]
+        out.append(_Conn(c.get("identifier", ""), vname, c.get("source"), c.get("target"), bps))
+    return out
+
+
+def _load_exchange(path: Path, view_name: str | None) -> _Geometry:
+    root = _parse_xml_bytes(path.read_bytes())
+    elements = _exchange_elements(root)
     boxes: dict[str, _Box] = {}
     out: list[_Conn] = []
     for v in (e for e in root.iter() if _local(e.tag) == "view"):
         vname = next((c.text or "" for c in v if _local(c.tag) == "name"), "")
         if view_name is not None and vname != view_name:
             continue
-        for n in (e for e in v.iter() if _local(e.tag) == "node"):
-            name, etype = elements.get(n.get("elementRef", ""), (n.get("identifier", "?"), ""))
-            rect = Rectangle(float(n.get("x", 0)), float(n.get("y", 0)), float(n.get("w", 0)), float(n.get("h", 0)))
-            boxes[n.get("identifier", "")] = _Box(name, rect, _is_junction_type(etype))
-        for c in (e for e in v.iter() if _local(e.tag) == "connection"):
-            bps = [Point(float(b.get("x", 0)), float(b.get("y", 0))) for b in c if _local(b.tag) == "bendpoint"]
-            out.append(_Conn(c.get("identifier", ""), vname, c.get("source"), c.get("target"), bps))
+        _exchange_view_nodes(v, elements, boxes)
+        out.extend(_exchange_view_connections(v, vname))
     return _Geometry(boxes, out)
 
 

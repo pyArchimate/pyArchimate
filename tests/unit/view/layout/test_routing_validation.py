@@ -100,8 +100,8 @@ class TestEdgeRange:
         [(0.20, (0.20, 0.80)), (0.10, (0.10, 0.90)), (0.01, (0.05, 0.95)), (0.45, (0.45, 0.55))],
     )
     def test_from_config(self, pct: float, expected: tuple[float, float]) -> None:
-        lo, hi = edge_range(RoutingConfig(corner_clearance_pct=pct))
-        assert (lo, hi) == pytest.approx(expected)
+        actual = edge_range(RoutingConfig(corner_clearance_pct=pct))
+        assert actual == pytest.approx(expected)
 
     def test_default_config(self) -> None:
         assert edge_range(None) == pytest.approx((0.10, 0.90))
