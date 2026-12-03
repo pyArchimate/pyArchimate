@@ -324,6 +324,22 @@ From the command line:
    poetry run python scripts/validate_routing.py model.archimate --anchor-model orthogonal
    # exit code 0 = all pass, 1 = violations, 2 = usage error
 
+Crossing metrics
+----------------
+
+``report.crossings`` (or ``crossing_summary(target)``) counts the crossings of the drawn
+routes: the total, the straight-line reference (crossings of the centre-to-centre lines), the
+excess over it, double-crossing pairs and crossings near a shared node, each split into
+avoidable and unavoidable (unavoidable when the loop formed by the two routes encloses another
+node). These numbers are informational and never fail a connection.
+
+.. code-block:: python
+
+   from pyArchimate.view.layout import crossing_summary
+
+   print(crossing_summary(view).format())
+   # crossings: total=10 straight-line=2 excess=8 | double pairs=0 (avoidable 0) | near-edge=0 (avoidable 0)
+
 Routing guarantees and limits
 -----------------------------
 
@@ -338,6 +354,18 @@ Routing guarantees and limits
 - Two routes that cross each other twice (typically nested U shapes) are untangled by
   exchanging the positions of a pair of their parallel segments, when that is collision-free
   and adds no crossing elsewhere.
+- Crossing reduction (``RoutingConfig(reduce_crossings=True)``, the default):
+
+  - the anchors on each node edge are ordered like the nodes at the other end, so a bundle
+    leaving an edge does not cross itself;
+  - after routing, edge fans that still cross are untangled (bend positions exchanged, corridor
+    order reversed), avoidable double crossings are removed by swapping or shifting segments,
+    and close parallel segments are moved apart;
+  - every change is kept only if the route stays orthogonal and clear of nodes, keeps the
+    ``min_segment_gap`` / ``min_turn_segment`` rules, grows by at most 10 % and one bend, and
+    lowers the crossing count.
+
+  ``reduce_crossings=False`` reproduces the earlier routes exactly.
 - In dense layouts the 20 px gap between parallel routes takes precedence over the
   40 px minimum post-turn segment, and routing is not label-aware yet.
 

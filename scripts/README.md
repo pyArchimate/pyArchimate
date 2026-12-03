@@ -51,6 +51,33 @@ python scripts/check_sonarcloud.py
 
 Set `SONAR_TOKEN` in your environment for private project or rate-limit avoidance.
 
+### `validate_routing.py`
+
+Checks every connection of `.archimate`, `.xml` or `.svg` files: orthogonal segments, ends
+inside the allowed edge range, no U-turns, loops or hairpins (feature 018). The report ends
+with a crossings line: total, straight-line reference, excess, double-crossing pairs and
+near-edge crossings with their avoidable counts (feature 019, informational).
+
+```bash
+poetry run python scripts/validate_routing.py model.archimate --anchor-model orthogonal
+```
+
+Exit codes: `0` all pass, `1` violations, `2` usage error.
+
+### `routing_fingerprint.py`
+
+Routes the routing acceptance corpus (seeded random views, every ecommerce view, the
+tutorial) under both pipelines and records a SHA-256 of the bendpoints per case. Used to prove
+that `RoutingConfig(reduce_crossings=False)` reproduces the pre-019 routes exactly
+(`tests/integration/data/routing_baseline_019.json`).
+
+```bash
+poetry run python scripts/routing_fingerprint.py --check tests/integration/data/routing_baseline_019.json \
+    --config-kw reduce_crossings=False
+```
+
+Exit codes: `0` written or matched, `1` differing cases, `2` usage error.
+
 ### `render_diagrams.sh`
 
 Renders all `.puml` files in `docs/diagrams/` to `.png` using the PlantUML web service.
