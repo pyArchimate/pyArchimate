@@ -10,6 +10,8 @@ from typing import Any
 from .core import LayoutConfig, LayoutResult, NodeMove, RoutingConfig, RoutingInvariantError
 from .format import FormatService
 from .layout_engine import apply_node_positions, assign_grid_cells
+from .routing.crossing_guard import CrossingGuard, RouteSnapshot
+from .routing.edge_fans import separate_close_segments, strip_edge_points, untangle_edge_fans, with_edge_points
 from .routing.fallback import orthogonal_fallback
 from .routing.obstacle_map import ObstacleMap
 from .routing.segment_separation import (
@@ -29,7 +31,10 @@ from .routing.segment_separation import (
 )
 from .routing.validation import (
     MIN_EDGE_FRACTION,
+    CrossingRecord,
+    CrossingSummary,
     RoutingReport,
+    crossing_summary,
     diagonal_segments,
     hairpin_points,
     self_crossing_points,
@@ -574,6 +579,7 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
             final_separated, _end_rects(conn_refs, nodes_dict), config.min_segment_gap, obstacles
         )
         _check_invariants("separate_terminal_runs", conn_refs, final_separated, config)
+        snapshot = RouteSnapshot.from_routes(final_separated)  # FR-007 reference for crossing reduction
 
         # Two routes crossing each other twice: swap their parallel segments (feature 018).
         final_separated = resolve_double_crossings(final_separated, obstacles)
@@ -588,6 +594,12 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
             for ci, wps in enumerate(final_separated)
         ]
         _check_invariants("_finalize_route", conn_refs, final_separated, config)
+
+        # Feature 019: on the routes as drawn, nest edge fans so routes sharing a node edge do
+        # not cross near it. Every change goes through one CrossingGuard (FR-007/FR-009/FR-009a).
+        if config.reduce_crossings:
+            final_separated = _reduce_crossings(final_separated, conn_refs, nodes_dict, obstacles, snapshot, config)
+            _check_invariants("untangle_edge_fans", conn_refs, final_separated, config)
 
         # Safety net: a connection whose drawn route still loops, doubles back or zig-zags is
         # re-routed on its own through a minimal pipeline (no cross-route adjustments).
@@ -626,6 +638,26 @@ def auto_route(view: Any, config: RoutingConfig | None = None) -> LayoutResult:
             layout_time_ms=elapsed_ms,
             error_message=str(e),
         )
+
+
+def _reduce_crossings(
+    routes: list[list[Point]],
+    conn_refs: list[Any],
+    nodes_dict: dict[str, Any],
+    obstacles: list[Rectangle],
+    snapshot: RouteSnapshot,
+    config: RoutingConfig,
+) -> list[list[Point]]:
+    """Feature 019 crossing reduction: every change is checked by one CrossingGuard (R-5).
+
+    Works on routes extended with their drawn edge stubs, so crossings next to a node edge are seen.
+    """
+    ends = _end_rects(conn_refs, nodes_dict)
+    extended, added = with_edge_points(routes, ends)
+    snap_routes, _ = with_edge_points(snapshot.routes, ends)
+    guard = CrossingGuard(RouteSnapshot.from_routes(snap_routes), obstacles, ends, config)
+    untangled = untangle_edge_fans(extended, ends, guard)
+    return strip_edge_points(separate_close_segments(untangled, guard, config.min_segment_gap), added)
 
 
 def _exit_edge(node: Any, other_node: Any) -> str:
@@ -737,6 +769,8 @@ def _precompute_spread_anchors(
         node = nodes_dict.get(node_uuid)
         if not node:
             continue
+        if config.reduce_crossings:
+            members = sorted(members, key=lambda m: _fan_order_key(node, edge, m[0], m[1], nodes_dict))
         n = len(members)
         for i, (conn, role) in enumerate(members):
             conn_uuid = getattr(conn, "uuid", str(id(conn)))
@@ -744,6 +778,18 @@ def _precompute_spread_anchors(
             anchors[(conn_uuid, role)] = Point(x, y)
 
     return anchors
+
+
+def _fan_order_key(node: Any, edge: str, conn: Any, role: str, nodes_dict: dict[str, Any]) -> tuple[float, float, str]:
+    """Sort key placing a fan's anchors in the order of their far nodes (feature 019, R-2).
+
+    Along a left/right edge, anchors follow the far node's centre y (top first); along a
+    top/bottom edge its centre x. Ties: the nearer far node first, then the connection uuid.
+    """
+    far = nodes_dict.get(conn._target if role == "src" else conn._source)
+    fx, fy = (float(far.cx), float(far.cy)) if far is not None else (float(node.cx), float(node.cy))
+    along, across = (fy, abs(fx - float(node.cx))) if edge in ("left", "right") else (fx, abs(fy - float(node.cy)))
+    return along, across, str(getattr(conn, "uuid", ""))
 
 
 def _apply_exact_anchors(
@@ -2255,6 +2301,9 @@ __all__ = [
     "RoutingConfig",
     "LayoutResult",
     "RoutingInvariantError",
+    "CrossingRecord",
+    "CrossingSummary",
     "RoutingReport",
+    "crossing_summary",
     "validate_routing",
 ]

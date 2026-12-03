@@ -82,13 +82,13 @@
 
 ### Tests first
 
-- [ ] T013 [P] [US1] Write unit tests in `tests/unit/view/layout/test_edge_fans.py` for the R-2 order key:
+- [X] T013 [P] [US1] Write unit tests in `tests/unit/view/layout/test_edge_fans.py` for the R-2 order key:
   - for left/right edges, members sort by the far node's `cy`;
   - for top/bottom edges, by `cx`;
   - ties sort by nearest perpendicular distance, then by connection uuid;
   - the source and target sides behave the same;
   - with `reduce_crossings=False` the order is the connection-list order.
-- [ ] T014 [P] [US1] Write unit tests in `tests/unit/view/layout/test_edge_fans.py` for `untangle_edge_fans`:
+- [X] T014 [P] [US1] Write unit tests in `tests/unit/view/layout/test_edge_fans.py` for `untangle_edge_fans`:
   - fan extraction: turn ∈ {-1, 0, +1}, turn depth, corridor coordinate;
   - target order (−-group nested from the low end, then 0, then +-group nested from the high end);
   - the permutation keeps the multiset of anchor positions and the multiset of first-turn coordinates;
@@ -99,16 +99,16 @@
 
 ### Implementation
 
-- [ ] T016 [US1] Implement the R-2 order key in `_precompute_spread_anchors` (`__init__.py:725`). Sort each group's members with a helper `_fan_order_key(node, edge, conn, role, nodes_dict)` only when `config.reduce_crossings` is True. T013 must pass.
-- [ ] T017 [US1] Implement fan extraction and target-order computation in `routing/edge_fans.py`: `extract_edge_fans(routes, end_rects) -> list[EdgeFan]` (reuse `_terminal_edge` / `_terminal_run`) and `target_order(fan) -> list[int]`.
-- [ ] T018 [US1] Implement `untangle_edge_fans(routes, end_rects, guard) -> list[list[Point]]` in `routing/edge_fans.py`:
+- [X] T016 [US1] Implement the R-2 order key in `_precompute_spread_anchors` (`__init__.py:725`). Sort each group's members with a helper `_fan_order_key(node, edge, conn, role, nodes_dict)` only when `config.reduce_crossings` is True. T013 must pass.
+- [X] T017 [US1] Implement fan extraction and target-order computation in `routing/edge_fans.py`: `extract_edge_fans(routes, end_rects) -> list[EdgeFan]` (reuse `_terminal_edge` / `_terminal_run`) and `target_order(fan) -> list[int]`.
+- [X] T018 [US1] Implement `untangle_edge_fans(routes, end_rects, guard) -> list[list[Point]]` in `routing/edge_fans.py`:
   1. Permute the anchor positions and first-turn coordinates.
   2. Swap the normal coordinates of the following parallel corridor segments so their order reverses (R-3 step 3).
   3. Rebuild only the terminal part of each route.
   4. Ask `guard.accept` and commit the whole fan or nothing. If the full permutation is rejected, try the sub-permutation within each turn group.
 
   T014 must pass.
-- [ ] T019 [US1] Wire `untangle_edge_fans` into `auto_route` after `resolve_double_crossings` and before `_finalize_route`, only when `reduce_crossings`, with `_check_invariants("untangle_edge_fans", …)`. If `_reroute_defective` re-routes connections, re-run `untangle_edge_fans` limited to the fans those connections touch.
+- [X] T019 (deviation: runs after `_finalize_route`, on the routes as drawn — edge stubs added — so near-edge crossings are seen; followed by a guarded close-segment separation) [US1] Wire `untangle_edge_fans` into `auto_route` after `resolve_double_crossings` and before `_finalize_route`, only when `reduce_crossings`, with `_check_invariants("untangle_edge_fans", …)`. If `_reroute_defective` re-routes connections, re-run `untangle_edge_fans` limited to the fans those connections touch.
 - [ ] T020 [US1] Run T015 and the 018 suite. Record the near-edge and total numbers per pipeline in plan.md under "Progress".
 
 **Checkpoint**: US1 is delivered on its own. T008 (off switch) and the 018 corpus are still green.
@@ -159,7 +159,7 @@
 
 ### Tests first
 
-- [ ] T027 [P] [US3] Write unit tests in `tests/unit/view/layout/test_routing_validation.py`:
+- [X] T027 [P] [US3] Write unit tests in `tests/unit/view/layout/test_routing_validation.py`:
   - `RoutingReport.crossings` is not None for all 4 input kinds and is equal between a View and its `.archimate` / `.xml` round-trip;
   - `format()` ends with the crossings line, in the exact format of contracts §2;
   - `crossing_summary(target)` equals `validate_routing(target).crossings`;
@@ -169,8 +169,8 @@
 
 ### Implementation
 
-- [ ] T029 [US3] In `routing/validation.py`, add `crossings: CrossingSummary | None = None` as the LAST field of `RoutingReport` and fill it in `validate_routing`. Use the resolved points and the boxes the per-connection checks already use, and node centres for the straight-line reference. Add the crossings line to `format()` and add `crossing_summary()`.
-- [ ] T030 [US3] Export `CrossingSummary`, `CrossingRecord` and `crossing_summary` from `src/pyArchimate/view/layout/__init__.py` (`__all__`). Add a `--crossings` flag to `scripts/validate_routing.py` that prints the summary line. Extend `tests/unit/test_validate_routing_cli.py`.
+- [X] T029 [US3] In `routing/validation.py`, add `crossings: CrossingSummary | None = None` as the LAST field of `RoutingReport` and fill it in `validate_routing`. Use the resolved points and the boxes the per-connection checks already use, and node centres for the straight-line reference. Add the crossings line to `format()` and add `crossing_summary()`.
+- [X] T030 (no `--crossings` flag: `RoutingReport.format()` always prints the crossings line) [US3] Export `CrossingSummary`, `CrossingRecord` and `crossing_summary` from `src/pyArchimate/view/layout/__init__.py` (`__all__`). Add a `--crossings` flag to `scripts/validate_routing.py` that prints the summary line. Extend `tests/unit/test_validate_routing_cli.py`.
 - [ ] T031 [US3] Run T028. If SC-001 is not met, record the per-view excess in plan.md "Progress", list the 5 worst views, and STOP to report to the user before adding any global strategy (plan.md Risks).
 
 **Checkpoint**: all crossing gates are measurable; SC-001, SC-002, SC-003 and SC-004 are green.
@@ -202,7 +202,7 @@
   - routing section of `docs/` / `AI.md` (new `reduce_crossings` setting, `RoutingReport.crossings`, `crossing_summary`);
   - `scripts/README.md` (`routing_fingerprint.py`, `validate_routing.py --crossings`);
   - docstrings for the new public symbols.
-- [ ] T038 [P] Update `specs/019-reduce-routing-crossings/baseline_crossings.py` to use `crossing_summary` (the validator metric) instead of its ad-hoc near-edge approximation, and print the before/after table.
+- [X] T038 [P] Update `specs/019-reduce-routing-crossings/baseline_crossings.py` to use `crossing_summary` (the validator metric) instead of its ad-hoc near-edge approximation, and print the before/after table.
 - [ ] T039 Run the quality gates: `ruff check`, `ruff format --check`, `pyright`, `mypy`, `scripts/check_layer_boundaries.py`, the full pytest suite, and `scripts/pre_commit_checks.sh`. Keep new functions within the complexity limits of feature 014.
 - [ ] T040 Update the spec Status to "Implemented". Fill a final before/after metrics table in plan.md "Progress" (total, straight-line, excess, double pairs avoidable/unavoidable, near-edge avoidable/unavoidable, timings), then run `pr-preflight` (PR targets `develop`).
 

@@ -78,3 +78,9 @@ def test_chopbox_and_corner_clearance_honoured(tmp_path) -> None:
     assert _run("--anchor-model", "chopbox", "--corner-clearance-pct", "0.20", str(path)).returncode == 0
     # an explicit range that excludes 50 % must fail
     assert _run("--range", "0.6", "0.9", str(path)).returncode == 1
+
+
+def test_output_includes_crossing_summary(tmp_path) -> None:
+    """Feature 019: the report ends with the crossings line (total / straight-line / excess)."""
+    res = _run(str(_write_model(tmp_path, diagonal=False)))
+    assert "crossings: total=0 straight-line=0 excess=0" in res.stdout

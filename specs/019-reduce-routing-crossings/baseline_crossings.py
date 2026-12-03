@@ -1,51 +1,99 @@
-import sys, time, contextlib, io
-sys.path.insert(0, ".")
-sys.path.insert(0, "examples")
-from itertools import combinations
-from src.pyArchimate.view.layout import RoutingConfig, auto_route, auto_layout, LayoutConfig, validate_routing
-from src.pyArchimate.view.layout.routing.segment_separation import _crossing_points
-from tests.integration.routing_corpus import random_view, ecommerce_view, ecommerce_view_count
+"""Crossing metrics over the routing acceptance corpus (feature 019).
 
-def metrics(view, config):
-    rep = validate_routing(view, anchor_model="projection", config=config)
-    conns = [c for c in rep.connections if len(c.points) >= 2]
-    tot = dbl = fan = 0
-    for a, b in combinations(conns, 2):
-        pts = _crossing_points(list(a.points), list(b.points))
-        tot += len(pts); dbl += len(pts) >= 2
-        shared = {a.source, a.target} & {b.source, b.target}
-        if not shared or not pts: continue
-        # near-edge: crossing on first/last 2 segments of both routes at the shared-node end
-        def near(c, node):
-            P = list(c.points)
-            segs = P[:3] if c.source == node else P[-3:]
-            xs=[p.x for p in segs]; ys=[p.y for p in segs]
-            return min(xs),max(xs),min(ys),max(ys)
-        for n in shared:
-            ba, bb = near(a, n), near(b, n)
-            for x, y in pts:
-                if all(bx0-0.5<=x<=bx1+0.5 and by0-0.5<=y<=by1+0.5 for bx0,bx1,by0,by1 in (ba,bb)):
-                    fan += 1
-    return len(conns), tot, dbl, fan
+Uses the validator metric (``crossing_summary``) on every corpus view under both pipelines,
+plus the tutorial, and prints per-pipeline totals.
 
-cases = [("random", i) for i in range(50)] + [("ecommerce", i) for i in range(ecommerce_view_count())]
-T = {"route":[0,0,0,0], "layout+route":[0,0,0,0]}
-rows=[]
-for kind, i in cases:
-    for pipe in T:
-        _, view = random_view(i) if kind=="random" else ecommerce_view(i)
-        cfg = RoutingConfig(allow_node_move=False)
-        with contextlib.redirect_stdout(io.StringIO()):
-            if pipe=="layout+route": auto_layout(view, LayoutConfig())
-            auto_route(view, cfg)
-        m = metrics(view, cfg)
-        for k in range(4): T[pipe][k]+=m[k]
-        if kind=="ecommerce": rows.append((f"{kind}-{i}",pipe,*m))
-for r in rows: print(r)
-print("TOTALS (conns, crossings, double-pairs, near-edge-fan):", T)
-# tutorial
-import tutorial_auto_layout_routing as t
-with contextlib.redirect_stdout(io.StringIO()):
-    model, view = t.build_messy_model()[:2]
-    t.run_auto_layout(view); t.run_auto_route(view)
-print("tutorial", metrics(view, t.routing_config()))
+Run from the repo root:
+    poetry run python specs/019-reduce-routing-crossings/baseline_crossings.py [--off] [--per-view]
+
+``--off`` routes with ``RoutingConfig(reduce_crossings=False)`` (the pre-019 baseline routes).
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import dataclasses
+import io
+import sys
+import time
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(REPO_ROOT / "examples"))
+
+from src.pyArchimate.view.layout import (  # noqa: E402
+    CrossingSummary,
+    LayoutConfig,
+    RoutingConfig,
+    auto_layout,
+    auto_route,
+    crossing_summary,
+)
+from tests.integration.routing_corpus import ecommerce_view, ecommerce_view_count, random_view  # noqa: E402
+
+FIELDS = (
+    "total",
+    "straight_line_reference",
+    "excess",
+    "double_pairs",
+    "double_pairs_avoidable",
+    "near_edge",
+    "near_edge_avoidable",
+)
+PIPELINES = ("route", "layout+route")
+
+
+def corpus_cases() -> list[tuple[str, object]]:
+    """``(case_id, builder)`` for the 50 random views and every ecommerce view."""
+    cases: list[tuple[str, object]] = [(f"random-{i:02d}", lambda i=i: random_view(i)) for i in range(50)]
+    return cases + [(f"ecommerce-{i}", lambda i=i: ecommerce_view(i)) for i in range(ecommerce_view_count())]
+
+
+def measure_case(build, pipeline: str, config: RoutingConfig) -> tuple[CrossingSummary, float]:
+    """Route one corpus case and return its crossing summary and auto_route time (ms)."""
+    _model, view = build()
+    with contextlib.redirect_stdout(io.StringIO()):
+        if pipeline == "layout+route":
+            auto_layout(view, LayoutConfig())
+        start = time.perf_counter()
+        auto_route(view, config)
+        ms = (time.perf_counter() - start) * 1000
+    return crossing_summary(view, config=config), ms
+
+
+def measure_tutorial(reduce: bool) -> CrossingSummary:
+    """Crossing summary of the tutorial view after layout + route with the tutorial settings."""
+    import tutorial_auto_layout_routing as tut
+
+    with contextlib.redirect_stdout(io.StringIO()):
+        _model, view = tut.build_messy_model()[:2]
+        tut.run_auto_layout(view)
+        config = dataclasses.replace(tut.routing_config(), reduce_crossings=reduce)
+        auto_route(view, config)
+    return crossing_summary(view, config=config)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--off", action="store_true", help="route with reduce_crossings=False")
+    parser.add_argument("--per-view", action="store_true", help="print every view")
+    args = parser.parse_args()
+    config = RoutingConfig(allow_node_move=False, reduce_crossings=not args.off)
+    for pipeline in PIPELINES:
+        totals = dict.fromkeys(FIELDS, 0)
+        elapsed = 0.0
+        for case, build in corpus_cases():
+            summary, ms = measure_case(build, pipeline, config)
+            elapsed += ms
+            for f in FIELDS:
+                totals[f] += getattr(summary, f)
+            if args.per_view:
+                print(f"{case:14s} {pipeline:13s} " + " ".join(f"{getattr(summary, f):5d}" for f in FIELDS))
+        print(f"{pipeline:13s} " + " ".join(f"{f}={totals[f]}" for f in FIELDS) + f" time={elapsed / 1000:.1f}s")
+    print("tutorial      " + measure_tutorial(not args.off).format())
+
+
+if __name__ == "__main__":
+    main()

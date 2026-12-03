@@ -95,3 +95,16 @@ def test_rejects_endpoint_moved_to_another_edge() -> None:
     guard = CrossingGuard(RouteSnapshot.from_routes(routes), [], ends, RoutingConfig())
     moved = [P(25, -30), P(30, -30), P(30, 20), P(90, 20), P(90, 0)]  # now leaves the right edge
     assert not guard.accept(routes, {0: moved})
+
+
+def test_max_net_zero_accepts_crossing_neutral_change() -> None:
+    routes = [A, B]
+    same = [P(10, 0), P(10, 55), P(90, 55), P(90, 0)]  # still two crossings with B, within budget
+    assert not _guard(routes).accept(routes, {0: same})
+    assert _guard(routes).accept(routes, {0: same}, max_net=0)
+
+
+def test_max_net_one_allows_a_single_extra_crossing() -> None:
+    routes = [A_RAISED, B]
+    down = [P(10, 0), P(10, 50), P(90, 50), P(90, 0)]  # +2 crossings
+    assert not _guard(routes).accept(routes, {0: down}, max_net=1)

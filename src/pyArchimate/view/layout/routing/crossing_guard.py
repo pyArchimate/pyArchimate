@@ -7,13 +7,12 @@ a strict decrease in net crossings. Nothing is committed unless ``CrossingGuard.
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from ..utils.geometry import Point, Rectangle
-from .crossings import crossing_points
+from .crossings import crossing_points, segment_crossing
 from .segment_separation import (
     RectGrid,
     _hairpin_at,
@@ -31,6 +30,53 @@ _MAX_LENGTH_GROWTH = 1.10  # FR-007: a changed route may be at most 10 % longer 
 _MAX_EXTRA_BENDS = 1  # FR-007: ... and gain at most one bend
 _GAP_TOL = 0.5  # px: parallel segments exactly at min_segment_gap are fine
 _RECT_CELL = 100.0  # px cell size of the obstacle index
+
+
+def _bbox(route: Sequence[Point], pad: float = 0.0) -> tuple[float, float, float, float]:
+    xs, ys = [p.x for p in route], [p.y for p in route]
+    return min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
+
+
+def _boxes_meet(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+_Box = tuple[float, float, float, float]
+
+
+def _changed_box(old: Sequence[Point], new: Sequence[Point], pad: float) -> _Box | None:
+    """Bounding box (padded) of the segments one route gains or loses, or None if identical."""
+    old_s = {(a.x, a.y, b.x, b.y) for a, b in zip(old, old[1:], strict=False)}
+    new_s = {(a.x, a.y, b.x, b.y) for a, b in zip(new, new[1:], strict=False)}
+    diff = old_s ^ new_s
+    if not diff:
+        return None
+    xs = [v for x1, _, x2, _ in diff for v in (x1, x2)]
+    ys = [v for _, y1, _, y2 in diff for v in (y1, y2)]
+    return min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
+
+
+def _seg_meets(a: Point, b: Point, box: _Box) -> bool:
+    x0, y0, x1, y1 = box
+    return min(a.x, b.x) <= x1 and x0 <= max(a.x, b.x) and min(a.y, b.y) <= y1 and y0 <= max(a.y, b.y)
+
+
+def _all_segments(route: Sequence[Point]) -> list[tuple[Point, Point]]:
+    return list(zip(route, route[1:], strict=False))
+
+
+def _segments_in(route: Sequence[Point], box: _Box) -> list[tuple[Point, Point]]:
+    return [(a, b) for a, b in zip(route, route[1:], strict=False) if _seg_meets(a, b, box)]
+
+
+def _crossings_in(r1: Sequence[Point], r2: Sequence[Point], box: _Box) -> int:
+    """Distinct crossing points of two routes among segments meeting ``box``.
+
+    Every crossing inside ``box`` is found (both segments through it meet the box), so when
+    only segments inside ``box`` change, the difference of two counts is the exact change.
+    """
+    mine, theirs = _segments_in(r1, box), _segments_in(r2, box)
+    return len({pt for a, b in mine for c, d in theirs if (pt := segment_crossing(a, b, c, d)) is not None})
 
 
 def route_length(route: Sequence[Point]) -> float:
@@ -83,6 +129,7 @@ class CrossingGuard:
         self._min_turn = float(config.min_turn_segment)
         self._budget = _Budget()
         self._ignore: dict[int, set[int]] = {}
+        self._boxes: dict[int, tuple[Sequence[Point], _Box]] = {}
 
     def with_budget(self, length_growth: float, extra_bends: int) -> CrossingGuard:
         """Copy of this guard with a different FR-007 budget (tests and diagnostics)."""
@@ -91,18 +138,30 @@ class CrossingGuard:
         clone._budget = replace(self._budget, length_growth=length_growth, extra_bends=extra_bends)
         return clone
 
+    def _box_of(self, route: Sequence[Point]) -> _Box:
+        """Bounding box of a route, cached by identity (routes are replaced, never mutated)."""
+        hit = self._boxes.get(id(route))
+        if hit is None or hit[0] is not route:
+            hit = (route, _bbox(route))
+            self._boxes[id(route)] = hit
+        return hit[1]
+
     # -- public -------------------------------------------------------------------------
 
-    def accept(self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]]) -> bool:
-        """True if replacing ``routes[i]`` by ``changed[i]`` keeps every invariant and lowers crossings."""
+    def accept(self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]], *, max_net: int = -1) -> bool:
+        """True if replacing ``routes[i]`` by ``changed[i]`` keeps every invariant and lowers crossings.
+
+        ``max_net`` is the largest allowed change in crossings: -1 (default) demands a strict
+        decrease; separating close segments uses 0, and 1 to undo an exact overlap.
+        """
         if not changed:
             return False
         for ci, new in changed.items():
             if not self._route_ok(ci, routes[ci], new):
                 return False
-        if not self._spacing_ok(routes, changed):
+        if self._net_crossings(routes, changed) > max_net:
             return False
-        return self._net_crossings(routes, changed) < 0
+        return self._spacing_ok(routes, changed)
 
     # -- per-route checks ---------------------------------------------------------------
 
@@ -156,51 +215,86 @@ class CrossingGuard:
 
     # -- cross-route checks -------------------------------------------------------------
 
-    def _close_keys(self, routes: Sequence[Sequence[Point]], ids: set[int]) -> Counter[tuple[object, ...]]:
-        """Neighbours that run parallel closer than the gap to a route in ``ids``.
+    def _close_keys(
+        self, routes: Sequence[Sequence[Point]], ids: set[int], near: dict[int, _Box]
+    ) -> dict[tuple[object, ...], float]:
+        """Closest parallel distance (< gap) to each neighbour of a route in ``ids``.
 
-        An unchanged neighbour segment is keyed by its own coordinates, so a change that moves a
-        route next to a segment it was not close to before is caught even if it frees another.
+        An unchanged neighbour segment is keyed by its own coordinates, so moving a route next
+        to a segment it was not close to before, or closer to one it already was close to, is
+        caught even if the same change frees another neighbour. Against unchanged routes only
+        the region ``near[ci]`` (where route ci changed) is scanned: elsewhere nothing moved.
+        Two changed routes may meet anywhere, so such pairs are scanned in full (key "pair").
         """
         limit = self._gap - _GAP_TOL
-        keys: Counter[tuple[object, ...]] = Counter()
+        keys: dict[tuple[object, ...], float] = {}
+
+        def scan(mine: list[tuple[Point, Point]], theirs: list[tuple[Point, Point]], key_of: object) -> None:
+            for c, d in theirs:
+                key = key_of if isinstance(key_of, tuple) else ("seg", key_of, c.x, c.y, d.x, d.y)
+                for a, b in mine:
+                    if _seg_pair_close(a, b, c, d, limit):
+                        dist = abs(a.y - c.y) if abs(a.y - b.y) < _GAP_TOL else abs(a.x - c.x)
+                        keys[key] = min(keys.get(key, limit), dist)
+
         for ci in sorted(ids):
+            whole = _all_segments(routes[ci])
+            for cj in sorted(ids):
+                if cj > ci:
+                    scan(whole, _all_segments(routes[cj]), ("pair", ci, cj))
+            box = near.get(ci)
+            if box is None:
+                continue
+            mine = _segments_in(routes[ci], box)
             for cj, other in enumerate(routes):
-                if cj == ci or (cj in ids and cj < ci):
+                if cj in ids or not other or not _boxes_meet(box, self._box_of(other)):
                     continue
-                for c, d in zip(other, other[1:], strict=False):
-                    hits = sum(
-                        1
-                        for a, b in zip(routes[ci], routes[ci][1:], strict=False)
-                        if _seg_pair_close(a, b, c, d, limit)
-                    )
-                    if hits:
-                        key = ("pair", ci, cj) if cj in ids else ("seg", cj, c.x, c.y, d.x, d.y)
-                        keys[key] += hits
+                scan(mine, _segments_in(other, box), cj)
         return keys
+
+    def _near(self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]], pad: float) -> dict[int, _Box]:
+        """Per changed route, the region (padded by ``pad``) of the segments it gains or loses."""
+        out = {}
+        for ci, new in changed.items():
+            box = _changed_box(routes[ci], new, pad)
+            if box is not None:
+                out[ci] = box
+        return out
 
     def _spacing_ok(self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]]) -> bool:
         if self._gap <= _GAP_TOL:
             return True
         after = [changed.get(i, r) for i, r in enumerate(routes)]
         ids = set(changed)
-        before_keys, after_keys = self._close_keys(routes, ids), self._close_keys(after, ids)
-        return all(n <= before_keys.get(k, 0) for k, n in after_keys.items())
+        near = self._near(routes, changed, self._gap)
+        before_keys, after_keys = self._close_keys(routes, ids, near), self._close_keys(after, ids, near)
+        return all(k in before_keys and d >= before_keys[k] - _GAP_TOL for k, d in after_keys.items())
 
-    @staticmethod
-    def _crossings_of(routes: Sequence[Sequence[Point]], ids: set[int]) -> int:
+    def _crossings_of(self, routes: Sequence[Sequence[Point]], ids: set[int], near: dict[int, _Box]) -> int:
+        """Crossings that involve a route in ``ids``, counted only where they can differ.
+
+        Against an unchanged route, only crossings inside the changed region ``near[ci]`` can
+        differ before/after; between two changed routes every crossing is counted.
+        """
         total = 0
         for ci in sorted(ids):
+            for cj in sorted(ids):
+                if cj > ci:
+                    total += len(crossing_points(routes[ci], routes[cj]))
+            box = near.get(ci)
+            if box is None:
+                continue
             for cj, other in enumerate(routes):
-                if cj == ci or (cj in ids and cj < ci):
+                if cj in ids or not other or not _boxes_meet(box, self._box_of(other)):
                     continue
-                total += len(crossing_points(routes[ci], other))
+                total += _crossings_in(routes[ci], other, box)
         return total
 
     def _net_crossings(self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]]) -> int:
         after = [changed.get(i, r) for i, r in enumerate(routes)]
         ids = set(changed)
-        return self._crossings_of(after, ids) - self._crossings_of(routes, ids)
+        near = self._near(routes, changed, 0.0)
+        return self._crossings_of(after, ids, near) - self._crossings_of(routes, ids, near)
 
 
 __all__ = ["CrossingGuard", "RouteSnapshot", "route_bends", "route_length"]

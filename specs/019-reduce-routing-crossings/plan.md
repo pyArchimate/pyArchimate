@@ -104,6 +104,30 @@ tests/
 
 `scripts/routing_fingerprint.py` on unchanged develop `78bc9c1` code (committed ecommerce fixture): summed `auto_route` time over 111 cases (55 views × 2 pipelines + tutorial) = **21.7–22.0 s**, so the SC-006 corpus budget is ≤ 27.5 s. Fingerprint `tests/integration/data/routing_baseline_019.json` is stable across runs and across `PYTHONHASHSEED` values.
 
+## Progress
+
+Corpus totals (validator metric, `baseline_crossings.py`), 50 random + 5 ecommerce views.
+Targets (SC-001): excess ≤ 538 (route-only), ≤ 536 (layout+route).
+
+| Stage | Pipeline | total | excess | double (avoid.) | near-edge (avoid.) | time |
+|---|---|---|---|---|---|---|
+| Baseline (off) | route | 6 045 | 1 077 | 438 (385) | 109 (105) | 8.1 s |
+| Baseline (off) | layout+route | 5 508 | 1 072 | 367 (292) | 135 (135) | 13.5 s |
+| US1 checkpoint | route | 5 580 | 612 | 382 (332) | 64 (61) | 10.1 s |
+| US1 checkpoint | layout+route | 5 078 | 642 | 302 (233) | 88 (86) | 15.5 s |
+
+Tutorial: 14 → 10 crossings (straight-line reference 2), 0 double, 0 near-edge.
+Exact collinear overlaps over the corpus: 316 (off) → ~155 (on).
+
+US1 checkpoint pieces: R-2 anchor order; fan untangling (whole-fan nest, then pairwise
+depth/anchor swaps) on routes extended with their drawn edge stubs; a guarded pass that moves
+apart interior parallel segments closer than `min_segment_gap` (exact overlaps may cost at most
+one crossing). Both post-routing stages run under a deterministic work budget
+(max(300, 5 × routes) guard checks each): the 500-node / 1000-connection benchmark routes in
+~17 s (6.5 s off). All 018 gates and the off-switch fingerprint pass. Remaining near-edge crossings
+are mostly *different-edge* pairs (two routes on adjacent edges of the same node) and fans the
+guard rejects (gap / length budget) — US2/US3 work continues from here.
+
 ## Risks
 
 | Risk | Mitigation |
