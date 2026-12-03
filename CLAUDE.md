@@ -1,6 +1,6 @@
 # pyArchimate Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-11-29
+Auto-generated from all feature plans. Last updated: 2026-12-03
 
 ## Active Technologies
 - Python 3.12 + Poetry, lxml, ruff, pyright, mypy, pytest, behave, pysonar (002-sonarqube-remediation)
@@ -17,6 +17,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-29
 - File I/O only — `.archimate` archives (zip+XML) (013-layout-routing-refactor)
 - Python 3.12 (`>=3.11,<3.15`) + lxml (XML/SVG parsing), stdlib `zipfile`, `heapq`; existing `pyArchimate.view.layout` (018-routing-orthogonal-verify)
 - File I/O only (`.archimate` zip+XML, `.xml` exchange, `.svg`) (018-routing-orthogonal-verify)
+- Python 3.12 (`>=3.11,<3.15`) + lxml (existing, file validation only), stdlib `heapq`, `hashlib` (fingerprint); existing `pyArchimate.view.layout` routing stack (019-reduce-routing-crossings)
+- N/A (file I/O only: `.archimate`, `.xml`, `.svg`; one JSON fixture with the baseline fingerprint) (019-reduce-routing-crossings)
 
 - **Language & Package Manager**: Python 3.11+ with Poetry
 - **XML Processing**: lxml (for .archimate and OpenGroup exchange format parsing)
@@ -55,8 +57,8 @@ specs/                   # Feature specifications
 ```
 
 ## Recent Changes
+- 019-reduce-routing-crossings: Added Python 3.12 (`>=3.11,<3.15`) + lxml (existing, file validation only), stdlib `heapq`, `hashlib` (fingerprint); existing `pyArchimate.view.layout` routing stack
 - 018-routing-orthogonal-verify: Added Python 3.12 (`>=3.11,<3.15`) + lxml (XML/SVG parsing), stdlib `zipfile`, `heapq`; existing `pyArchimate.view.layout`
-- 013-layout-routing-refactor: Added Python 3.12 + lxml (XML I/O), existing pyArchimate view model (`src/pyArchimate/`)
 - 013-layout-routing-refactor: Added Python 3.12 + lxml (XML I/O), existing pyArchimate view model (`src/pyArchimate/`)
 
 <!-- MANUAL ADDITIONS START -->
@@ -85,5 +87,5 @@ these project-specific pairings matter enough to call out explicitly:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at `specs/018-routing-orthogonal-verify/plan.md`.
+at `specs/019-reduce-routing-crossings/plan.md`.
 <!-- SPECKIT END -->

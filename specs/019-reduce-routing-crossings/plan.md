@@ -1,0 +1,114 @@
+# Implementation Plan: Reduce Connection Crossings in Auto-Routing
+
+**Branch**: `019-reduce-routing-crossings` | **Date**: 2026-12-03 | **Spec**: [spec.md](./spec.md)
+**Input**: Feature specification from `specs/019-reduce-routing-crossings/spec.md`
+
+## Summary
+
+Cut the crossings that routing adds on top of the crossings node positions already force (the "excess") by ≥ 50 %. Remove every avoidable double crossing and every avoidable crossing near a node edge. Keep every feature-018 guarantee. The approach, from [research.md](./research.md), has four parts:
+
+1. **Order edge fans before routing (R-2)**: sort each node edge's anchors by where the far node sits.
+2. **Untangle edge fans after routing (R-3)**: the user's idea. Permute the anchor positions and first-turn coordinates within each fan, and reverse the order of the following corridor segments, so that each bundle is nested.
+3. **Generalized double-crossing resolution (R-4)**: swap with no distance cap, swap several segments at once, then try a targeted re-route of one connection of the pair.
+4. **One acceptance guard for every change (R-5)**: a change must keep routes orthogonal, keep clear of nodes, keep the parallel gap and the post-turn length, stay within +10 % length and +1 bend, and lower the net number of crossings.
+
+On top of that: crossing metrics with an avoidability rule based on enclosed loops (R-6), exposed in `validate_routing`, and an on-by-default `RoutingConfig.reduce_crossings` switch that, when off, reproduces develop `78bc9c1` exactly (R-8).
+
+## Technical Context
+
+**Language/Version**: Python 3.12 (`>=3.11,<3.15`)
+**Primary Dependencies**: lxml (existing, file validation only), stdlib `heapq`, `hashlib` (fingerprint); existing `pyArchimate.view.layout` routing stack
+**Storage**: N/A (file I/O only: `.archimate`, `.xml`, `.svg`; one JSON fixture with the baseline fingerprint)
+**Testing**: pytest (unit + integration corpus), existing `routing_corpus.py` generators
+**Target Platform**: library, cross-platform (macOS/Linux/Windows CI)
+**Project Type**: library
+**Performance Goals**: tutorial `auto_route` ≤ 200 ms; the full corpus run takes at most 25 % longer than the baseline (about 34 s including validation)
+**Constraints**: deterministic; node positions never move (`allow_node_move=False` in the corpus); output with the switch off is bit-identical to `78bc9c1`; all 018 FRs plus FR-009a
+**Scale/Scope**: views of up to about 60 nodes and 60 connections (ecommerce); corpus = 55 views × 2 pipelines + tutorial
+
+No NEEDS CLARIFICATION remain (resolved in research R-1…R-9 and spec Clarifications).
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design.*
+
+| Principle | Status | How |
+|---|---|---|
+| I. Code Quality | ✅ | New logic goes into small modules (`routing/crossings.py`, `routing/edge_fans.py`), with pure functions under 30 lines where possible. Named constants replace magic numbers: `_MAX_LENGTH_GROWTH = 1.10`, `_MAX_EXTRA_BENDS = 1`, `_MAX_MULTI_SWAP = 3`. DRY: one `CrossingGuard` reuses the existing check helpers. |
+| II. Testing (TDD) | ✅ | Tests come first: unit tests for metrics, the avoidability rule, fan ordering and the guard; integration gates for SC-001…SC-009. The baseline fingerprint is captured before any code change. |
+| III. UX consistency | ✅ | Additive API only: one new config flag, one new report field, one helper (`crossing_summary`). The `format()` output gains one line. |
+| IV. Performance ≤ 200 ms | ✅ | Tutorial budget is kept. Untangling is bounded (R-9). The corpus time gate is +25 %. |
+| V. Security | ✅ N/A | No input surface beyond the existing file readers. |
+| VI. State/workflow | ✅ | Route lifecycle documented (data-model.md). Each stage commits only guarded changes. |
+| VII. Integrity & accuracy | ✅ | Guard re-checks every 018 invariant. `strict_invariants` covers the new stages through `_check_invariants`. Metrics are reproducible. |
+| VIII. Durability/interop | ✅ | No format change; `.archimate` and `.xml` round-trip is re-validated in the corpus. |
+| IX. Cross-platform | ✅ | Pure Python geometry. The fingerprint rounds coordinates to 0.01 px to avoid float drift between platforms. |
+
+Post-design re-check: ✅ no violations, so Complexity Tracking is empty.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/019-reduce-routing-crossings/
+├── spec.md
+├── plan.md                 # this file
+├── research.md             # R-1 … R-9
+├── data-model.md
+├── quickstart.md
+├── contracts/routing-crossings.md
+├── baseline_crossings.py   # baseline measurement script
+├── checklists/requirements.md
+└── tasks.md                # /speckit.tasks (not created here)
+```
+
+### Source Code
+
+```text
+src/pyArchimate/view/layout/
+├── __init__.py                     # auto_route: stage wiring, R-2 order key in _precompute_spread_anchors, exports
+├── core.py                         # RoutingConfig.reduce_crossings
+└── routing/
+    ├── crossings.py                # NEW: crossing_points, straight_line_reference, enclosed-loop rule, CrossingSummary/Record
+    ├── edge_fans.py                # NEW: EdgeFan extraction, target order, untangle_edge_fans (R-3)
+    ├── crossing_guard.py           # NEW: RouteSnapshot + CrossingGuard (R-5)
+    ├── segment_separation.py       # resolve_double_crossings: generalized mode (R-4), 018 mode kept for reduce_crossings=False
+    └── validation.py               # RoutingReport.crossings, format() line, crossing_summary()
+
+scripts/
+└── routing_fingerprint.py          # NEW: write/check the corpus route fingerprint (R-8)
+
+tests/
+├── unit/view/layout/
+│   ├── test_routing_crossings.py   # metrics + avoidability rule
+│   ├── test_edge_fans.py           # ordering, permutation, guard rejections
+│   └── test_crossing_guard.py
+└── integration/
+    ├── data/routing_baseline_019.json
+    └── test_crossing_reduction.py  # SC-001…SC-004, SC-006, SC-007/7a, SC-009 (018 corpus test unchanged = SC-005)
+```
+
+**Structure Decision**: single library project. The new routing logic sits in `routing/` next to the 018 modules. `__init__.py` already holds 2 282 lines, so it changes only for stage wiring and the order key.
+
+## Implementation Phases (for /speckit.tasks)
+
+0. **Freeze the baseline**: `scripts/routing_fingerprint.py` and the JSON fingerprint, generated on unchanged code. Measure the corpus timing baseline.
+1. **Metrics (US3, FR-008)**: `routing/crossings.py`, `RoutingReport.crossings`, `crossing_summary`. Re-measure the baseline with the validator metric; it becomes the reference, replacing the approximation in the probe script, and the spec table is updated if the numbers differ.
+2. **Guard + switch (US4, FR-009/9a/012)**: `RoutingConfig.reduce_crossings`, `RouteSnapshot`, `CrossingGuard`, and an off-switch identity test.
+3. **Fan ordering + untangling (US1, FR-001…003/005)**: R-2 key, then the `untangle_edge_fans` stage.
+4. **Double crossings (US2, FR-004)**: generalized `resolve_double_crossings` (swap → multi-swap → targeted re-route).
+5. **Gates and docs**: `test_crossing_reduction.py`; regenerate the tutorial and ecommerce outputs; visual check (SC-008); update the docs, wiki and diagrams through pr-preflight.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| Excess gate (≤ 567 / ≤ 541) not reached with local moves only | Phase 1 metrics give per-view numbers early. If the gap remains after Phase 4, escalate to the user before adding global moves. |
+| Guard rejects most fan permutations because of the gap and min-turn rules (FR-009a) | Try a partial permutation (sub-groups by turn direction) before rejecting the whole fan. Count rejections in test diagnostics. |
+| `_reroute_defective` (last stage) undoes gains | The gates are measured after the full pipeline. If needed, re-run `untangle_edge_fans` on re-routed connections only. |
+| Floating-point drift breaks the bit-identical off-switch | Fingerprint rounds to 0.01 px. The off path does no extra arithmetic. |
+
+## Complexity Tracking
+
+No constitution violations.
