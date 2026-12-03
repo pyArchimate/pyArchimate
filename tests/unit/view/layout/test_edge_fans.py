@@ -244,3 +244,32 @@ class TestSeparateCloseSegments:
         refuse = MagicMock()
         refuse.accept.return_value = False
         assert separate_close_segments(routes, refuse, 20.0) == routes
+
+
+class TestLonePairAlignment:
+    """A connection alone on two facing edges gets one straight segment (no few-px jog)."""
+
+    def _anchors(self, tgt_y: float, reduce: bool = True, tgt_x: float = 400) -> tuple[Any, Any]:
+        from src.pyArchimate.view.layout import _precompute_spread_anchors
+
+        nodes = {"A": _node("A", 0, 0, 200, 80), "B": _node("B", tgt_x, tgt_y, 160, 76)}
+        anchors = _precompute_spread_anchors([_conn("c", "A", "B")], nodes, RoutingConfig(reduce_crossings=reduce))
+        return anchors[("c", "src")], anchors[("c", "tgt")]
+
+    def test_offset_centres_share_one_coordinate(self) -> None:
+        src, tgt = self._anchors(tgt_y=0)  # centres at y=40 and y=38
+        assert src.y == tgt.y
+        assert src.y == float(round(src.y))  # whole pixel
+
+    def test_off_switch_keeps_edge_centres(self) -> None:
+        src, tgt = self._anchors(tgt_y=0, reduce=False)
+        assert (src.y, tgt.y) == (40.0, 38.0)
+
+    def test_edges_without_overlap_keep_their_own_anchors(self) -> None:
+        src, tgt = self._anchors(tgt_y=300)  # B is entirely below A's usable edge range
+        assert src.y != tgt.y
+
+    def test_nodes_too_close_for_a_straight_run_keep_their_anchors(self) -> None:
+        src, tgt = self._anchors(tgt_y=0, tgt_x=250)  # 50 px gap: the anchors pass each other
+        assert src.x > tgt.x
+        assert (src.y, tgt.y) == (40.0, 38.0)

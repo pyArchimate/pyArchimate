@@ -729,6 +729,78 @@ _LAST_ATTEMPT_BUDGET_SCALE = 4.0  # larger A* budget before resorting to the out
 _ANCHOR_OUT_MARGIN = 3.0  # px beyond clearance + one grid cell, so the anchor cell is free
 
 
+def _edge_slot_range(node: Any, edge: str, config: RoutingConfig) -> tuple[float, float]:
+    """Usable range (along the edge) for anchors on ``edge`` of ``node``: the edge minus its
+    corner zones and the 1 px safety margin (same bounds as ``_spread_positions``)."""
+    nx, ny, nw, nh = float(node.x), float(node.y), float(node.w), float(node.h)
+    cx = max(
+        compute_corner_clearance(nw, config.corner_clearance_pct, config.corner_clearance_min), MIN_EDGE_FRACTION * nw
+    )
+    cy = max(
+        compute_corner_clearance(nh, config.corner_clearance_pct, config.corner_clearance_min), MIN_EDGE_FRACTION * nh
+    )
+    margin = 1.0 if min(nw - 2 * cx, nh - 2 * cy) > 2.0 else 0.0
+    if edge in ("left", "right"):
+        return ny + cy + margin, ny + nh - cy - margin
+    return nx + cx + margin, nx + nw - cx - margin
+
+
+def _whole_pixel_in(lo: float, hi: float, v: float) -> float:
+    """``v`` clamped to [lo, hi], on a whole pixel when the range holds one."""
+    v = min(hi, max(lo, v))
+    r = float(round(v))
+    return r if lo <= r <= hi else v
+
+
+_OPPOSITE_EDGE = {"left": "right", "right": "left", "top": "bottom", "bottom": "top"}
+
+
+def _align_lone_pairs(
+    anchors: dict[tuple[str, str], Point],
+    groups: dict[tuple[str, str], list[tuple[Any, str]]],
+    nodes_dict: dict[str, Any],
+    config: RoutingConfig,
+    resolution: float,
+) -> None:
+    """Give a connection that is alone on two facing edges one shared anchor coordinate.
+
+    Each end sits at the middle of its edge; when the two nodes are not centred on each other
+    the route gets a small jog of a few pixels (e.g. 70 -> 68). If the usable ranges of the two
+    edges overlap, both anchors move to the point of the overlap nearest their mean, and the
+    route becomes one straight segment (feature 019). Skipped when the nodes are so close that
+    the anchors, each placed outside its node's clearance zone, would pass each other.
+    """
+    for (node_uuid, edge), members in groups.items():
+        if len(members) != 1 or members[0][1] != "src":
+            continue
+        conn = members[0][0]
+        tgt_uuid = getattr(conn, "_target", None)
+        tgt_edge = _OPPOSITE_EDGE[edge]
+        if len(groups.get((tgt_uuid or "", tgt_edge), [])) != 1:
+            continue  # the target edge is shared, or the edges do not face each other
+        src, tgt = nodes_dict.get(node_uuid), nodes_dict.get(tgt_uuid or "")
+        uid = getattr(conn, "uuid", str(id(conn)))
+        a, b = anchors.get((uid, "src")), anchors.get((uid, "tgt"))
+        if src is None or tgt is None or a is None or b is None:
+            continue
+        # distance from the source anchor to the target anchor along the source edge's normal;
+        # under one grid cell the anchors overlap or have passed each other: keep the jog
+        ahead = {"right": b.x - a.x, "left": a.x - b.x, "bottom": b.y - a.y, "top": a.y - b.y}[edge]
+        if ahead < resolution:
+            continue
+        s_lo, s_hi = _edge_slot_range(src, edge, config)
+        t_lo, t_hi = _edge_slot_range(tgt, tgt_edge, config)
+        lo, hi = max(s_lo, t_lo), min(s_hi, t_hi)
+        if lo > hi:
+            continue  # the edges do not overlap: a jog is needed anyway
+        if edge in ("left", "right"):
+            v = _whole_pixel_in(lo, hi, (a.y + b.y) / 2)
+            anchors[(uid, "src")], anchors[(uid, "tgt")] = Point(a.x, v), Point(b.x, v)
+        else:
+            v = _whole_pixel_in(lo, hi, (a.x + b.x) / 2)
+            anchors[(uid, "src")], anchors[(uid, "tgt")] = Point(v, a.y), Point(v, b.y)
+
+
 def _spread_positions(
     node: Any,
     edge: str,
@@ -833,6 +905,8 @@ def _precompute_spread_anchors(
             x, y = _spread_positions(node, edge, n, i, config, resolution)
             anchors[(conn_uuid, role)] = Point(x, y)
 
+    if config.reduce_crossings:  # off: keep the pre-019 anchors exactly (fingerprint)
+        _align_lone_pairs(anchors, groups, nodes_dict, config, resolution)
     return anchors
 
 
