@@ -648,7 +648,7 @@ A CLI wrapper is available at `scripts/validate_routing.py` (exit codes: `0` pas
 |---|---|---|
 | `success` | `bool` | `True` if layout completed without error |
 | `view_id` | `str` | UUID of the laid-out view |
-| `algorithm_used` | `str` | `"auto_layout"` (from `auto_layout` and `apply_layout`), `"auto_route"`, `"format"`, `"undo"`, or the class name for the standalone algorithm classes (`"force_directed"`, `"hierarchical"`) |
+| `algorithm_used` | `str` | `"auto_layout"` (from `auto_layout` and `apply_layout`), `"auto_route"`, `"format"`, `"undo"`, or the registry name for the standalone algorithm classes (`"force_directed"`, `"hierarchical"`) |
 | `elements_processed` | `int` | Number of nodes repositioned or formatted |
 | `connections_processed` | `int` | Number of connections routed |
 | `layout_time_ms` | `float` | Wall-clock time for the operation |

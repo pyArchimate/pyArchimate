@@ -53,7 +53,7 @@ def auto_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
 
     Args:
         view: View object with .nodes list and .uuid attribute.
-        config: LayoutConfig with grid_size and layer_direction. Defaults to grid_size=120.
+        config: LayoutConfig with grid_size and layer_direction. Defaults to LayoutConfig() (grid_size=80).
 
     Returns:
         LayoutResult with success status, nodes processed, and any warnings.
@@ -1818,8 +1818,8 @@ def apply_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
 
     Args:
         view: View object to layout. Must have 'nodes' and 'edges' attributes.
-        config: Layout configuration with algorithm selection and parameters. If None, uses
-                LayoutConfig defaults (force_directed algorithm, 50px spacing, 20px margin).
+        config: Layout configuration (grid size, layer direction, exclusions, etc.). If None,
+                uses LayoutConfig defaults (80px grid, 50px spacing, 20px margin).
 
     Returns:
         LayoutResult with success/failure status, execution time, elements processed,
