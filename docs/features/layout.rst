@@ -43,17 +43,27 @@ Basic usage:
 Algorithms
 ==========
 
-The algorithm classes live in ``pyArchimate.view.layout.algorithms`` and are called
-directly; ``LayoutConfig.algorithm`` is validated and reported in ``LayoutResult.algorithm_used``
-but does not change what ``apply_layout`` does.
+``apply_layout`` always runs the layer-ordered grid layout (``auto_layout``) followed by
+``auto_route``, and reports ``algorithm_used="auto_layout"``. The force-directed and
+hierarchical layouts are standalone classes in ``pyArchimate.view.layout.algorithms`` that you
+call directly; they only place nodes, so route the connections afterwards:
 
 .. code-block:: python
 
+    from pyArchimate.view.layout import LayoutConfig, RoutingConfig, auto_route
     from pyArchimate.view.layout.algorithms import get_algorithm
-    from pyArchimate.view.layout.core import LayoutConfig
 
     algo = get_algorithm("hierarchical")()          # or "force_directed"
     result = algo.apply(my_view, LayoutConfig(spacing=100))
+    auto_route(my_view, RoutingConfig())
+
+Known limitations of the standalone classes (measured on the routing corpus, feature 020):
+
+- both return ``success=False`` on views containing items without an ArchiMate element type,
+  such as notes and groups;
+- the force-directed layout can leave nodes overlapping, and routing over overlapping nodes
+  can fail ``validate_routing``;
+- neither snaps to the grid nor routes connections.
 
 Force-Directed Layout
 ---------------------
@@ -140,13 +150,26 @@ LayoutConfig parameters:
         high_degree_threshold=5,           # nodes with >= 5 connections get their own sub-row
         margin=20,                         # offset of the grid / canvas margin in pixels
         excluded_element_ids=[],           # Element IDs to exclude from repositioning
-        algorithm="force_directed",        # algorithm classes only; "hierarchical" also valid
         spacing=50,                        # algorithm classes only: element spacing in pixels
         alignment="free",                  # apply_format: "grid" snaps to grid_size
         layer_priority="mandatory",        # algorithm classes: or "soft"
         node_size_constraints={},          # Optional min/max size constraints
-        routing_style="orthogonal",        # legacy helper only; auto_route is always orthogonal
     )
+
+Deprecated options
+------------------
+
+.. deprecated:: 2.4.0
+   ``LayoutConfig.algorithm`` is ignored: ``apply_layout`` always runs the layer-ordered grid
+   layout. Setting it, to any value, emits a ``DeprecationWarning``; it is removed in 3.0.0.
+   To use the force-directed or hierarchical layout, call the class directly (see
+   `Algorithms`_).
+
+.. deprecated:: 2.4.0
+   ``LayoutConfig.routing_style`` is ignored: routing is always orthogonal. Setting it emits a
+   ``DeprecationWarning``; it is removed in 3.0.0. Remove the argument.
+
+Both fields now default to ``None`` (not set); a value you set still reads back unchanged.
 
 Connection routing is configured separately with ``RoutingConfig`` (``node_clearance``,
 ``min_segment_gap``, ``min_turn_segment``, ``corner_clearance_pct``, ``reduce_crossings``, ...)
@@ -255,9 +278,9 @@ Routing Styles
 --------------
 
 ``auto_route`` (and therefore ``apply_layout``) always produces orthogonal routes; see
-`Verifying Routes`_. ``LayoutConfig.routing_style`` (``"orthogonal"`` or ``"mixed_45"``) is
-only used by the low-level ``routing.orthogonal.generate_polyline`` helper and is otherwise
-just echoed in ``LayoutResult.quality_metrics``.
+`Verifying Routes`_. ``LayoutResult.quality_metrics["routing_style"]`` is always
+``"orthogonal"``. The deprecated ``LayoutConfig.routing_style`` option has no effect (see
+`Deprecated options`_).
 
 Layer Constraints
 -----------------

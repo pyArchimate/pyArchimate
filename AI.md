@@ -579,12 +579,12 @@ All fields are optional; defaults shown below.
 
 | Field | Default | Description |
 |---|---|---|
-| `algorithm` | `"force_directed"` | `"force_directed"` or `"hierarchical"`; validated and reported, but only the algorithm classes in `view.layout.algorithms` use it (`apply_layout` always runs `auto_layout` + `auto_route`) |
+| `algorithm` | `None` | **Deprecated since 2.4.0, ignored, removed in 3.0.0.** Setting it (to `"force_directed"` or `"hierarchical"`) emits a `DeprecationWarning`; `apply_layout` always runs `auto_layout` + `auto_route`. Call `ForceDirectedLayout` / `HierarchicalLayout` from `view.layout.algorithms` directly instead |
 | `spacing` | `50.0` | Minimum pixels between elements |
 | `margin` | `20.0` | Pixels around canvas edges |
 | `alignment` | `"free"` | `"free"` or `"grid"` (snap to grid) |
 | `grid_size` | `80.0` | Coarse grid cell size in pixels for grid snapping; nodes larger than one cell widen their column/row to whole multiples of the cell; used by `auto_layout` for node placement |
-| `routing_style` | `"orthogonal"` | `"orthogonal"` (0°/90°) or `"mixed_45"` (±45°); used only by the low-level `routing.orthogonal.generate_polyline` helper — `auto_route` is always orthogonal |
+| `routing_style` | `None` | **Deprecated since 2.4.0, ignored, removed in 3.0.0.** Setting it emits a `DeprecationWarning`; routing is always orthogonal |
 | `layer_priority` | `"mandatory"` | `"mandatory"` (enforce ArchiMate layers) or `"soft"` |
 | `layer_direction` | `"vertical"` | `"vertical"` (Business top → Technology bottom) or `"horizontal"` (Business left → Technology right) |
 | `high_degree_threshold` | `5` | Nodes with ≥ this many connections get 1-cell isolation padding to reduce routing bottlenecks |
@@ -648,7 +648,7 @@ A CLI wrapper is available at `scripts/validate_routing.py` (exit codes: `0` pas
 |---|---|---|
 | `success` | `bool` | `True` if layout completed without error |
 | `view_id` | `str` | UUID of the laid-out view |
-| `algorithm_used` | `str` | Algorithm name or `"format"` / `"undo"` / `"auto_layout"` / `"auto_route"` |
+| `algorithm_used` | `str` | `"auto_layout"` (from `auto_layout` and `apply_layout`), `"auto_route"`, `"format"`, `"undo"`, or the class name for the standalone algorithm classes (`"force_directed"`, `"hierarchical"`) |
 | `elements_processed` | `int` | Number of nodes repositioned or formatted |
 | `connections_processed` | `int` | Number of connections routed |
 | `layout_time_ms` | `float` | Wall-clock time for the operation |

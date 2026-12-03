@@ -48,37 +48,21 @@ Feature: Customize Layout Behavior
     And Application elements should be above Technology elements
 
   @wip
-  Scenario: Apply orthogonal routing style
-    Given a view with 4 connected elements
-    When I apply layout with routing_style="orthogonal"
-    Then connections should use only 0° and 90° angles
-    And connections should not have 45° segments
-
-  @wip
-  Scenario: Apply mixed-45 routing style
-    Given a view with 4 connected elements at diagonal distances
-    When I apply layout with routing_style="mixed_45"
-    Then layout should complete successfully
-    And connections may use 45° angles when beneficial
-
-  @wip
   Scenario: Combine multiple customization options
     Given a view with 6 elements and 8 connections
     When I apply layout with:
       | parameter            | value                                                    |
-      | algorithm            | hierarchical                                            |
       | spacing              | 100                                                      |
       | margin               | 30                                                       |
       | alignment            | grid                                                     |
       | grid_size            | 25                                                       |
-      | routing_style        | orthogonal                                               |
       | layer_priority       | mandatory                                                |
       | excluded_element_ids | [0]                                                      |
       | node_size_constraints| {min_width: 80, max_width: 200}                         |
     Then layout should complete successfully in under 2 seconds
     And all configuration options should be respected
     And element 0 should not be moved
-    And other elements should be in hierarchical layout
+    And other elements should be laid out on the layer grid
     And grid alignment should be applied
     And layer boundaries should be enforced
 

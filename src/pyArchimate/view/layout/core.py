@@ -1,8 +1,22 @@
 """Core layout classes: LayoutConfig, RoutingConfig, LayoutResult, and base algorithm interface."""
 
+import warnings
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
+
+# Feature 020: LayoutConfig.algorithm and LayoutConfig.routing_style have no effect on
+# apply_layout (grid layout and orthogonal routing always run). Setting either one warns.
+_ALGORITHM_DEPRECATED = (
+    "LayoutConfig.algorithm is deprecated and ignored: apply_layout always runs the "
+    "layer-ordered grid layout (auto_layout + auto_route). It will be removed in "
+    "pyArchimate 3.0.0. To use another layout, call ForceDirectedLayout or "
+    "HierarchicalLayout from pyArchimate.view.layout.algorithms directly."
+)
+_ROUTING_STYLE_DEPRECATED = (
+    "LayoutConfig.routing_style is deprecated and ignored: routing is always orthogonal. "
+    "It will be removed in pyArchimate 3.0.0. Remove the argument."
+)
 
 
 class RoutingInvariantError(RuntimeError):
@@ -33,28 +47,35 @@ class NodeMove:
 class LayoutConfig:
     """Configuration for auto_layout operations.
 
-    - algorithm: Layout algorithm to use (force_directed or hierarchical)
+    - algorithm: Deprecated since 2.4.0 and ignored (see below); default None (not set)
     - spacing: Minimum space between nodes (pixels)
     - margin: Margin around canvas edges (pixels)
     - alignment: "free" (no snapping) or "grid" (snap to grid)
     - excluded_element_ids: List of element IDs to exclude from repositioning
     - node_size_constraints: Dict with min/max constraints for node sizing
-    - routing_style: "orthogonal" (0°/90°) or "mixed_45" (allow ±45° angles)
+    - routing_style: Deprecated since 2.4.0 and ignored (see below); default None (not set)
     - layer_priority: "mandatory" (enforce layer constraints) or "soft"
     - grid_size: Grid cell size in pixels for coarse-grid snapping (default 80). Nodes larger than
       one cell widen their column/row to whole multiples of the cell (layout_engine._track_offsets).
     - layer_direction: "vertical" (Business top) or "horizontal" (Business left)
     - high_degree_threshold: Nodes with connection degree >= this value get isolated to their own
       sub-row (padded 1 cell on each side) to reduce routing bottlenecks (default 5)
+
+    .. deprecated:: 2.4.0
+       ``algorithm`` and ``routing_style`` have no effect: ``apply_layout`` always runs the
+       layer-ordered grid layout and orthogonal routing. Setting either one, to any valid
+       value, emits a ``DeprecationWarning``; both are removed in 3.0.0. To use the
+       force-directed or hierarchical layout, call ``ForceDirectedLayout`` or
+       ``HierarchicalLayout`` from ``pyArchimate.view.layout.algorithms`` directly.
     """
 
-    algorithm: str = "force_directed"
+    algorithm: str | None = None  # deprecated (feature 020)
     spacing: float = 50.0
     margin: float = 20.0
     alignment: str = "free"
     excluded_element_ids: list[int] = field(default_factory=list)
     node_size_constraints: dict[str, Any] = field(default_factory=dict)
-    routing_style: str = "orthogonal"
+    routing_style: str | None = None  # deprecated (feature 020)
     layer_priority: str = "mandatory"
     grid_size: float = 80.0
     layer_direction: str = "vertical"
@@ -92,14 +113,24 @@ class LayoutConfig:
         if min_w > max_w or min_h > max_h:
             raise ValueError("node_size_constraints min cannot exceed max")
 
+    def _validate_deprecated_options(self) -> None:
+        if self.algorithm is not None and self.algorithm not in ("force_directed", "hierarchical"):
+            raise ValueError(f"Unknown algorithm: {self.algorithm}")
+        if self.routing_style is not None and self.routing_style not in ("orthogonal", "mixed_45"):
+            raise ValueError(f"Invalid routing_style: {self.routing_style} (must be 'orthogonal' or 'mixed_45')")
+
+    def _warn_deprecated_options(self) -> None:
+        # stacklevel 4: this method -> __post_init__ -> dataclass __init__ -> caller
+        if self.algorithm is not None:
+            warnings.warn(_ALGORITHM_DEPRECATED, DeprecationWarning, stacklevel=4)
+        if self.routing_style is not None:
+            warnings.warn(_ROUTING_STYLE_DEPRECATED, DeprecationWarning, stacklevel=4)
+
     def __post_init__(self) -> None:
         """Validate LayoutConfig parameters after initialization."""
-        if self.algorithm not in ("force_directed", "hierarchical"):
-            raise ValueError(f"Unknown algorithm: {self.algorithm}")
+        self._validate_deprecated_options()
         self._validate_spacing_and_margin()
         self._validate_alignment_and_grid()
-        if self.routing_style not in ("orthogonal", "mixed_45"):
-            raise ValueError(f"Invalid routing_style: {self.routing_style} (must be 'orthogonal' or 'mixed_45')")
         if self.layer_priority not in ("mandatory", "soft"):
             raise ValueError(f"Invalid layer_priority: {self.layer_priority} (must be 'mandatory' or 'soft')")
         if self.layer_direction not in ("vertical", "horizontal"):
@@ -107,6 +138,7 @@ class LayoutConfig:
         self._validate_node_size_constraints()
         if not isinstance(self.excluded_element_ids, list):
             raise ValueError("excluded_element_ids must be a list")
+        self._warn_deprecated_options()
 
 
 @dataclass

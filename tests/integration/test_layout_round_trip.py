@@ -58,7 +58,7 @@ class MockNode:
 def test_layout_round_trip_integrity() -> None:
     """Test that layout preserves view integrity."""
     view = MockView(num_nodes=15)
-    config = LayoutConfig(algorithm="force_directed")
+    config = LayoutConfig()
 
     # Apply layout
     result = apply_layout(view, config)
@@ -304,7 +304,7 @@ def test_hierarchical_layout_creates_layers() -> None:
     ]
     view.edges = [(0, 1), (0, 2), (1, 3), (2, 3)]
 
-    config = LayoutConfig(algorithm="hierarchical")
+    config = LayoutConfig()
     result = apply_layout(view, config)
 
     assert result.success is True
@@ -326,7 +326,7 @@ def test_hierarchical_layout_respects_dependencies() -> None:
     ]
     view.edges = [(0, 1), (1, 2)]
 
-    config = LayoutConfig(algorithm="hierarchical")
+    config = LayoutConfig()
     result = apply_layout(view, config)
 
     assert result.success is True
@@ -346,7 +346,7 @@ def test_hierarchical_layout_handles_tree() -> None:
     # Root -> children
     view.edges = [(0, 1), (0, 2), (0, 3)]
 
-    config = LayoutConfig(algorithm="hierarchical")
+    config = LayoutConfig()
     result = apply_layout(view, config)
 
     assert result.success is True
@@ -367,7 +367,7 @@ def test_hierarchical_layout_disconnected_graph() -> None:
     # Two separate chains
     view.edges = [(0, 1), (2, 3)]
 
-    config = LayoutConfig(algorithm="hierarchical")
+    config = LayoutConfig()
     result = apply_layout(view, config)
 
     assert result.success is True
@@ -386,7 +386,7 @@ def test_hierarchical_layout_diamond_dag() -> None:
     # Diamond: n0 -> [n1, n2] -> n3
     view.edges = [(0, 1), (0, 2), (1, 3), (2, 3)]
 
-    config = LayoutConfig(algorithm="hierarchical")
+    config = LayoutConfig()
     result = apply_layout(view, config)
 
     assert result.success is True
@@ -408,7 +408,7 @@ def test_hierarchical_layout_preserves_properties() -> None:
     view.nodes[1].type = "DataObject"
     view.edges = [(0, 1)]
 
-    config = LayoutConfig(algorithm="hierarchical")
+    config = LayoutConfig()
     result = apply_layout(view, config)
 
     assert result.success is True

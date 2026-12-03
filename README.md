@@ -45,41 +45,42 @@ Elements span the full ArchiMate 3 layer stack: **Strategy, Motivation, Business
 - **Filter** — extract subsets of elements, relationships, or views by custom predicates
 - **Style** — set colours, coordinates, dimensions, and text layout on nodes
 - **Validate** — check for broken references and invalid connections
-- **Auto-Layout** — place view elements on a layer-ordered grid and route connections orthogonally (force-directed and hierarchical algorithm classes also available)
+- **Auto-Layout and Auto-Route** — place view elements on a layer-ordered grid and route connections orthogonally, then verify the routes (standalone force-directed and hierarchical layout classes also available)
 - **Auto-Format** — standardize element sizes, fonts, and alignment per ArchiMate conventions
 - **SVG Export** — render views as self-contained SVG with ArchiMate symbols and standard colors
 
-## Auto-Layout and Auto-Format (BETA)
-
-⚠️ **Status**: BETA — Core functionality is stable and production-ready for typical use cases. API may evolve based on user feedback.
+## Auto-Layout, Auto-Route and Auto-Format
 
 ### Quick Start
 
 ```python
-from pyArchimate.view import load_view, save_view
-from pyArchimate.view.layout import apply_layout, apply_format, LayoutConfig
+from pyArchimate import Model
+from pyArchimate.view.layout import apply_format, apply_layout, validate_routing
 
-# Load a view
-view = load_view("architecture.archimate")
+# Load a model and pick a view
+model = Model("demo")
+model.read("architecture.archimate")
+view = model.views[0]
 
-# Apply automatic layout
+# Lay out on the layer-ordered grid, then route connections orthogonally
 result = apply_layout(view)
 
+# Check every route (orthogonal, attached inside the edge range, Archi-faithful)
+report = validate_routing(view)
+
 # Or apply formatting only (without repositioning)
-result = apply_format(view)
+apply_format(view)
 
-# Export as SVG
-svg = view.to_svg(filepath="diagram.svg")
-
-# Save the laid-out view
-save_view(view, "laid_out.archimate")
+# Export as SVG and save the model
+view.to_svg(filepath="diagram.svg")
+model.write("laid_out.archimate")
 ```
 
 ### Features
 
 - **Grid layout in ArchiMate layer order**: `auto_layout` places nodes on a coarse grid, Business → Application → Technology
 - **Orthogonal connection routing**: `auto_route` draws obstacle-avoiding routes, spreads connection ends along node edges, reduces crossings, and keeps routes Archi-faithful; `validate_routing` checks them
-- **Algorithm classes**: force-directed and hierarchical layouts in `pyArchimate.view.layout.algorithms`
+- **Standalone layout classes**: force-directed and hierarchical layouts in `pyArchimate.view.layout.algorithms`, called directly (`apply_layout` always uses the grid layout)
 - **SVG export**: Self-contained SVG with all 30+ ArchiMate element types and standard colors
 - **Undo/rollback**: Revert layout changes with `undo_layout(view)`
 - **Configuration**: `LayoutConfig` (grid size, layer direction, exclusions) and `RoutingConfig` (clearance, gaps, crossing reduction)
@@ -95,10 +96,8 @@ save_view(view, "laid_out.archimate")
 
 ### Learn More
 
-- [Layout and routing user guide](docs/features/layout.rst)
-- [Auto-Layout Quickstart Guide](specs/011-view-auto-layout/quickstart.md)
-- [Technical Specifications](specs/011-view-auto-layout/auto-layout-specifications.md)
-- [API Reference](specs/011-view-auto-layout/contracts/layout-api.md)
+- [Layout and routing user guide](docs/features/layout.rst) — configuration, standalone layout classes, verifying routes
+- [Tutorial](docs/tutorial/tutorial.md) — auto-layout and routing walkthrough
 
 ## Limitations
 

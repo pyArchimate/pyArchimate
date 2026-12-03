@@ -121,7 +121,7 @@ class TestExcludedElementIds:
         view = MockView(nodes=[node1, node2, node3], conns=[conn1, conn2])
 
         # Layout with node1 excluded - should not be repositioned
-        config = LayoutConfig(algorithm="force_directed", excluded_element_ids=[0])
+        config = LayoutConfig(excluded_element_ids=[0])
         original_x, original_y = node1.x, node1.y
 
         result = apply_layout(view, config)
@@ -145,7 +145,7 @@ class TestSpacingParameter:
         view = MockView(nodes=[node1, node2])
 
         # Use large spacing
-        config = LayoutConfig(algorithm="force_directed", spacing=150)
+        config = LayoutConfig(spacing=150)
         result = apply_layout(view, config)
 
         assert result.success
@@ -266,7 +266,7 @@ class TestLayerPriority:
 
         view = MockView(nodes=[node1, node2, node3])
 
-        config = LayoutConfig(algorithm="force_directed", layer_priority="mandatory")
+        config = LayoutConfig(layer_priority="mandatory")
         result = apply_layout(view, config)
 
         assert result.success
@@ -279,37 +279,7 @@ class TestLayerPriority:
 
         view = MockView(nodes=[node1, node2])
 
-        config = LayoutConfig(algorithm="force_directed", layer_priority="soft")
-        result = apply_layout(view, config)
-
-        assert result.success
-
-
-class TestRoutingStyle:
-    """Test routing_style parameter."""
-
-    def test_orthogonal_routing(self):
-        """Test orthogonal routing style."""
-        node1 = MockNode(0, element_type="BusinessActor")
-        node2 = MockNode(1, element_type="ApplicationComponent")
-        conn = MockConnection(0, 1)
-
-        view = MockView(nodes=[node1, node2], conns=[conn])
-
-        config = LayoutConfig(routing_style="orthogonal")
-        result = apply_layout(view, config)
-
-        assert result.success
-
-    def test_mixed_45_routing(self):
-        """Test mixed_45 routing style."""
-        node1 = MockNode(0, element_type="BusinessActor")
-        node2 = MockNode(1, element_type="ApplicationComponent")
-        conn = MockConnection(0, 1)
-
-        view = MockView(nodes=[node1, node2], conns=[conn])
-
-        config = LayoutConfig(routing_style="mixed_45")
+        config = LayoutConfig(layer_priority="soft")
         result = apply_layout(view, config)
 
         assert result.success
@@ -332,12 +302,10 @@ class TestCombinedConfiguration:
         view = MockView(nodes=nodes, conns=conns)
 
         config = LayoutConfig(
-            algorithm="hierarchical",
             spacing=100,
             margin=50,
             alignment="grid",
             grid_size=25,
-            routing_style="orthogonal",
             layer_priority="mandatory",
             excluded_element_ids=[],
             node_size_constraints={

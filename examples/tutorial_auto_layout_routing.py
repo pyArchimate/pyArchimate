@@ -200,7 +200,6 @@ def run_auto_layout(view) -> None:
     Connection waypoints are NOT touched (SC-010).
     """
     config = LayoutConfig(
-        algorithm="hierarchical",
         grid_size=60.0,  # tutorial choice (library default: 80); oversized nodes widen their track
         margin=40.0,  # canvas border
         layer_direction="vertical",  # Business on top

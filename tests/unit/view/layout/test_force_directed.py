@@ -129,7 +129,7 @@ def test_apply_with_config() -> None:
     """Test force-directed layout with custom config."""
     layout = ForceDirectedLayout()
     view = MockView(num_nodes=10, num_edges=8)
-    config = LayoutConfig(algorithm="force_directed", spacing=100)
+    config = LayoutConfig(spacing=100)
 
     result = layout.apply(view, config)
 
