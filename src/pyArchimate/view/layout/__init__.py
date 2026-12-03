@@ -19,17 +19,13 @@ from .routing.segment_separation import (
     _enforce_min_turn_segment,
     _merge_collinear_adjacent,
     _repair_orthogonality,
-    _seg_is_horizontal,
-    _seg_is_vertical,
+    _seg_pair_close,
     _self_crosses,
     _snap_route_to_pixels,
     displace_collinear_segments,
     remove_uturn_waypoints,
     resolve_double_crossings,
     separate_terminal_runs,
-)
-from .routing.segment_separation import (
-    _intervals_overlap as _ivl_overlap,
 )
 from .routing.validation import (
     MIN_EDGE_FRACTION,
@@ -115,24 +111,6 @@ def auto_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
             layout_time_ms=elapsed_ms,
             error_message=str(e),
         )
-
-
-def _seg_pair_close(pa1: Any, pa2: Any, pb1: Any, pb2: Any, gap: float) -> bool:
-    if (
-        _seg_is_horizontal(pa1, pa2)
-        and _seg_is_horizontal(pb1, pb2)
-        and abs(pa1.y - pb1.y) < gap
-        and _ivl_overlap(pa1.x, pa2.x, pb1.x, pb2.x)
-    ):
-        return True
-    if (
-        _seg_is_vertical(pa1, pa2)
-        and _seg_is_vertical(pb1, pb2)
-        and abs(pa1.x - pb1.x) < gap
-        and _ivl_overlap(pa1.y, pa2.y, pb1.y, pb2.y)
-    ):
-        return True
-    return False
 
 
 def _introduces_close_pair(

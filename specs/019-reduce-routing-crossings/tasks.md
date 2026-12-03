@@ -42,14 +42,14 @@
 
 ### Tests first
 
-- [ ] T005 [P] Write unit tests in `tests/unit/view/layout/test_routing_crossings.py` for `routing/crossings.py`:
+- [X] T005 [P] Write unit tests in `tests/unit/view/layout/test_routing_crossings.py` for `routing/crossings.py`:
   - `crossing_points` on hand-built routes: touching endpoints and collinear overlaps count 0, T-junctions count 0;
   - `straight_line_reference`: pairs that share a node are excluded; collinear lines do not count;
   - double-pair detection where the two crossings lie on DIFFERENT segments;
   - near-edge detection at a shared node edge (4 routes leaving a right edge and all turning up in the wrong order give 6 near-edge crossings);
   - enclosed-loop avoidability: a double pair looping around an empty area is avoidable; the same pair with a third node inside the loop is unavoidable; a near-edge crossing with a node inside the loop is unavoidable;
   - `CrossingSummary` invariants (`excess == total - straight_line_reference`, avoidable ≤ total per kind) and the deterministic ordering of records.
-- [ ] T006 [P] Write unit tests in `tests/unit/view/layout/test_crossing_guard.py`. `CrossingGuard.accept` rejects each of the following, one test each:
+- [X] T006 [P] Write unit tests in `tests/unit/view/layout/test_crossing_guard.py`. `CrossingGuard.accept` rejects each of the following, one test each:
   - a diagonal segment;
   - contact with a non-end node;
   - a parallel segment closer than `min_segment_gap` to another route;
@@ -60,15 +60,15 @@
   - zero or negative net crossing change.
 
   It accepts a valid swap that removes 2 crossings.
-- [ ] T007 [P] Write a unit test in `tests/unit/view/layout/test_auto_route.py`: `RoutingConfig().reduce_crossings is True`, and `RoutingConfig(reduce_crossings=False)` is valid.
-- [ ] T008 Write the integration test `tests/integration/test_crossing_reduction.py::test_off_switch_identical_to_baseline`. It runs the fingerprint check with `reduce_crossings=False` against `tests/integration/data/routing_baseline_019.json` and expects zero mismatches (FR-012, SC-009). It must pass before AND after every later phase.
+- [X] T007 [P] Write a unit test in `tests/unit/view/layout/test_auto_route.py`: `RoutingConfig().reduce_crossings is True`, and `RoutingConfig(reduce_crossings=False)` is valid.
+- [X] T008 Write the integration test `tests/integration/test_crossing_reduction.py::test_off_switch_identical_to_baseline`. It runs the fingerprint check with `reduce_crossings=False` against `tests/integration/data/routing_baseline_019.json` and expects zero mismatches (FR-012, SC-009). It must pass before AND after every later phase.
 
 ### Implementation
 
-- [ ] T009 Implement `routing/crossings.py` per data-model.md: `crossing_points(r1, r2)`, `straight_line_reference(centres, pairs)`, `loop_encloses_node(poly, rects, exclude)` (even-odd point-in-polygon on node centre and corners, plus strict edge-crosses-interior), `classify_crossings(routes, ends, boxes) -> CrossingSummary`, and the frozen dataclasses `CrossingRecord` and `CrossingSummary`. Make `segment_separation._crossing_points` / `count_crossings` delegate to it. T005 must pass.
-- [ ] T010 Add `reduce_crossings: bool = True` to `RoutingConfig` in `src/pyArchimate/view/layout/core.py`, with a docstring line. T007 must pass.
-- [ ] T011 Implement `RouteSnapshot` and `CrossingGuard` in `routing/crossing_guard.py` (R-5). Reuse `_has_diagonal`, `_route_is_clean`, `_self_crosses`, `_hairpin_at` and `RectGrid`, and `_seg_pair_close`. Move `_seg_pair_close` from `__init__.py` into `utils/geometry.py` and re-import it there, to avoid a circular import. Use named constants `_MAX_LENGTH_GROWTH = 1.10` and `_MAX_EXTRA_BENDS = 1`. Count net crossings locally with `SegmentGrid`. T006 must pass.
-- [ ] T012 Wire a `reduce_crossings` branch into `auto_route` (`__init__.py`): when True, take a `RouteSnapshot` right after `separate_terminal_runs`. The False path must stay byte-for-byte the 018 code path. Verify that T008 passes.
+- [X] T009 Implement `routing/crossings.py` per data-model.md: `crossing_points(r1, r2)`, `straight_line_reference(centres, pairs)`, `loop_encloses_node(poly, rects, exclude)` (even-odd point-in-polygon on node centre and corners, plus strict edge-crosses-interior), `classify_crossings(routes, ends, boxes) -> CrossingSummary`, and the frozen dataclasses `CrossingRecord` and `CrossingSummary`. Make `segment_separation._crossing_points` / `count_crossings` delegate to it. T005 must pass.
+- [X] T010 Add `reduce_crossings: bool = True` to `RoutingConfig` in `src/pyArchimate/view/layout/core.py`, with a docstring line. T007 must pass.
+- [X] T011 Implement `RouteSnapshot` and `CrossingGuard` in `routing/crossing_guard.py` (R-5). Reuse `_has_diagonal`, `_route_is_clean`, `_self_crosses`, `_hairpin_at` and `RectGrid`, and `_seg_pair_close`. Move `_seg_pair_close` from `__init__.py` into `utils/geometry.py` and re-import it there, to avoid a circular import. Use named constants `_MAX_LENGTH_GROWTH = 1.10` and `_MAX_EXTRA_BENDS = 1`. Count net crossings locally with `SegmentGrid`. T006 must pass.
+- [X] T012 (guard construction deferred to T019/T026, where it is first used) Wire a `reduce_crossings` branch into `auto_route` (`__init__.py`): when True, take a `RouteSnapshot` right after `separate_terminal_runs`. The False path must stay byte-for-byte the 018 code path. Verify that T008 passes.
 
 **Checkpoint**: metrics, guard and switch exist; T005–T008 are green; the 018 suite is still green (`poetry run pytest tests/integration/test_routing_corpus.py tests/integration/test_tutorial_routing_validation.py -q`).
 

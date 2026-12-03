@@ -6,6 +6,7 @@ import math
 from collections.abc import Callable, Iterator
 
 from ..utils.geometry import Point, Rectangle
+from .crossings import crossing_points
 
 _EPSILON = 0.5  # tolerance for coordinate comparison (only detect truly collinear segments)
 _ORTHO_TOL = 0.5  # px: a segment is horizontal/vertical when one delta is within this (feature 018)
@@ -44,6 +45,25 @@ def _check_pair(p1a: Point, p2a: Point, p1b: Point, p2b: Point) -> str | None:
             if _intervals_overlap(p1a.y, p2a.y, p1b.y, p2b.y):
                 return "v"
     return None
+
+
+def _seg_pair_close(pa1: Point, pa2: Point, pb1: Point, pb2: Point, gap: float) -> bool:
+    """True if two parallel segments overlap in range and are closer than ``gap``."""
+    if (
+        _seg_is_horizontal(pa1, pa2)
+        and _seg_is_horizontal(pb1, pb2)
+        and abs(pa1.y - pb1.y) < gap
+        and _intervals_overlap(pa1.x, pa2.x, pb1.x, pb2.x)
+    ):
+        return True
+    if (
+        _seg_is_vertical(pa1, pa2)
+        and _seg_is_vertical(pb1, pb2)
+        and abs(pa1.x - pb1.x) < gap
+        and _intervals_overlap(pa1.y, pa2.y, pb1.y, pb2.y)
+    ):
+        return True
+    return False
 
 
 def detect_collinear_overlaps(
@@ -798,19 +818,7 @@ def _apply_best_push(
 
 def _crossing_points(r1: list[Point], r2: list[Point]) -> set[tuple[float, float]]:
     """Points where a horizontal segment of one route strictly crosses a vertical one of the other."""
-    pts: set[tuple[float, float]] = set()
-    for a, b in zip(r1, r1[1:], strict=False):
-        for c, d in zip(r2, r2[1:], strict=False):
-            for h1, h2, v1, v2 in ((a, b, c, d), (c, d, a, b)):
-                if not (_seg_is_horizontal(h1, h2) and _seg_is_vertical(v1, v2)):
-                    continue
-                if _seg_is_vertical(h1, h2) or _seg_is_horizontal(v1, v2):
-                    continue  # zero-length segment
-                hx0, hx1 = min(h1.x, h2.x), max(h1.x, h2.x)
-                vy0, vy1 = min(v1.y, v2.y), max(v1.y, v2.y)
-                if hx0 < v1.x < hx1 and vy0 < h1.y < vy1:
-                    pts.add((round(v1.x, 1), round(h1.y, 1)))
-    return pts
+    return set(crossing_points(r1, r2))
 
 
 def count_crossings(r1: list[Point], r2: list[Point]) -> int:
