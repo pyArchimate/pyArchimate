@@ -2,7 +2,7 @@
 
 **Feature Branch**: `019-reduce-routing-crossings`
 **Created**: 2026-12-02
-**Status**: Draft
+**Status**: Implemented
 **Input**: User description: "I want to decrease drastically the number of crossing connections in the auto-routing algorithm, while keeping what is actually achieved so far. There are still some double-crossings between two connections, especially when the double crossing occurs on different segments of the connections. Crossing connections at the vicinity of the starting/ending edge of a node is to be optimized. Typically, as an example, on a vertical edge of a node, several connections start or end going in the same absolute direction, then the upper connection immediately crosses all other connections. This can be most of the time avoided by swapping the first bending point coordinates between all connections and by reversing the order of the next horizontal segments in a corridor."
 
 ## Definitions
@@ -56,6 +56,7 @@ Observed causes:
 - Q: SC-001 (≥50 % fewer total crossings) is infeasible: the straight-line reference already has 5 023 / 4 470 crossings against 6 158 / 5 552 routed. How should it be redefined? → A: Gate on excess crossings (routed minus straight-line reference): at least 50 % fewer per pipeline. Total crossings are still reported.
 - Q: Is crossing reduction always on or a setting? → A: On by default, with a routing setting to turn it off; when off, routes are identical to the pre-feature behaviour.
 - Q: SC-002 / SC-003 (zero avoidable double-crossing pairs / near-edge crossings) are not reachable within the routing-time and route-quality limits: the remaining "avoidable" cases need moves that touch a node, break the spacing rules or exceed the length budget, and a targeted re-route gained 1 pair for +4 s. Keep them as hard gates? → A: No. Relax both to "fewer avoidable cases than the baseline", with the reached numbers recorded; every remaining case stays reported (avoidable or unavoidable).
+- Q: SC-004 (tutorial at most 7 crossings) is missed: 10 reached (baseline 14, straight-line reference 2). Keep it? → A: No. Relax to "fewer than the baseline", still with 0 double-crossing pairs and 0 near-edge crossings.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -164,7 +165,7 @@ Everything feature 018 guarantees still holds after crossing reduction: all conn
 - **SC-001**: Excess crossings on the 50 random + 5 ecommerce views drop from 1 077 to at most 538 (route-only) and from 1 072 to at most 536 (layout then route), i.e. at least 50 % below the baseline excess measured with the validator metric (T009).
 - **SC-002**: Fewer avoidable double-crossing pairs on the acceptance corpus than the baseline (baseline: 385 of 438 pairs avoidable route-only, 292 of 367 layout then route; relaxed from "zero" on 2026-12-03, see Clarifications); every remaining pair is reported, as avoidable or unavoidable.
 - **SC-003**: Fewer avoidable near-edge crossings on the acceptance corpus than the baseline (baseline: 105 of 109 avoidable route-only, 135 of 135 layout then route; relaxed from "zero" on 2026-12-03); every remaining one is reported, as avoidable or unavoidable.
-- **SC-004**: The tutorial has at most 7 crossings (baseline 14, straight-line reference 2) and still 0 double-crossing pairs and 0 near-edge crossings.
+- **SC-004**: The tutorial has fewer crossings than the baseline (14, straight-line reference 2; relaxed on 2026-12-03 from "at most 7", reached 10) and still 0 double-crossing pairs and 0 near-edge crossings.
 - **SC-005**: Zero feature-018 violations: 220 corpus view checks plus the round-trip and tutorial checks all pass.
 - **SC-006**: Tutorial routing stays at or under 200 ms; total corpus routing time grows by no more than 25 %.
 - **SC-007**: No changed connection exceeds +10 % length or +1 bend relative to its route before crossing reduction.
