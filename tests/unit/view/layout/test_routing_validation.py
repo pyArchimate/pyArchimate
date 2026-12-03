@@ -568,3 +568,27 @@ class TestCrossingSummaryOnReport:
         rep = RoutingReport("view", "projection", ())
         assert rep.crossings is None
         assert rep.ok
+
+
+class TestResolvePoints:
+    """_resolve_points fallbacks when a connection has no bendpoints (issue #203 refactor)."""
+
+    def test_straight_connection_aims_at_opposite_centres(self) -> None:
+        from src.pyArchimate.view.layout.routing import validation as v
+
+        src = v._Box("S", Rectangle(0, 0, 100, 50))
+        tgt = v._Box("T", Rectangle(300, 0, 100, 50))
+        conn = v._Conn("c", "view", "s", "t", [])
+        points = v._resolve_points(conn, src, tgt, "orthogonal")
+        assert points[0] == v._anchor(src, Point(350, 25), "orthogonal")
+        assert points[-1] == v._anchor(tgt, Point(50, 25), "orthogonal")
+
+    def test_missing_box_falls_back_to_origin_and_neighbour(self) -> None:
+        from src.pyArchimate.view.layout.routing import validation as v
+
+        src = v._Box("S", Rectangle(0, 0, 100, 50))
+        conn = v._Conn("c", "view", "s", None, [])
+        points = v._resolve_points(conn, src, None, "chopbox")
+        # unknown target: the source end aims at the origin, the target end is the source centre
+        assert points[0] == v._anchor(src, Point(0, 0), "chopbox")
+        assert points[-1] == Point(50, 25)
