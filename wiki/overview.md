@@ -96,14 +96,16 @@ only depend downwards, and a hook checks this (see [Code Quality and Tooling](co
 - **v2.0.0**: Python 3.10 dropped (breaking change).
 - **v2.2.0**: derivation over chains of any length; orthogonal SVG connections with spread
   endpoints.
-- **v2.3.0** (current, 2026-11-30): orthogonal, Archi-faithful routing, `validate_routing`,
+- **v2.3.0** (2026-11-30): orthogonal, Archi-faithful routing, `validate_routing`,
   double-crossing untangling, default layout grid 80.
+- **v2.4.0** (current, 2026-12-04): connection-crossing reduction (feature 019, see
+  [Connection Routing](routing.md)); `LayoutConfig.algorithm` and `routing_style` deprecated
+  (feature 020); SonarCloud fixes in the routing verifier.
 
-(`CHANGELOG.md`; `pyproject.toml` `version = "2.3.0"`.) The crossing-reduction work of
-feature 019 was merged after v2.3.0; see [Connection Routing](routing.md). Since then
-`README.md` no longer labels auto-layout and auto-route as BETA, and the `LayoutConfig`
-options `algorithm` and `routing_style` are deprecated because `apply_layout` ignores them
-(`AI.md` §LayoutConfig; see [View Auto-Layout](layout.md)).
+(`CHANGELOG.md`; `pyproject.toml` `version = "2.4.0"`.) `README.md` no longer labels
+auto-layout and auto-route as BETA, and the two `LayoutConfig` options are deprecated
+because `apply_layout` ignores them (`AI.md` §LayoutConfig; see
+[View Auto-Layout](layout.md)).
 
 ## Known limitations
 

@@ -172,15 +172,16 @@ edge stub from the anchor to the node edge is added so the ends never move
    a swap of parallel segments, then shifting one segment (or the two legs of a U) just beside
    the partner, smallest move first (`src/pyArchimate/view/layout/routing/double_crossings.py:198`).
 3. **Spacing touch-up** — parallel segments closer than the gap are moved apart; an exact
-   overlap may cost one crossing (`src/pyArchimate/view/layout/routing/edge_fans.py:533`).
+   overlap may cost one crossing (`src/pyArchimate/view/layout/routing/edge_fans.py:557`).
 
-Every candidate change goes through one `CrossingGuard` (`src/pyArchimate/view/layout/routing/crossing_guard.py:138-355`),
+Every candidate change goes through one `CrossingGuard` (`src/pyArchimate/view/layout/routing/crossing_guard.py:300-524`),
 compared with a snapshot taken before crossing reduction. It is accepted only if the route
 stays orthogonal and clean (no node contact, U-turn or self-crossing; no new hairpin or short
 post-turn segment), grows at most 10 % in length (fixed edge stubs excluded) and gains at most
 one bend, keeps both ends on the same edges, does not bring parallel segments closer than the
-gap, and lowers net crossings (`src/pyArchimate/view/layout/routing/crossing_guard.py:42-43`, `175-190`). Checks are limited to the
-region where the change happened. Each stage spends a bounded, deterministic number of guard
+gap, and lowers net crossings (`src/pyArchimate/view/layout/routing/crossing_guard.py:48-49`, `330-343`). Checks are limited to the
+region where the change happened; the nearby segments of other routes come from a grid index
+of route segments, so a check does not scan every route (`src/pyArchimate/view/layout/routing/crossing_guard.py:1-24`). Each stage spends a bounded, deterministic number of guard
 checks (`src/pyArchimate/view/layout/routing/edge_fans.py:58-62`), so very large views stay tractable.
 
 The tried-and-dropped alternative — a targeted A* re-route of one route around its partner —
