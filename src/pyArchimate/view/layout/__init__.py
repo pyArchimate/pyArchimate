@@ -265,28 +265,32 @@ def _snap_near_orthogonal_segments(wps: list[Point], threshold: float = 15.0) ->
     if len(wps) < 2:
         return list(wps)
     result = list(wps)
-    i = 0
-    while i < len(result) - 1:
-        a, b = result[i], result[i + 1]
-        dx = abs(b.x - a.x)
-        dy = abs(b.y - a.y)
-        if dx > 0.5 and dy > 0.5:
-            last = i + 1 == len(result) - 1
-            if last and i == 0:
-                pass  # both points are fixed anchors; _repair_orthogonality inserts an elbow
-            elif dy < threshold and dy < dx:
-                # Never move the target anchor (feature 018): snap the interior point instead.
-                if last:
-                    result[i] = Point(a.x, b.y)
-                else:
-                    result[i + 1] = Point(b.x, a.y)
-            elif dx < threshold and dx < dy:
-                if last:
-                    result[i] = Point(b.x, a.y)
-                else:
-                    result[i + 1] = Point(a.x, b.y)
-        i += 1
+    for i in range(len(result) - 1):
+        _snap_segment(result, i, threshold)
     return result
+
+
+def _snap_segment(result: list[Point], i: int, threshold: float) -> None:
+    """Snap segment ``i`` of ``result`` to orthogonal when one component is small (in place)."""
+    a, b = result[i], result[i + 1]
+    dx = abs(b.x - a.x)
+    dy = abs(b.y - a.y)
+    if dx <= 0.5 or dy <= 0.5:
+        return
+    last = i + 1 == len(result) - 1
+    if last and i == 0:
+        return  # both points are fixed anchors; _repair_orthogonality inserts an elbow
+    if dy < threshold and dy < dx:
+        # Never move the target anchor (feature 018): snap the interior point instead.
+        if last:
+            result[i] = Point(a.x, b.y)
+        else:
+            result[i + 1] = Point(b.x, a.y)
+    elif dx < threshold and dx < dy:
+        if last:
+            result[i] = Point(b.x, a.y)
+        else:
+            result[i + 1] = Point(a.x, b.y)
 
 
 def _fix_source_stub(result: list[Point]) -> None:
@@ -776,30 +780,43 @@ def _align_lone_pairs(
             continue
         conn = members[0][0]
         tgt_uuid = getattr(conn, "_target", None)
-        tgt_edge = _OPPOSITE_EDGE[edge]
-        if len(groups.get((tgt_uuid or "", tgt_edge), [])) != 1:
+        if len(groups.get((tgt_uuid or "", _OPPOSITE_EDGE[edge]), [])) != 1:
             continue  # the target edge is shared, or the edges do not face each other
         src, tgt = nodes_dict.get(node_uuid), nodes_dict.get(tgt_uuid or "")
-        uid = getattr(conn, "uuid", str(id(conn)))
-        a, b = anchors.get((uid, "src")), anchors.get((uid, "tgt"))
-        if src is None or tgt is None or a is None or b is None:
-            continue
-        # distance from the source anchor to the target anchor along the source edge's normal;
-        # under one grid cell the anchors overlap or have passed each other: keep the jog
-        ahead = {"right": b.x - a.x, "left": a.x - b.x, "bottom": b.y - a.y, "top": a.y - b.y}[edge]
-        if ahead < resolution:
-            continue
-        s_lo, s_hi = _edge_slot_range(src, edge, config)
-        t_lo, t_hi = _edge_slot_range(tgt, tgt_edge, config)
-        lo, hi = max(s_lo, t_lo), min(s_hi, t_hi)
-        if lo > hi:
-            continue  # the edges do not overlap: a jog is needed anyway
-        if edge in ("left", "right"):
-            v = _whole_pixel_in(lo, hi, (a.y + b.y) / 2)
-            anchors[(uid, "src")], anchors[(uid, "tgt")] = Point(a.x, v), Point(b.x, v)
-        else:
-            v = _whole_pixel_in(lo, hi, (a.x + b.x) / 2)
-            anchors[(uid, "src")], anchors[(uid, "tgt")] = Point(v, a.y), Point(v, b.y)
+        if src is not None and tgt is not None:
+            _align_lone_pair(anchors, getattr(conn, "uuid", str(id(conn))), (src, tgt, edge), config, resolution)
+
+
+def _align_lone_pair(
+    anchors: dict[tuple[str, str], Point],
+    uid: str,
+    ends: tuple[Any, Any, str],
+    config: RoutingConfig,
+    resolution: float,
+) -> None:
+    """``_align_lone_pairs`` for connection ``uid`` between ``ends`` = (source node, target node,
+    source edge): move both anchors to one shared coordinate when the facing edges overlap."""
+    src, tgt, edge = ends
+    tgt_edge = _OPPOSITE_EDGE[edge]
+    a, b = anchors.get((uid, "src")), anchors.get((uid, "tgt"))
+    if a is None or b is None:
+        return
+    # distance from the source anchor to the target anchor along the source edge's normal;
+    # under one grid cell the anchors overlap or have passed each other: keep the jog
+    ahead = {"right": b.x - a.x, "left": a.x - b.x, "bottom": b.y - a.y, "top": a.y - b.y}[edge]
+    if ahead < resolution:
+        return
+    s_lo, s_hi = _edge_slot_range(src, edge, config)
+    t_lo, t_hi = _edge_slot_range(tgt, tgt_edge, config)
+    lo, hi = max(s_lo, t_lo), min(s_hi, t_hi)
+    if lo > hi:
+        return  # the edges do not overlap: a jog is needed anyway
+    if edge in ("left", "right"):
+        v = _whole_pixel_in(lo, hi, (a.y + b.y) / 2)
+        anchors[(uid, "src")], anchors[(uid, "tgt")] = Point(a.x, v), Point(b.x, v)
+    else:
+        v = _whole_pixel_in(lo, hi, (a.x + b.x) / 2)
+        anchors[(uid, "src")], anchors[(uid, "tgt")] = Point(v, a.y), Point(v, b.y)
 
 
 def _spread_positions(
@@ -1623,6 +1640,30 @@ def _seg_pair_crossing(
 _CROSSING_GRID_CELL = 100.0  # px cell size of the spatial index used for crossing detection
 
 
+def _later_partner_crossings(
+    all_waypoints: list[list[Point]], i: int, index: SegmentGrid, eps: float
+) -> dict[int, set[tuple[float, float]]]:
+    """Distinct crossing points of route ``i`` with each later route (index > i).
+
+    Read from the spatial index: only segments that share a grid cell can cross (feature 018).
+    """
+    wps = all_waypoints[i]
+    points: dict[int, set[tuple[float, float]]] = {}
+    for si in range(len(wps) - 1):
+        a1, a2 = wps[si], wps[si + 1]
+        a_horiz = abs(a1.y - a2.y) < eps
+        if not a_horiz and abs(a1.x - a2.x) >= eps:
+            continue
+        for cj, sj in index.query(a1, a2, eps):
+            if cj <= i:
+                continue
+            other = all_waypoints[cj]
+            pt = _seg_pair_crossing(a1, a2, a_horiz, other[sj], other[sj + 1], eps)
+            if pt is not None:
+                points.setdefault(cj, set()).add((round(pt[0], 1), round(pt[1], 1)))
+    return points
+
+
 def _detect_double_crossings(all_waypoints: list[list[Point]]) -> set[int]:
     """Return indices of connections involved in double-crossings with another connection.
 
@@ -1634,22 +1675,9 @@ def _detect_double_crossings(all_waypoints: list[list[Point]]) -> set[int]:
     conflicts: set[int] = set()
     index = SegmentGrid(all_waypoints, cell=_CROSSING_GRID_CELL)
 
-    for i, wps in enumerate(all_waypoints):
-        # Count distinct crossing points per partner from the spatial index: only segments that
-        # share a grid cell can cross (feature 018); a pair with >= 2 distinct points is a conflict.
-        points: dict[int, set[tuple[float, float]]] = {}
-        for si in range(len(wps) - 1):
-            a1, a2 = wps[si], wps[si + 1]
-            a_horiz = abs(a1.y - a2.y) < _eps
-            if not a_horiz and abs(a1.x - a2.x) >= _eps:
-                continue
-            for cj, sj in index.query(a1, a2, _eps):
-                if cj <= i:
-                    continue
-                other = all_waypoints[cj]
-                pt = _seg_pair_crossing(a1, a2, a_horiz, other[sj], other[sj + 1], _eps)
-                if pt is not None:
-                    points.setdefault(cj, set()).add((round(pt[0], 1), round(pt[1], 1)))
+    # A pair with >= 2 distinct crossing points is a conflict.
+    for i in range(len(all_waypoints)):
+        points = _later_partner_crossings(all_waypoints, i, index, _eps)
         for j in sorted(points):
             if len(points[j]) >= 2:
                 # Flag the longer path (more waypoints) for re-routing
