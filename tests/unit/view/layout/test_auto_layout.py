@@ -3,6 +3,8 @@
 import time
 from unittest.mock import MagicMock
 
+import pytest
+
 from src.pyArchimate.view.layout import LayoutConfig, auto_layout
 
 # ---------------------------------------------------------------------------
@@ -192,6 +194,7 @@ class TestEmptyView:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.slow  # wall-clock limit: runs serially, never next to parallel workers
 class TestPerformance:
     def test_500_nodes_completes_under_2s(self) -> None:
         nodes = [mock_node(f"n{i}", "BusinessActor") for i in range(500)]

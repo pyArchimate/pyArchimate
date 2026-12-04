@@ -103,6 +103,7 @@ def _coverage_paused():
         cov.start()
 
 
+@pytest.mark.slow  # wall-clock budget: runs serially, never next to parallel workers
 def test_auto_route_within_budget(tutorial_outputs) -> None:
     """FR-008: auto_route on the tutorial stays within 200 ms (median of 5 runs)."""
     module = tutorial_outputs["module"]
