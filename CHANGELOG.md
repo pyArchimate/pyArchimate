@@ -9,6 +9,10 @@
 
 - **routing**: resolve SonarCloud findings in routing validation (#204)
 
+### Perf
+
+- **routing**: speed up crossing-reduction checks without changing routes (#205)
+
 ## v2.3.0 (2026-11-30)
 
 ### Feat
