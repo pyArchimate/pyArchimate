@@ -39,8 +39,10 @@ jobs:
     needs: lock-sync
     runs-on: ${{ matrix.os }}
     # Default job timeout is 360 min; cap it so a wedged job fails fast
-    # instead of stalling for hours. Queue time is not included.
-    timeout-minutes: 15
+    # instead of stalling for hours. Queue time is not included. The full
+    # suite (slow routing gates included) takes ~15 min on ubuntu/windows and
+    # longer on macOS Intel, so allow 30 min, as the Release test gate does.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -105,7 +107,7 @@ jobs:
     name: SonarCloud Analysis
     needs: lock-sync
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30  # full suite with coverage, then the scan (see the test job)
     if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/master') && github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@v6
