@@ -54,6 +54,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Full history on ubuntu, where the SonarCloud scan runs (blame data).
+          fetch-depth: ${{ matrix.os == 'ubuntu-latest' && 0 || 1 }}
 
       - name: Set up Python 3.12
         id: setup-python
@@ -82,7 +85,8 @@ jobs:
         run: poetry install --no-interaction --no-root  # NOSONAR S8541
 
       - name: Run pytest
-        # Parallel, without the slow corpus and timing gates (next step).
+        # Parallel, without the slow corpus and timing gates (next step). Writes
+        # build/coverage.xml, which the SonarCloud scan below reads.
         run: poetry run pytest -n auto -m "not slow" --cov --cov-branch --cov-report=xml
 
       - name: Run slow tests (corpus and timing gates)
@@ -110,47 +114,11 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
-  sonar:
-    name: SonarCloud Analysis
-    needs: lock-sync
-    runs-on: ubuntu-latest
-    timeout-minutes: 30  # parallel test run with coverage, then the scan
-    if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/master') && github.actor != 'dependabot[bot]'
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Set up Python 3.12
-        id: setup-python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-
-      - name: Install Poetry
-        run: |
-          pipx install poetry
-          poetry config virtualenvs.in-project true
-
-      - name: Cache virtualenv
-        uses: actions/cache@v5
-        with:
-          path: .venv
-          # Key on the resolved Python version: runner-image patch bumps (e.g. 3.13.16 -> 3.13.17)
-          # remove the old interpreter from hostedtoolcache, breaking a venv restored across the bump.
-          key: venv-ubuntu-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('poetry.lock') }}
-          restore-keys: |
-            venv-ubuntu-py${{ steps.setup-python.outputs.python-version }}-
-
-      - name: Install dependencies
-        run: poetry install --no-interaction --no-root  # NOSONAR S8541
-
-      - name: Run pytest with coverage
-        # Same parallel run as the test job; the slow gates add no coverage
-        # the other tests do not already give.
-        run: poetry run pytest -n auto -m "not slow" --cov --cov-branch --cov-report=xml
-
       - name: SonarCloud Scan
+        # Reuses this job's checkout and coverage report instead of running the
+        # suite a second time in a job of its own. Skipped for dependabot, which
+        # gets no SONAR_TOKEN.
+        if: matrix.os == 'ubuntu-latest' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/master') && github.actor != 'dependabot[bot]'
         uses: SonarSource/sonarqube-scan-action@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
