@@ -10,6 +10,9 @@ import pytest
 from src.pyArchimate import ArchiType
 from src.pyArchimate.model import Model
 
+# Wall-clock limits: run serially with the other slow gates, never next to parallel workers.
+pytestmark = pytest.mark.slow
+
 
 class TestPerformanceBenchmarks:
     """T050-T051: Performance benchmarks for hierarchy operations."""

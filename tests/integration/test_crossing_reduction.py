@@ -2,6 +2,11 @@
 
 The off-switch test proves ``RoutingConfig(reduce_crossings=False)`` reproduces the routes of
 develop ``78bc9c1`` exactly (FR-012, SC-009), using the fingerprint frozen in T004.
+
+Every corpus gate reads one shared run (``_corpus_run``): each case is routed once with the
+feature off and once with it on, under both pipelines. The off run gives the fingerprint and
+the reference time; the on run gives the crossing metrics, the per-route change budgets and
+the time with the feature on.
 """
 
 from __future__ import annotations
@@ -13,9 +18,11 @@ import io
 import json
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from unittest import mock
 
 import pytest
 
@@ -46,28 +53,76 @@ def _fingerprint_module() -> ModuleType:
     return module
 
 
+_PIPELINES = ("route", "layout+route")
+_METRICS = ("excess", "double_pairs_avoidable", "near_edge_avoidable")
+
+
+def _cases() -> list[tuple[str, Callable[[], Any]]]:
+    cases: list[tuple[str, Callable[[], Any]]] = [(f"random-{i:02d}", lambda i=i: random_view(i)) for i in range(50)]
+    cases += [(f"ecommerce-{i}", lambda i=i: ecommerce_view(i)) for i in range(ecommerce_view_count())]
+    return cases
+
+
+@dataclass
+class _CorpusRun:
+    """What the corpus gates read, from one pass over the corpus."""
+
+    prints: dict[str, str] = field(default_factory=dict)  # "case|pipeline" -> digest, feature off
+    metrics: dict[str, dict[str, int]] = field(
+        default_factory=lambda: {p: dict.fromkeys(_METRICS, 0) for p in _PIPELINES}
+    )
+    breaches: dict[str, list[str]] = field(default_factory=lambda: {p: [] for p in _PIPELINES})
+    seconds: dict[bool, float] = field(default_factory=lambda: {False: 0.0, True: 0.0})
+
+
 @functools.cache
-def _fingerprint(reduce_crossings: bool) -> tuple[dict[str, str], float]:
-    return _fingerprint_module().fingerprint({"reduce_crossings": reduce_crossings})
+def _corpus_run() -> _CorpusRun:
+    """Route every case with the feature off, then on, and collect what every gate needs.
 
+    Off and on alternate case by case, so machine-speed drift during the run (other load,
+    thermal throttling) hits both time totals alike. The budget check wraps the crossing
+    reduction stage of the on run; its own time is subtracted from the on total.
+    """
+    fp = _fingerprint_module()
+    run = _CorpusRun()
+    real = layout_pkg._reduce_crossings
+    pipeline = _PIPELINES[0]
+    check_seconds = 0.0
 
-def _corpus() -> list[Callable[[], Any]]:
-    builders: list[Callable[[], Any]] = [lambda i=i: random_view(i) for i in range(50)]
-    builders += [lambda i=i: ecommerce_view(i) for i in range(ecommerce_view_count())]
-    return builders
+    def checked(routes: list[list[Point]], conn_refs: list[Any], nodes: dict[str, Any], *a: Any, **k: Any) -> Any:
+        nonlocal check_seconds
+        before = [list(r) for r in routes]
+        out = real(routes, conn_refs, nodes, *a, **k)
+        start = time.perf_counter()
+        run.breaches[pipeline] += _budget_breaches(before, out, conn_refs, nodes)
+        check_seconds += time.perf_counter() - start
+        return out
 
-
-def _route(build: Callable[[], Any], pipeline: str, config: RoutingConfig) -> Any:
-    _model, view = build()
-    with contextlib.redirect_stdout(io.StringIO()):
-        if pipeline == "layout+route":
-            auto_layout(view, LayoutConfig())
-        auto_route(view, config)
-    return view
+    with mock.patch.object(layout_pkg, "_reduce_crossings", checked):
+        for case, build in _cases():
+            for pipeline in _PIPELINES:
+                for reduce in (False, True):
+                    config = RoutingConfig(allow_node_move=False, reduce_crossings=reduce)
+                    _model, view = build()
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        if pipeline == "layout+route":
+                            auto_layout(view, LayoutConfig())
+                        check_seconds = 0.0
+                        start = time.perf_counter()
+                        auto_route(view, config)
+                        run.seconds[reduce] += time.perf_counter() - start - check_seconds
+                    if reduce:
+                        summary = crossing_summary(view, config=config)
+                        for key in _METRICS:
+                            run.metrics[pipeline][key] += getattr(summary, key)
+                    else:
+                        run.prints[f"{case}|{pipeline}"] = fp._digest(view)
+    run.prints["tutorial|layout+route"] = fp._tutorial({"reduce_crossings": False})[0]
+    return run
 
 
 def test_off_switch_identical_to_baseline() -> None:
-    prints, _ms = _fingerprint(False)
+    prints = _corpus_run().prints
     expected = json.loads(BASELINE.read_text())
     mismatches = sorted(k for k in expected.keys() | prints.keys() if expected.get(k) != prints.get(k))
     assert not mismatches, f"{len(mismatches)} case(s) differ from the pre-019 routes: {mismatches[:10]}"
@@ -87,26 +142,15 @@ _BASELINE = {
 }
 
 
-@functools.cache
-def _corpus_metrics(pipeline: str) -> dict[str, int]:
-    config = RoutingConfig(allow_node_move=False)
-    totals: dict[str, int] = dict.fromkeys(("excess", "double_pairs_avoidable", "near_edge_avoidable"), 0)
-    for build in _corpus():
-        summary = crossing_summary(_route(build, pipeline, config), config=config)
-        for key in totals:
-            totals[key] += getattr(summary, key)
-    return totals
-
-
 @pytest.mark.parametrize("pipeline", ["route", "layout+route"])
 def test_excess_crossings_halved(pipeline: str) -> None:
-    assert _corpus_metrics(pipeline)["excess"] <= _BASELINE[pipeline]["excess"] // 2
+    assert _corpus_run().metrics[pipeline]["excess"] <= _BASELINE[pipeline]["excess"] // 2
 
 
 @pytest.mark.parametrize("pipeline", ["route", "layout+route"])
 @pytest.mark.parametrize("metric", ["double_pairs_avoidable", "near_edge_avoidable"])
 def test_fewer_avoidable_crossings(pipeline: str, metric: str) -> None:
-    assert _corpus_metrics(pipeline)[metric] < _BASELINE[pipeline][metric]
+    assert _corpus_run().metrics[pipeline][metric] < _BASELINE[pipeline][metric]
 
 
 def test_tutorial_has_no_double_or_near_edge_crossing() -> None:
@@ -159,39 +203,38 @@ def _short_turns(route: Sequence[Point], min_turn: float) -> int:
     return sum(1 for a, b in segs if a != b and abs(b.x - a.x) + abs(b.y - a.y) < min_turn)
 
 
-@pytest.mark.parametrize("pipeline", ["route", "layout+route"])
-def test_change_budgets(pipeline: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def _budget_breaches(
+    before_routes: list[list[Point]], out: list[list[Point]], conn_refs: list[Any], nodes: dict[str, Any]
+) -> list[str]:
+    """Budget breaches of one ``_reduce_crossings`` call, comparing its input and output routes."""
     config = RoutingConfig(allow_node_move=False)
-    real = layout_pkg._reduce_crossings
     breaches: list[str] = []
+    ends = layout_pkg._end_rects(conn_refs, nodes)
+    before, _ = with_edge_points(before_routes, ends)
+    after, _ = with_edge_points(out, ends)
+    for ci, (old, new) in enumerate(zip(before, after, strict=True)):
+        if old == new:
+            continue
+        if diagonal_segments(new) and not diagonal_segments(old):
+            breaches.append(f"route {ci}: new diagonal segment")
+        if route_length(new) > 1.10 * route_length(old) + 0.5:
+            breaches.append(f"route {ci}: length {route_length(old):.0f} -> {route_length(new):.0f}")
+        if route_bends(new) > route_bends(old) + 1:
+            breaches.append(f"route {ci}: bends {route_bends(old)} -> {route_bends(new)}")
+        if _short_turns(new, config.min_turn_segment) > _short_turns(old, config.min_turn_segment):
+            breaches.append(f"route {ci}: new short post-turn segment")
+    changed = {ci for ci, (old, new) in enumerate(zip(before, after, strict=True)) if old != new}
+    gap = config.min_segment_gap
+    if _close_pairs(after, changed, gap) > _close_pairs(before, changed, gap):
+        breaches.append(
+            f"view: parallel-gap violations {_close_pairs(before, changed, gap)} -> {_close_pairs(after, changed, gap)}"
+        )
+    return breaches
 
-    def checked(routes: list[list[Point]], conn_refs: list[Any], nodes: dict[str, Any], *a: Any, **k: Any) -> Any:
-        out = real(routes, conn_refs, nodes, *a, **k)
-        ends = layout_pkg._end_rects(conn_refs, nodes)
-        before, _ = with_edge_points(routes, ends)
-        after, _ = with_edge_points(out, ends)
-        for ci, (old, new) in enumerate(zip(before, after, strict=True)):
-            if old == new:
-                continue
-            if diagonal_segments(new) and not diagonal_segments(old):
-                breaches.append(f"route {ci}: new diagonal segment")
-            if route_length(new) > 1.10 * route_length(old) + 0.5:
-                breaches.append(f"route {ci}: length {route_length(old):.0f} -> {route_length(new):.0f}")
-            if route_bends(new) > route_bends(old) + 1:
-                breaches.append(f"route {ci}: bends {route_bends(old)} -> {route_bends(new)}")
-            if _short_turns(new, config.min_turn_segment) > _short_turns(old, config.min_turn_segment):
-                breaches.append(f"route {ci}: new short post-turn segment")
-        changed = {ci for ci, (old, new) in enumerate(zip(before, after, strict=True)) if old != new}
-        gap = config.min_segment_gap
-        if _close_pairs(after, changed, gap) > _close_pairs(before, changed, gap):
-            breaches.append(
-                f"view: parallel-gap violations {_close_pairs(before, changed, gap)} -> {_close_pairs(after, changed, gap)}"
-            )
-        return out
 
-    monkeypatch.setattr(layout_pkg, "_reduce_crossings", checked)
-    for build in _corpus():
-        _route(build, pipeline, config)
+@pytest.mark.parametrize("pipeline", ["route", "layout+route"])
+def test_change_budgets(pipeline: str) -> None:
+    breaches = _corpus_run().breaches[pipeline]
     assert not breaches, breaches[:10]
 
 
@@ -201,19 +244,7 @@ def test_change_budgets(pipeline: str, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_routing_time_budget() -> None:
-    # On and off are timed alternately, view by view, so machine-speed drift during the run
-    # (other load, thermal throttling) hits both totals alike.
-    times = {False: 0.0, True: 0.0}
-    for build in _corpus():
-        for pipeline in ("route", "layout+route"):
-            for reduce in (False, True):
-                _model, view = build()
-                with contextlib.redirect_stdout(io.StringIO()):
-                    if pipeline == "layout+route":
-                        auto_layout(view, LayoutConfig())
-                    start = time.perf_counter()
-                    auto_route(view, RoutingConfig(allow_node_move=False, reduce_crossings=reduce))
-                    times[reduce] += time.perf_counter() - start
+    times = _corpus_run().seconds
     assert times[True] <= 1.25 * times[False], (
         f"{times[True]:.1f} s with crossing reduction vs {times[False]:.1f} s without"
     )

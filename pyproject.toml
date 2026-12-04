@@ -165,7 +165,7 @@ indent-style = "space"
 
 [tool.pytest.ini_options]
 pythonpath = [".", "src/pyArchimate"]  # "." lets tests use `from src.pyArchimate import …`; "src/pyArchimate" lets readers/writers use bare `from pyArchimate import …` fallback
-testpaths = ["./tests/legacy_unit", "./tests/legacy_integration", "./tests/unit", "./tests/security", "./tests/integration", "./tests/api"]
+testpaths = ["./tests/legacy_unit", "./tests/legacy_integration", "./tests/unit", "./tests/security", "./tests/integration", "./tests/api", "./tests/performance"]
 python_files = "*_test.py test_*.py *_spec.py"
 addopts = """
  --cov=src

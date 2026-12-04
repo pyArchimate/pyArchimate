@@ -22,8 +22,9 @@ This wires two gates:
 - **pre-push**: pyright, mypy, layer boundaries, behave, pytest — runs only when the pushed
   commits touch code (`src/`, `tests/`, `scripts/`, `pyproject.toml`, `poetry.lock`), so a
   docs- or specs-only push skips it. Tests run in parallel (`pytest -n auto`, about 20 s) and
-  skip tests marked `slow` (corpus and performance gates); CI runs them once, serially, on
-  ubuntu, and `poetry run pytest -m slow` runs them locally.
+  skip tests marked `slow` (corpus gates and every wall-clock timing test); CI runs them once,
+  serially, on ubuntu, and `poetry run pytest -m slow` runs them locally. The SonarCloud scan
+  runs at the end of that ubuntu CI job and reads the coverage report its test run wrote.
 
 To run either gate manually against the entire codebase:
 
