@@ -123,14 +123,48 @@ def _bboxes_overlap(a: tuple[float, float, float, float], b: tuple[float, float,
     return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
 
 
+def _oriented(
+    route: Sequence[Point],
+) -> tuple[list[tuple[int, float, float, float]], list[tuple[int, float, float, float]]]:
+    """Segments of ``route`` that ``segment_crossing`` accepts, as (index, coord, lo, hi).
+
+    Horizontal: coord is the first point's y and [lo, hi] the x extent; vertical: coord is the
+    first point's x and [lo, hi] the y extent. Diagonal and too-short segments are dropped.
+    """
+    hs: list[tuple[int, float, float, float]] = []
+    vs: list[tuple[int, float, float, float]] = []
+    for i in range(len(route) - 1):
+        a, b = route[i], route[i + 1]
+        ax, ay, bx, by = a.x, a.y, b.x, b.y
+        if abs(ay - by) < _TOL and abs(ax - bx) >= _TOL:
+            hs.append((i, ay, min(ax, bx), max(ax, bx)))
+        elif abs(ax - bx) < _TOL and abs(ay - by) >= _TOL:
+            vs.append((i, ax, min(ay, by), max(ay, by)))
+    return hs, vs
+
+
 def _crossings_by_segment(r1: Sequence[Point], r2: Sequence[Point]) -> dict[XY, tuple[int, int]]:
-    """Crossing point -> (segment index in r1, segment index in r2); first hit wins."""
+    """Crossing point -> (segment index in r1, segment index in r2); first hit wins.
+
+    Same result as ``segment_crossing`` over every pair of segments in index order; only a
+    horizontal and a vertical segment can cross, so only those pairs are compared.
+    """
+    h1, v1 = _oriented(r1)
+    h2, v2 = _oriented(r2)
+    hits: list[tuple[int, int, XY]] = []
+    for i, hy, hx0, hx1 in h1:
+        for j, vx, vy0, vy1 in v2:
+            if hx0 < vx < hx1 and vy0 < hy < vy1:
+                hits.append((i, j, (round(vx, _ROUND), round(hy, _ROUND))))
+    for i, vx, vy0, vy1 in v1:
+        for j, hy, hx0, hx1 in h2:
+            if hx0 < vx < hx1 and vy0 < hy < vy1:
+                hits.append((i, j, (round(vx, _ROUND), round(hy, _ROUND))))
+    hits.sort(key=lambda hit: (hit[0], hit[1]))  # index order, as a nested loop would visit them
     out: dict[XY, tuple[int, int]] = {}
-    for i in range(len(r1) - 1):
-        for j in range(len(r2) - 1):
-            pt = segment_crossing(r1[i], r1[i + 1], r2[j], r2[j + 1])
-            if pt is not None and pt not in out:
-                out[pt] = (i, j)
+    for i, j, pt in hits:
+        if pt not in out:
+            out[pt] = (i, j)
     return out
 
 

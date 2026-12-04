@@ -65,17 +65,17 @@ topics:
           sha256: e4dcad96bde11b1f3d5923a9b5cd3eb82e35faaaf390a9945f34372619139614
           lines: 3
         src/pyArchimate/view/layout/routing/crossing_guard.py:
-          sha256: cec9045e5a79baa074422904ebd5edc191d470714f7a1400d10d360a652f8327
-          lines: 355
+          sha256: 21d0bc49483bc8c921f18047784d766ed2236d5aaa23b159eafef164201da2d4
+          lines: 524
         src/pyArchimate/view/layout/routing/crossings.py:
-          sha256: cfac407e3399ef33d7442fff80bd9ae1bbcc1508f2abe5c258d0a6e2d63d1e1b
-          lines: 334
+          sha256: 2a49c0ec51b8a764dced509e0173f1a94ea559acc61433701a1bd1a26929005e
+          lines: 368
         src/pyArchimate/view/layout/routing/double_crossings.py:
           sha256: d2c69d5ce638b8a571e7aa228e5d288a09195b68952c5eec832ffbc5a79cbbd6
           lines: 240
         src/pyArchimate/view/layout/routing/edge_fans.py:
-          sha256: bf089e832ebe6c7622d6ff14d83af51777d8d675fc4f986c9deb1f17bd4c6fd6
-          lines: 596
+          sha256: 9396da9ad68c6c088bb08f43f1f4a1daa120768b6a830c0cf2456d9aea47cc47
+          lines: 620
         src/pyArchimate/view/layout/routing/fallback.py:
           sha256: bd9c520289a720351fed3b9f94da6d85708023bfeab26b30a9ee51a69149c323
           lines: 111
@@ -108,8 +108,8 @@ topics:
           sha256: f8bbc956b17fdc497cf122d0aac5542b2172487ecb420cf3afece138a1bfc63e
           lines: 690
         CHANGELOG.md:
-          sha256: da607803fe69f652fc4ed5cb1214182af06ac7ecc19e715171ccefae00f39c72
-          lines: 620
+          sha256: c5b608898d4920edfdb9fad350f696b22b6bf949fa41f1329aedfa93bce59b83
+          lines: 631
         README.md:
           sha256: 2297915a42ea10a9abe81b9ef85e5921c1ded518b9c2baed2ec53c1dc5d224db
           lines: 128
