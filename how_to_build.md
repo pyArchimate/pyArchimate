@@ -22,8 +22,8 @@ This wires two gates:
 - **pre-push**: pyright, mypy, layer boundaries, behave, pytest — runs only when the pushed
   commits touch code (`src/`, `tests/`, `scripts/`, `pyproject.toml`, `poetry.lock`), so a
   docs- or specs-only push skips it. Tests run in parallel (`pytest -n auto`, about 20 s) and
-  skip tests marked `slow` (corpus and performance gates); CI runs the full suite, and
-  `poetry run pytest -m slow` runs them locally.
+  skip tests marked `slow` (corpus and performance gates); CI runs them once, serially, on
+  ubuntu, and `poetry run pytest -m slow` runs them locally.
 
 To run either gate manually against the entire codebase:
 
@@ -194,3 +194,9 @@ git push origin develop
 These steps are automated by the `Release` GitHub Actions workflow (`.github/workflows/release.yml`).
 Pushing a version tag (step 11 above) triggers the workflow, which builds the sdist/wheel and
 publishes to PyPI via OIDC trusted publishing — no API token required.
+
+The workflow runs only for version tags. It first runs the test gate on every OS × Python
+combination (tests in parallel; the slow corpus and timing gates once on ubuntu, Python 3.12)
+and publishes only if every job passes. Pushes to `master` are tested by the `CI` workflow
+(`.github/workflows/ci.yml`) instead: Python 3.12 on ubuntu, windows and macOS, plus the
+SonarCloud scan. Push the tag after CI on `master` is green.

@@ -4,10 +4,10 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   PYTHONUTF8: "1"
 
+# Tags only: master pushes are tested by CI (ci.yml). A version tag runs the
+# full OS x Python gate below and publishes only if every job passes.
 on:
   push:
-    branches:
-      - master
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
 
@@ -87,7 +87,14 @@ jobs:
         run: poetry install --no-interaction # NOSONAR S8541
 
       - name: Run pytest
-        run: poetry run pytest --cov --cov-branch --cov-report=xml
+        # Parallel, without the slow corpus and timing gates (next step).
+        run: poetry run pytest -n auto -m "not slow" --cov --cov-branch --cov-report=xml
+
+      - name: Run slow tests (corpus and timing gates)
+        # Once, on one steady runner, serially: wall-clock limits are meaningless
+        # on parallel workers or on the slower macOS Intel fleet.
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: poetry run pytest -m slow --no-cov --junitxml=build/slow-tests.xml
 
       - name: Run behave
         env:
