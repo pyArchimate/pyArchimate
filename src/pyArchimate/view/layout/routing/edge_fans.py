@@ -464,6 +464,39 @@ def _close(a1: Point, a2: Point, b1: Point, b2: Point, gap: float) -> tuple[floa
     return (dist, hi - lo) if dist < gap and hi - lo > _TOL else None
 
 
+# Parallel segments as (index, coord, lo, hi): coord is the first point's y (horizontal) or x
+# (vertical), [lo, hi] the extent along the segment; same orientation tests as ``_close``.
+_ParRun = tuple[list[tuple[int, float, float, float]], list[tuple[int, float, float, float]]]
+
+
+def _parallel_runs(route: Sequence[Point], first: int, stop: int) -> _ParRun:
+    """Horizontal and vertical segments ``first`` .. ``stop - 1`` of ``route``."""
+    hs: list[tuple[int, float, float, float]] = []
+    vs: list[tuple[int, float, float, float]] = []
+    for k in range(first, stop):
+        a, b = route[k], route[k + 1]
+        dx, dy = abs(a.x - b.x), abs(a.y - b.y)
+        if dy < _TOL and dx >= _TOL:
+            hs.append((k, a.y, min(a.x, b.x), max(a.x, b.x)))
+        elif dx < _TOL and dy >= _TOL:
+            vs.append((k, a.x, min(a.y, b.y), max(a.y, b.y)))
+    return hs, vs
+
+
+def _close_hits(a: _ParRun, b: _ParRun, gap: float) -> list[tuple[int, int, float, float]]:
+    """(index in a, index in b, distance, shared length) of every pair ``_close`` accepts."""
+    hits = []
+    for mine, theirs in ((a[0], b[0]), (a[1], b[1])):
+        for i, ca, lo_a, hi_a in mine:
+            for j, cb, lo_b, hi_b in theirs:
+                dist = abs(ca - cb)
+                if dist < gap:
+                    shared = min(hi_a, hi_b) - max(lo_a, lo_b)
+                    if shared > _TOL:
+                        hits.append((i, j, dist, shared))
+    return hits
+
+
 def _box(route: Sequence[Point], pad: float) -> tuple[float, float, float, float]:
     if not route:
         return (0.0, 0.0, -1.0, -1.0)
@@ -479,16 +512,12 @@ def _close_pairs(routes: Sequence[Sequence[Point]], gap: float) -> list[tuple[in
     """Interior parallel segment pairs of different routes closer than ``gap`` (stubs excluded)."""
     found = []
     boxes = [_box(r, gap) for r in routes]
-    for ci, a in enumerate(routes):
+    runs = [_parallel_runs(r, 1, len(r) - 2) for r in routes]  # interior segments only
+    for ci in range(len(routes)):
         for cj in range(ci + 1, len(routes)):
             if not _meet(boxes[ci], boxes[cj]):
                 continue
-            b = routes[cj]
-            for si in range(1, len(a) - 2):
-                for sj in range(1, len(b) - 2):
-                    hit = _close(a[si], a[si + 1], b[sj], b[sj + 1], gap)
-                    if hit is not None:
-                        found.append((ci, si, cj, sj, *hit))
+            found += [(ci, si, cj, sj, dist, shared) for si, sj, dist, shared in _close_hits(runs[ci], runs[cj], gap)]
     return found
 
 
@@ -516,13 +545,8 @@ def _moves(route: list[Point], k: int, away: float, dist: float, shared: float, 
 
 def _closeness(a: list[Point], b: list[Point], gap: float) -> tuple[int, int]:
     """(exact overlaps, close parallel pairs) between two routes."""
-    hits = [
-        h
-        for p, q in zip(a, a[1:], strict=False)
-        for c, d in zip(b, b[1:], strict=False)
-        if (h := _close(p, q, c, d, gap)) is not None
-    ]
-    return sum(1 for dist, _ in hits if dist < _TOL), len(hits)
+    hits = _close_hits(_parallel_runs(a, 0, len(a) - 1), _parallel_runs(b, 0, len(b) - 1), gap)
+    return sum(1 for _, _, dist, _ in hits if dist < _TOL), len(hits)
 
 
 def _better(after: tuple[int, int], before: tuple[int, int]) -> bool:
