@@ -84,7 +84,7 @@ Both are pluggable behind an algorithm base class and registry and are called di
 `get_algorithm("hierarchical")().apply(view, LayoutConfig(...))`, followed by `auto_route`
 because they only place nodes. `apply_layout` does **not** use them: it always runs the grid
 layout and reports `algorithm_used="auto_layout"` (`docs/features/layout.rst` §Algorithms;
-`src/pyArchimate/view/layout/__init__.py:1805-1897`).
+`src/pyArchimate/view/layout/__init__.py:1833-1925`).
 
 The user guide lists their known limitations: both return `success=False` on views that
 contain items without an ArchiMate element type (notes, groups), the force-directed layout
@@ -104,7 +104,7 @@ Sizing). The goal is an 80 % reduction in size variance (`specs/011-view-auto-la
 
 `undo_layout` uses the existing view transaction system rather than a new undo layer. It can
 be called repeatedly to step back through several operations
-(`specs/011-view-auto-layout/research.md` §7; `src/pyArchimate/view/layout/__init__.py:1991-2006`).
+(`specs/011-view-auto-layout/research.md` §7; `src/pyArchimate/view/layout/__init__.py:2019-2034`).
 
 ## Configuration
 

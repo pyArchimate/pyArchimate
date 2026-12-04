@@ -94,6 +94,35 @@ def _seg_pair_close(pa1: Point, pa2: Point, pb1: Point, pb2: Point, gap: float) 
     return False
 
 
+_SegEntry = tuple[int, int, int, Point, Point]  # (order, conn_idx, seg_idx, p1, p2)
+_Overlap = tuple[int, int, int, int, str]
+
+
+def _bucket_segments(all_waypoints: list[list[Point]]) -> dict[tuple[str, int], list[_SegEntry]]:
+    """Bucket every segment by axis and the integer part of its fixed coordinate."""
+    buckets: dict[tuple[str, int], list[_SegEntry]] = {}
+    order = 0
+    for ci, wps in enumerate(all_waypoints):
+        for si, (p1, p2) in enumerate(_segments_from_waypoints(wps)):
+            if _seg_is_horizontal(p1, p2):
+                buckets.setdefault(("h", math.floor(p1.y)), []).append((order, ci, si, p1, p2))
+            if _seg_is_vertical(p1, p2):
+                buckets.setdefault(("v", math.floor(p1.x)), []).append((order, ci, si, p1, p2))
+            order += 1
+    return buckets
+
+
+def _collect_overlaps(found: dict[tuple[int, int], _Overlap], outer: list[_SegEntry], inner: list[_SegEntry]) -> None:
+    """Record each overlapping pair (outer, inner) of different connections, earlier segment first."""
+    for oa, ci, si, p1a, p2a in outer:
+        for ob, cj, sj, p1b, p2b in inner:
+            if ob <= oa or ci == cj or (oa, ob) in found:
+                continue
+            pair_axis = _check_pair(p1a, p2a, p1b, p2b)
+            if pair_axis is not None:
+                found[(oa, ob)] = (ci, si, cj, sj, pair_axis)
+
+
 def detect_collinear_overlaps(
     all_waypoints: list[list[Point]],
 ) -> list[tuple[int, int, int, int, str]]:
@@ -107,33 +136,12 @@ def detect_collinear_overlaps(
     """
     # Bucket segments by axis and integer coordinate so only candidates within the
     # collinearity tolerance are compared (was O(n²) over all segments; feature 018).
-    buckets: dict[tuple[str, int], list[tuple[int, int, int, Point, Point]]] = {}
-    order = 0
-    for ci, wps in enumerate(all_waypoints):
-        for si, (p1, p2) in enumerate(_segments_from_waypoints(wps)):
-            if _seg_is_horizontal(p1, p2):
-                buckets.setdefault(("h", math.floor(p1.y)), []).append((order, ci, si, p1, p2))
-            if _seg_is_vertical(p1, p2):
-                buckets.setdefault(("v", math.floor(p1.x)), []).append((order, ci, si, p1, p2))
-            order += 1
-
-    found: dict[tuple[int, int], tuple[int, int, int, int, str]] = {}
+    buckets = _bucket_segments(all_waypoints)
+    found: dict[tuple[int, int], _Overlap] = {}
     for (axis, key), members in buckets.items():
-        candidates = members + buckets.get((axis, key + 1), [])
-        for oa, ci, si, p1a, p2a in members:
-            for ob, cj, sj, p1b, p2b in candidates:
-                if ob <= oa or ci == cj or (oa, ob) in found:
-                    continue
-                pair_axis = _check_pair(p1a, p2a, p1b, p2b)
-                if pair_axis is not None:
-                    found[(oa, ob)] = (ci, si, cj, sj, pair_axis)
-        for oa, ci, si, p1a, p2a in buckets.get((axis, key + 1), []):
-            for ob, cj, sj, p1b, p2b in members:
-                if ob <= oa or ci == cj or (oa, ob) in found:
-                    continue
-                pair_axis = _check_pair(p1a, p2a, p1b, p2b)
-                if pair_axis is not None:
-                    found[(oa, ob)] = (ci, si, cj, sj, pair_axis)
+        neighbours = buckets.get((axis, key + 1), [])
+        _collect_overlaps(found, members, members + neighbours)
+        _collect_overlaps(found, neighbours, members)
     return [found[k] for k in sorted(found)]
 
 
@@ -239,15 +247,7 @@ def _choose_shift(
     p1, p2 = routes[ci][si], routes[ci][si + 1]
     best: tuple[float, tuple[Point, Point]] | None = None
     for a, b in _shift_candidates(p1, p2, offset, gap):
-        if any(_segment_touches_rect(a, b, r) for r in rect_index.query(a, b)):
-            continue
-        if not _endpoints_allowed(ci, si, len(routes[ci]), (a, b), can_move_endpoint):
-            continue
-        if _creates_backtrack(routes[ci], si, a, b):
-            continue
-        trial = list(routes[ci])
-        trial[si], trial[si + 1] = a, b
-        if _self_crosses(trial) or _has_diagonal(trial):
+        if not _shift_is_valid(routes[ci], ci, si, (a, b), rect_index, can_move_endpoint):
             continue
         clearance = _parallel_clearance(a, b, ci, routes, seg_index, gap)
         if clearance >= gap - 0.5:
@@ -257,6 +257,28 @@ def _choose_shift(
     if best is not None and best[0] > _parallel_clearance(p1, p2, ci, routes, seg_index, gap):
         return best[1]
     return None
+
+
+def _shift_is_valid(
+    route: list[Point],
+    ci: int,
+    si: int,
+    shifted: tuple[Point, Point],
+    rect_index: RectGrid,
+    can_move_endpoint: Callable[[int, int, Point], bool] | None,
+) -> bool:
+    """True if segment ``si`` of ``route`` may move to ``shifted``: clear of nodes, ends allowed,
+    and the route neither doubles back, crosses itself nor gains a diagonal."""
+    a, b = shifted
+    if any(_segment_touches_rect(a, b, r) for r in rect_index.query(a, b)):
+        return False
+    if not _endpoints_allowed(ci, si, len(route), (a, b), can_move_endpoint):
+        return False
+    if _creates_backtrack(route, si, a, b):
+        return False
+    trial = list(route)
+    trial[si], trial[si + 1] = a, b
+    return not (_self_crosses(trial) or _has_diagonal(trial))
 
 
 def _segment_touches_rect(p1: Point, p2: Point, r: Rectangle) -> bool:
@@ -493,26 +515,33 @@ def _maybe_extend_post_turn(
     # to p2→p3 (feature 018, RC-2). Shift the whole segment: p4 moves with p3 on the
     # extended axis. The final point is a fixed target anchor, so never move it.
     p4_index = i + 3
-    p4 = result[p4_index]
     trial = list(result)
-    if seg_h_then_v and abs(p3.y - p4.y) < _EPSILON:
+    new_p4 = _following_p4(p3, result[p4_index], new_p3, seg_h_then_v, seg_v_then_h)
+    if new_p4 is not None:
         if p4_index == len(result) - 1:
             _shift_back(result, i, min_len - curr_len, seg_h_then_v, obstacles or [], is_blocked)
             return
-        trial[p4_index] = Point(p4.x, new_p3.y)
-    elif seg_v_then_h and abs(p3.x - p4.x) < _EPSILON:
-        if p4_index == len(result) - 1:
-            _shift_back(result, i, min_len - curr_len, seg_h_then_v, obstacles or [], is_blocked)
-            return
-        trial[p4_index] = Point(new_p3.x, p4.y)
+        trial[p4_index] = new_p4
     trial[i + 2] = new_p3
-    # never grow a jog into a loop, nor drag a segment through a node (feature 018)
+    if _extension_is_clear(trial, i, obstacles or []):
+        result[:] = trial
+
+
+def _following_p4(p3: Point, p4: Point, new_p3: Point, h_then_v: bool, v_then_h: bool) -> Point | None:
+    """Where p4 goes when p3→p4 is perpendicular to p2→p3 and must move with p3; None otherwise."""
+    if h_then_v and abs(p3.y - p4.y) < _EPSILON:
+        return Point(p4.x, new_p3.y)
+    if v_then_h and abs(p3.x - p4.x) < _EPSILON:
+        return Point(new_p3.x, p4.y)
+    return None
+
+
+def _extension_is_clear(trial: list[Point], i: int, obstacles: list[Rectangle]) -> bool:
+    """Never grow a jog into a loop, nor drag a segment through a node (feature 018)."""
     if _self_crosses(trial):
-        return
+        return False
     moved = list(zip(trial[i + 1 : i + 5], trial[i + 2 : i + 5], strict=False))
-    if any(_segment_hits_rect(a, b, r) for a, b in moved for r in obstacles or []):
-        return
-    result[:] = trial
+    return not any(_segment_hits_rect(a, b, r) for a, b in moved for r in obstacles)
 
 
 def _shift_back(
@@ -944,32 +973,53 @@ def _try_untangle(
     """
     ri, rj = routes[i], routes[j]
     base_pair = count_crossings(ri, rj)
-    best: tuple[tuple[int, float], tuple[list[Point], list[Point]]] | None = None
+    best: _ScoredSwap | None = None
     for si in range(1, len(ri) - 2):
         for sj in range(1, len(rj) - 2):
-            swapped = _swap_coordinates(ri, si, rj, sj)
-            if swapped is None:
-                continue
-            ni, nj = swapped
-            pair = count_crossings(ni, nj)
-            if pair >= base_pair:
-                continue
-            if not (_swap_is_clean(ni, si, obstacles) and _swap_is_clean(nj, sj, obstacles)):
-                continue
-            ids_i, ids_j = range(si - 1, si + 2), range(sj - 1, sj + 2)
-            delta = (
-                _local_crossings(ni, ids_i, i, j, routes, index)
-                - _local_crossings(ri, ids_i, i, j, routes, index)
-                + _local_crossings(nj, ids_j, j, i, routes, index)
-                - _local_crossings(rj, ids_j, j, i, routes, index)
-            )
-            if delta > 0:
-                continue
-            moved = abs(ni[si].x - ri[si].x) + abs(ni[si].y - ri[si].y)
-            score = (pair - base_pair + delta, moved)  # most crossings removed, then smallest move
-            if best is None or score < best[0]:
-                best = (score, (ni, nj))
+            scored = _score_swap(routes, (i, si), (j, sj), base_pair, obstacles, index)
+            if scored is not None and (best is None or scored[0] < best[0]):
+                best = scored
     return best[1] if best is not None else None
+
+
+_ScoredSwap = tuple[tuple[int, float], tuple[list[Point], list[Point]]]
+
+
+def _score_swap(
+    routes: list[list[Point]],
+    seg_i: tuple[int, int],
+    seg_j: tuple[int, int],
+    base_pair: int,
+    obstacles: RectGrid,
+    index: SegmentGrid,
+) -> _ScoredSwap | None:
+    """Score of swapping segment ``seg_i`` = (route i, segment si) with ``seg_j``, or None if it
+    does not lower the pair's crossings, is unclean, or adds crossings with other routes.
+
+    The score sorts most crossings removed first, then the smallest move.
+    """
+    (i, si), (j, sj) = seg_i, seg_j
+    ri, rj = routes[i], routes[j]
+    swapped = _swap_coordinates(ri, si, rj, sj)
+    if swapped is None:
+        return None
+    ni, nj = swapped
+    pair = count_crossings(ni, nj)
+    if pair >= base_pair:
+        return None
+    if not (_swap_is_clean(ni, si, obstacles) and _swap_is_clean(nj, sj, obstacles)):
+        return None
+    ids_i, ids_j = range(si - 1, si + 2), range(sj - 1, sj + 2)
+    delta = (
+        _local_crossings(ni, ids_i, i, j, routes, index)
+        - _local_crossings(ri, ids_i, i, j, routes, index)
+        + _local_crossings(nj, ids_j, j, i, routes, index)
+        - _local_crossings(rj, ids_j, j, i, routes, index)
+    )
+    if delta > 0:
+        return None
+    moved = abs(ni[si].x - ri[si].x) + abs(ni[si].y - ri[si].y)
+    return (pair - base_pair + delta, moved), (ni, nj)
 
 
 def _tangled_pairs(routes: list[list[Point]], index: SegmentGrid) -> list[tuple[int, int]]:
@@ -1090,45 +1140,69 @@ def _hairpin_at(pts: list[Point], k: int, min_gap: float) -> bool | None:
 
 def _hairpin_fixes(pts: list[Point], k: int, vertical: bool) -> list[list[Point]]:
     """Candidate routes removing the hairpin a→b→c→d starting at index k."""
-    a, c, d = pts[k], pts[k + 2], pts[k + 3]
-    out = []
-    # 1) slide the outer corner a onto the second leg's line (needs a perpendicular feed into a)
-    if k > 0:
-        feed = pts[k - 1]
-        if (vertical and abs(feed.y - a.y) < _EPSILON) or (not vertical and abs(feed.x - a.x) < _EPSILON):
-            a2 = Point(c.x, a.y) if vertical else Point(a.x, c.y)
-            out.append([*pts[:k], a2, *pts[k + 3 :]])
-    # 2) mirror: slide the far corner d onto the first leg's line (d must not be the fixed end)
-    if k + 4 < len(pts):
-        nxt = pts[k + 4]
-        if (vertical and abs(d.y - nxt.y) < _EPSILON) or (not vertical and abs(d.x - nxt.x) < _EPSILON):
-            d2 = Point(a.x, d.y) if vertical else Point(d.x, a.y)
-            out.append([*pts[: k + 1], d2, *pts[k + 4 :]])
-    # 3) move the segment FEEDING leg 1 onto the hairpin's middle line (route overshoots, then
-    #    comes back): ..., P, F, a, b(=middle), c, d → ..., P, F', b, c, d with F' on the middle line
-    b = pts[k + 1]
-    if k >= 2:
-        prev, feed = pts[k - 2], pts[k - 1]
-        if vertical:  # legs vertical, middle horizontal at y=b.y; feed→a horizontal, prev→feed vertical
-            ok = abs(feed.y - a.y) < _EPSILON and abs(prev.x - feed.x) < _EPSILON
-            moved = Point(feed.x, b.y)
-        else:  # legs horizontal, middle vertical at x=b.x; feed→a vertical, prev→feed horizontal
-            ok = abs(feed.x - a.x) < _EPSILON and abs(prev.y - feed.y) < _EPSILON
-            moved = Point(b.x, feed.y)
-        if ok:
-            out.append([*pts[: k - 1], moved, *pts[k + 1 :]])
-    # 4) mirror of 3 on the far side: move the segment leaving leg 2 onto the middle line
-    if k + 5 < len(pts):
-        nxt, nxt2 = pts[k + 4], pts[k + 5]
-        if vertical:
-            ok = abs(d.y - nxt.y) < _EPSILON and abs(nxt.x - nxt2.x) < _EPSILON
-            moved = Point(nxt.x, c.y)
-        else:
-            ok = abs(d.x - nxt.x) < _EPSILON and abs(nxt.y - nxt2.y) < _EPSILON
-            moved = Point(c.x, nxt.y)
-        if ok:
-            out.append([*pts[: k + 3], moved, *pts[k + 5 :]])
-    return out
+    candidates = (
+        _slide_outer_corner(pts, k, vertical),
+        _slide_far_corner(pts, k, vertical),
+        _move_feeding_segment(pts, k, vertical),
+        _move_leaving_segment(pts, k, vertical),
+    )
+    return [route for route in candidates if route is not None]
+
+
+def _same_line(p: Point, q: Point, vertical: bool) -> bool:
+    """True if p→q runs perpendicular to the hairpin legs (horizontal when the legs are vertical)."""
+    return abs(p.y - q.y) < _EPSILON if vertical else abs(p.x - q.x) < _EPSILON
+
+
+def _slide_outer_corner(pts: list[Point], k: int, vertical: bool) -> list[Point] | None:
+    """1) Slide the outer corner a onto the second leg's line (needs a perpendicular feed into a)."""
+    if k == 0:
+        return None
+    a, c = pts[k], pts[k + 2]
+    if not _same_line(pts[k - 1], a, vertical):
+        return None
+    a2 = Point(c.x, a.y) if vertical else Point(a.x, c.y)
+    return [*pts[:k], a2, *pts[k + 3 :]]
+
+
+def _slide_far_corner(pts: list[Point], k: int, vertical: bool) -> list[Point] | None:
+    """2) Mirror of 1: slide the far corner d onto the first leg's line (d must not be the fixed end)."""
+    if k + 4 >= len(pts):
+        return None
+    a, d = pts[k], pts[k + 3]
+    if not _same_line(d, pts[k + 4], vertical):
+        return None
+    d2 = Point(a.x, d.y) if vertical else Point(d.x, a.y)
+    return [*pts[: k + 1], d2, *pts[k + 4 :]]
+
+
+def _move_feeding_segment(pts: list[Point], k: int, vertical: bool) -> list[Point] | None:
+    """3) Move the segment FEEDING leg 1 onto the hairpin's middle line (route overshoots, then
+    comes back): ..., P, F, a, b(=middle), c, d → ..., P, F', b, c, d with F' on the middle line.
+
+    Legs vertical: the middle is horizontal at y=b.y, feed→a horizontal, prev→feed vertical
+    (and the other way round for horizontal legs).
+    """
+    if k < 2:
+        return None
+    a, b = pts[k], pts[k + 1]
+    prev, feed = pts[k - 2], pts[k - 1]
+    if not (_same_line(feed, a, vertical) and _same_line(prev, feed, not vertical)):
+        return None
+    moved = Point(feed.x, b.y) if vertical else Point(b.x, feed.y)
+    return [*pts[: k - 1], moved, *pts[k + 1 :]]
+
+
+def _move_leaving_segment(pts: list[Point], k: int, vertical: bool) -> list[Point] | None:
+    """4) Mirror of 3 on the far side: move the segment leaving leg 2 onto the middle line."""
+    if k + 5 >= len(pts):
+        return None
+    c, d = pts[k + 2], pts[k + 3]
+    nxt, nxt2 = pts[k + 4], pts[k + 5]
+    if not (_same_line(d, nxt, vertical) and _same_line(nxt, nxt2, not vertical)):
+        return None
+    moved = Point(nxt.x, c.y) if vertical else Point(c.x, nxt.y)
+    return [*pts[: k + 3], moved, *pts[k + 5 :]]
 
 
 def _collapse_hairpins(

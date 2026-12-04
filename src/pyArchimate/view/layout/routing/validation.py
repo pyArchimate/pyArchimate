@@ -198,15 +198,25 @@ def orthogonal_anchor(box: Rectangle, reference: Point) -> Point:
     px = _orthogonal_position(reference.x, x0, x1)
     py = _orthogonal_position(reference.y, y0, y1)
     if px == 0 and py != 0:  # above/below within the x-range: vertical projection
-        return Point(reference.x, y0 if py < 0 else y1)
+        return Point(reference.x, _side(py, y0, y1))
     if py == 0 and px != 0:  # left/right within the y-range: horizontal projection
-        return Point(x0 if px < 0 else x1, reference.y)
+        return Point(_side(px, x0, x1), reference.y)
     if px != 0 and py != 0:  # diagonal: nearest corner
-        return Point(x0 if px < 0 else x1, y0 if py < 0 else y1)
+        return Point(_side(px, x0, x1), _side(py, y0, y1))
     c = archi_center(box)  # inside (or on the left/top border): edge/corner snap
-    x = x0 if reference.x < c.x else x1 if reference.x > c.x else c.x
-    y = y0 if reference.y < c.y else y1 if reference.y > c.y else c.y
-    return Point(x, y)
+    return Point(_snap(reference.x, c.x, x0, x1), _snap(reference.y, c.y, y0, y1))
+
+
+def _side(position: int, lo: float, hi: float) -> float:
+    """``lo`` for a position before the box (-1), else ``hi``."""
+    return lo if position < 0 else hi
+
+
+def _snap(v: float, centre: float, lo: float, hi: float) -> float:
+    """``lo`` before the centre, ``hi`` after it, the centre itself when equal."""
+    if v < centre:
+        return lo
+    return hi if v > centre else centre
 
 
 def chopbox_anchor(box: Rectangle, toward: Point) -> Point:
@@ -409,22 +419,8 @@ def _check_connection(conn: _Conn, geo: _Geometry, rules: _Rules) -> ConnectionR
     tgt = geo.boxes.get(conn.target) if conn.target else None
     pts = _resolve_points(conn, src, tgt, rules.anchor_model)
     violations = list(conn.pre_violations)
-    for i, bp in enumerate(conn.bendpoints):
-        for box in (src, tgt):
-            if box is not None and not box.is_junction and _strictly_inside(box.rect, bp):
-                violations.append(
-                    Violation("bendpoint_inside_node", None, None, f"bendpoint#{i} {_fmt(bp)} inside {box.name}")
-                )
-    for i in uturn_points(pts, rules.ortho_tol):
-        violations.append(Violation("uturn", i, None, f"route reverses at {_fmt(pts[i])}"))
-    for i, j in self_crossing_points(pts):
-        violations.append(Violation("self_crossing", i, None, f"segment {i} crosses segment {j} of the same route"))
-    for k in hairpin_points(pts, rules.min_gap, rules.ortho_tol):
-        violations.append(
-            Violation("hairpin", k, None, f"route doubles back through a narrow loop at {_fmt(pts[k + 1])}")
-        )
-    for i in diagonal_segments(pts, rules.ortho_tol):
-        violations.append(Violation("diagonal", i, None, f"segment {i} {_fmt(pts[i])}->{_fmt(pts[i + 1])}"))
+    violations += _bendpoints_inside(conn, (src, tgt))
+    violations += _shape_violations(pts, rules)
     start, v_start = _check_endpoint("start", src, pts[0], rules)
     end, v_end = _check_endpoint("end", tgt, pts[-1], rules)
     return ConnectionReport(
@@ -437,6 +433,34 @@ def _check_connection(conn: _Conn, geo: _Geometry, rules: _Rules) -> ConnectionR
         end=end,
         violations=tuple(violations + v_start + v_end),
     )
+
+
+def _bendpoints_inside(conn: _Conn, boxes: tuple[_Box | None, _Box | None]) -> list[Violation]:
+    """A violation for each stored bendpoint strictly inside the source or target node."""
+    violations = []
+    for i, bp in enumerate(conn.bendpoints):
+        for box in boxes:
+            if box is not None and not box.is_junction and _strictly_inside(box.rect, bp):
+                violations.append(
+                    Violation("bendpoint_inside_node", None, None, f"bendpoint#{i} {_fmt(bp)} inside {box.name}")
+                )
+    return violations
+
+
+def _shape_violations(pts: list[Point], rules: _Rules) -> list[Violation]:
+    """U-turns, self-crossings, narrow hairpins and diagonal segments of the drawn route."""
+    violations = []
+    for i in uturn_points(pts, rules.ortho_tol):
+        violations.append(Violation("uturn", i, None, f"route reverses at {_fmt(pts[i])}"))
+    for i, j in self_crossing_points(pts):
+        violations.append(Violation("self_crossing", i, None, f"segment {i} crosses segment {j} of the same route"))
+    for k in hairpin_points(pts, rules.min_gap, rules.ortho_tol):
+        violations.append(
+            Violation("hairpin", k, None, f"route doubles back through a narrow loop at {_fmt(pts[k + 1])}")
+        )
+    for i in diagonal_segments(pts, rules.ortho_tol):
+        violations.append(Violation("diagonal", i, None, f"segment {i} {_fmt(pts[i])}->{_fmt(pts[i + 1])}"))
+    return violations
 
 
 # ---------------------------------------------------------------------------

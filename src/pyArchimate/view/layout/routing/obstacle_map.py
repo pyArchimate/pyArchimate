@@ -355,13 +355,37 @@ class ObstacleMap:
         else:
             max_visited = int(max(1000, manhattan * 36) * budget_scale)
 
-        # A* with direction state to prefer straight segments.
-        # Heap entries: (f=g+h, g, cell, direction)
-        # dist stores g-values; stale-entry check uses g vs dist[state].
-        inf = float("inf")
         self._ec = ec  # store for heuristic access in _expand_neighbour
         dist, prev, heap = self._init_search(sc, ec, res)
+        found_state, visited = self._search(ec, max_visited, crossing_penalty, dist, prev, heap)
 
+        self.last_visited = visited
+        if found_state is None and crossing_penalty > 0:
+            # Fallback: retry without penalty to guarantee a path is always found.
+            # This means the connection may share a corridor with another, but the
+            # displacement pass will separate them afterward.
+            return self.find_corridor(start, end, crossing_penalty=0.0, passable=passable, budget_scale=budget_scale)
+        if found_state is None:
+            return None
+
+        return self._reconstruct_path(found_state, prev, res)
+
+    def _search(
+        self,
+        ec: tuple[int, int],
+        max_visited: int,
+        crossing_penalty: float,
+        dist: dict[tuple[tuple[int, int], str], float],
+        prev: dict[tuple[tuple[int, int], str], tuple[tuple[int, int], str] | None],
+        heap: list[Any],
+    ) -> tuple[tuple[tuple[int, int], str] | None, int]:
+        """Run the A* loop; return the goal state reached (None if not) and the states visited.
+
+        A* with direction state to prefer straight segments. Heap entries: (f=g+h, g, cell,
+        direction); dist stores g-values; the stale-entry check compares g with dist[state].
+        """
+        res = self.resolution
+        inf = float("inf")
         found_state: tuple[tuple[int, int], str] | None = None
         visited = 0
 
@@ -387,17 +411,7 @@ class ObstacleMap:
             ]
             for ncell, ndir in neighbours:
                 self._expand_neighbour(ncell, ndir, g, direction, res, crossing_penalty, dist, prev, heap, state)
-
-        self.last_visited = visited
-        if found_state is None and crossing_penalty > 0:
-            # Fallback: retry without penalty to guarantee a path is always found.
-            # This means the connection may share a corridor with another, but the
-            # displacement pass will separate them afterward.
-            return self.find_corridor(start, end, crossing_penalty=0.0, passable=passable, budget_scale=budget_scale)
-        if found_state is None:
-            return None
-
-        return self._reconstruct_path(found_state, prev, res)
+        return found_state, visited
 
     def _reconstruct_path(
         self,
