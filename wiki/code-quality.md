@@ -48,8 +48,9 @@ hooks; `scripts/README.md` §Git Hook Setup).
 (`.pre-commit-config.yaml`.) Each pre-push hook has a `files:` filter (`src/`, `tests/`,
 `scripts/`, `pyproject.toml`, `poetry.lock`), so a docs- or specs-only push skips them. The
 tests run in parallel with `pytest -n auto` (pytest-xdist) and skip tests marked `slow` —
-the corpus-wide crossing-reduction gates and the 500-node routing benchmarks — which CI runs
-once, serially, on ubuntu; `poetry run pytest -m slow` runs them locally. A code push
+the corpus-wide crossing-reduction gates and every wall-clock timing test — which CI runs
+once, serially, on ubuntu; `poetry run pytest -m slow` runs them locally. The SonarCloud scan
+runs at the end of that ubuntu CI job, on the coverage report its test run wrote. A code push
 takes about 20 s (`how_to_build.md` §Pre-commit hooks; `pyproject.toml` markers). Run either
 stage by hand with
 `pre-commit run --all-files [--hook-stage pre-push]`. The older `pre_commit_checks.sh` /
