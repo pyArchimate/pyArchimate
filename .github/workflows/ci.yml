@@ -46,11 +46,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-15-intel (x64): the arm64 pools (macos-latest = macOS 26,
-        # macos-15) hit intermittent multi-minute queues and
-        # acquisition-failure cancellations in late 2026; Intel is a
-        # separate, uncontended fleet. Revisit when Intel runners retire.
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        # macos-15 (arm64). In November 2026 the arm64 pools hit multi-minute
+        # queues and acquisition-failure cancellations, so macOS ran on
+        # macos-15-intel (x64) until December 2026, when pytest there took
+        # about 7 minutes even with parallel workers. Fall back to
+        # macos-15-intel if arm64 queueing returns. release.yml still uses Intel.
+        os: [ubuntu-latest, windows-latest, macos-15]
 
     steps:
       - uses: actions/checkout@v6
