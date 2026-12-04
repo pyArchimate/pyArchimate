@@ -216,25 +216,36 @@ def untangle_double_crossings(
         for i, j in tangled_pairs(result):
             if work.left <= 0:
                 return result
-            if len(crossing_points(result[i], result[j])) < 2:
-                continue  # already untangled by an earlier change in this sweep
-            if not _avoidable(i, j, result, ends, obstacles):
-                continue
-            base = len(crossing_points(result[i], result[j]))
-            for cand in _candidates(result, i, j, gap):
-                if work.left <= 0:
-                    return result
-                # cheap prefilter: the pair itself must cross less, else skip the costly guard
-                if len(crossing_points(cand.get(i, result[i]), cand.get(j, result[j]))) >= base:
-                    continue
-                if work.accept(guard, result, cand):
-                    for ci, new in cand.items():
-                        result[ci] = new
-                    changed = True
-                    break
+            # fewer than two crossings: already untangled by an earlier change in this sweep
+            if (
+                len(crossing_points(result[i], result[j])) >= 2
+                and _avoidable(i, j, result, ends, obstacles)
+                and _untangle_pair(result, (i, j), guard, gap, work)
+            ):
+                changed = True
         if not changed:
             break
     return result
+
+
+def _untangle_pair(result: list[list[Point]], pair: tuple[int, int], guard: _Guard, gap: float, work: _Counter) -> bool:
+    """Apply the first candidate for routes ``pair`` the guard accepts (in place). True if one was.
+
+    Stops, returning False, when the work budget runs out; the caller then stops too.
+    """
+    i, j = pair
+    base = len(crossing_points(result[i], result[j]))
+    for cand in _candidates(result, i, j, gap):
+        if work.left <= 0:
+            return False
+        # cheap prefilter: the pair itself must cross less, else skip the costly guard
+        if len(crossing_points(cand.get(i, result[i]), cand.get(j, result[j]))) >= base:
+            continue
+        if work.accept(guard, result, cand):
+            for ci, new in cand.items():
+                result[ci] = new
+            return True
+    return False
 
 
 __all__ = ["tangled_pairs", "untangle_double_crossings"]

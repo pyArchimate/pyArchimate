@@ -143,6 +143,19 @@ def _oriented(
     return hs, vs
 
 
+def _hv_crossings(
+    hs: list[tuple[int, float, float, float]], vs: list[tuple[int, float, float, float]]
+) -> list[tuple[int, int, XY]]:
+    """(horizontal index, vertical index, point) for each horizontal segment strictly crossing
+    a vertical one."""
+    hits: list[tuple[int, int, XY]] = []
+    for i, hy, hx0, hx1 in hs:
+        for j, vx, vy0, vy1 in vs:
+            if hx0 < vx < hx1 and vy0 < hy < vy1:
+                hits.append((i, j, (round(vx, _ROUND), round(hy, _ROUND))))
+    return hits
+
+
 def _crossings_by_segment(r1: Sequence[Point], r2: Sequence[Point]) -> dict[XY, tuple[int, int]]:
     """Crossing point -> (segment index in r1, segment index in r2); first hit wins.
 
@@ -151,16 +164,10 @@ def _crossings_by_segment(r1: Sequence[Point], r2: Sequence[Point]) -> dict[XY, 
     """
     h1, v1 = _oriented(r1)
     h2, v2 = _oriented(r2)
-    hits: list[tuple[int, int, XY]] = []
-    for i, hy, hx0, hx1 in h1:
-        for j, vx, vy0, vy1 in v2:
-            if hx0 < vx < hx1 and vy0 < hy < vy1:
-                hits.append((i, j, (round(vx, _ROUND), round(hy, _ROUND))))
-    for i, vx, vy0, vy1 in v1:
-        for j, hy, hx0, hx1 in h2:
-            if hx0 < vx < hx1 and vy0 < hy < vy1:
-                hits.append((i, j, (round(vx, _ROUND), round(hy, _ROUND))))
-    hits.sort(key=lambda hit: (hit[0], hit[1]))  # index order, as a nested loop would visit them
+    hits = list(_hv_crossings(h1, v2))
+    hits += [(i, j, pt) for j, i, pt in _hv_crossings(h2, v1)]
+    # index order, as a nested loop would visit them (each (i, j) pair occurs at most once)
+    hits.sort(key=lambda hit: (hit[0], hit[1]))
     out: dict[XY, tuple[int, int]] = {}
     for i, j, pt in hits:
         if pt not in out:

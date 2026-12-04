@@ -168,22 +168,47 @@ def _scan_close(keys: dict[tuple[object, ...], float], limit: float, mine: _Par,
     segment pairs). Same pairs as ``_seg_pair_close``.
     """
     for horizontal, group_m, group_t in ((True, mine[0], theirs[0]), (False, mine[1], theirs[1])):
-        if not group_m or not group_t:
-            continue
-        for c, d, tc, tlo, thi, t_other in group_t:
-            key: tuple[object, ...] = key_of if isinstance(key_of, tuple) else ("seg", key_of, c.x, c.y, d.x, d.y)
-            for a, b, mc, mlo, mhi, m_other in group_m:
-                if not (abs(mc - tc) < limit and mlo < thi and tlo < mhi):
-                    continue
-                # ``_seg_pair_close`` tests horizontal first: a pair of tiny segments that
-                # passes both tests is counted once, under horizontal.
-                if not horizontal and m_other and t_other and _h_close(a, b, c, d, limit):
-                    continue
-                dist = abs(a.y - c.y) if abs(a.y - b.y) < _GAP_TOL else abs(a.x - c.x)
-                keys[key] = min(keys.get(key, limit), dist)
-                if isinstance(key_of, tuple):  # pair of changed routes: count close pairs
-                    count_key: tuple[object, ...] = (*key_of, "count")
-                    keys[count_key] = keys.get(count_key, 0.0) - 1.0
+        if group_m and group_t:
+            _scan_group(keys, limit, horizontal, group_m, group_t, key_of)
+
+
+def _scan_group(
+    keys: dict[tuple[object, ...], float],
+    limit: float,
+    horizontal: bool,
+    group_m: list[_ParSeg],
+    group_t: list[_ParSeg],
+    key_of: object,
+) -> None:
+    """``_scan_close`` for one orientation: the horizontal or the vertical segments."""
+    pair = isinstance(key_of, tuple)
+    for c, d, tc, tlo, thi, t_other in group_t:
+        key: tuple[object, ...] = key_of if isinstance(key_of, tuple) else ("seg", key_of, c.x, c.y, d.x, d.y)
+        for a, b, mc, mlo, mhi, m_other in group_m:
+            if not (abs(mc - tc) < limit and mlo < thi and tlo < mhi):
+                continue
+            # ``_seg_pair_close`` tests horizontal first: a pair of tiny segments that
+            # passes both tests is counted once, under horizontal.
+            if not horizontal and m_other and t_other and _h_close(a, b, c, d, limit):
+                continue
+            _record_close(keys, key, limit, (a, b, c), pair)
+
+
+def _record_close(
+    keys: dict[tuple[object, ...], float],
+    key: tuple[object, ...],
+    limit: float,
+    segs: tuple[Point, Point, Point],
+    pair: bool,
+) -> None:
+    """Keep the smaller parallel distance under ``key``; for a pair of changed routes
+    (``pair``), also count the close segment pair."""
+    a, b, c = segs
+    dist = abs(a.y - c.y) if abs(a.y - b.y) < _GAP_TOL else abs(a.x - c.x)
+    keys[key] = min(keys.get(key, limit), dist)
+    if pair:
+        count_key: tuple[object, ...] = (*key, "count")
+        keys[count_key] = keys.get(count_key, 0.0) - 1.0
 
 
 class _RouteIndex:
@@ -426,18 +451,31 @@ class CrossingGuard:
                 if cj > ci:
                     _scan_close(keys, limit, whole, _split_par(_all_segments(routes[cj])), ("pair", ci, cj))
             region = near.get(ci)
-            if region is None:
-                continue
-            box, parts = region
-            mine = _split_par(_segments_in(routes[ci], box))
-            for cj, segs in self._segments_near(ci, parts).items():
-                if cj in ids:
-                    continue
-                key = (ci, cj)  # unchanged route: same segments before and after
-                if key not in theirs_cache:
-                    theirs_cache[key] = _split_par(segs)
-                _scan_close(keys, limit, mine, theirs_cache[key], cj)
+            if region is not None:
+                self._close_to_unchanged(keys, limit, (routes[ci], ci), ids, region, theirs_cache)
         return keys
+
+    def _close_to_unchanged(
+        self,
+        keys: dict[tuple[object, ...], float],
+        limit: float,
+        route: tuple[Sequence[Point], int],
+        ids: set[int],
+        region: _Changed,
+        theirs_cache: dict[tuple[int, int], _Par],
+    ) -> None:
+        """``_close_keys`` against the unchanged routes near the changed region of one route
+        (``route`` = its points and index)."""
+        points, ci = route
+        box, parts = region
+        mine = _split_par(_segments_in(points, box))
+        for cj, segs in self._segments_near(ci, parts).items():
+            if cj in ids:
+                continue
+            key = (ci, cj)  # unchanged route: same segments before and after
+            if key not in theirs_cache:
+                theirs_cache[key] = _split_par(segs)
+            _scan_close(keys, limit, mine, theirs_cache[key], cj)
 
     def _near(
         self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]], pad: float
@@ -496,19 +534,32 @@ class CrossingGuard:
                 if cj > ci:
                     total += len(crossing_points(routes[ci], routes[cj]))
             region = near.get(ci)
-            if region is None:
+            if region is not None:
+                total += self._crossings_with_unchanged((routes[ci], ci), ids, region, theirs_cache)
+        return total
+
+    def _crossings_with_unchanged(
+        self,
+        route: tuple[Sequence[Point], int],
+        ids: set[int],
+        region: _Changed,
+        theirs_cache: dict[tuple[int, int], _HV],
+    ) -> int:
+        """``_crossings_of`` against the unchanged routes near the changed region of one route
+        (``route`` = its points and index)."""
+        points, ci = route
+        box, parts = region
+        mine = _split_hv(_segments_in(points, box))  # once per changed route
+        if not mine[0] and not mine[1]:
+            return 0
+        total = 0
+        for cj, segs in self._segments_near(ci, parts).items():
+            if cj in ids:
                 continue
-            box, parts = region
-            mine = _split_hv(_segments_in(routes[ci], box))  # once per changed route
-            if not mine[0] and not mine[1]:
-                continue
-            for cj, segs in self._segments_near(ci, parts).items():
-                if cj in ids:
-                    continue
-                key = (ci, cj)
-                if key not in theirs_cache:
-                    theirs_cache[key] = _split_hv(segs)
-                total += _crossings_in(mine, theirs_cache[key])
+            key = (ci, cj)
+            if key not in theirs_cache:
+                theirs_cache[key] = _split_hv(segs)
+            total += _crossings_in(mine, theirs_cache[key])
         return total
 
     def _net_crossings(self, routes: Sequence[Sequence[Point]], changed: dict[int, list[Point]]) -> int:

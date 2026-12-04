@@ -424,13 +424,20 @@ def with_edge_points(
     added: list[tuple[bool, bool]] = []
     for ci, route in enumerate(routes):
         pts = list(route)
-        head = _edge_point(pts[0], ends.get((ci, 0))) if pts else None
-        tail = _edge_point(pts[-1], ends.get((ci, -1))) if pts else None
-        head = None if head == (pts[0] if pts else None) else head  # already on the edge
-        tail = None if tail == (pts[-1] if pts else None) else tail
-        out.append([*([head] if head else []), *pts, *([tail] if tail else [])])
+        head = _edge_stub(pts, 0, ends.get((ci, 0)))
+        tail = _edge_stub(pts, -1, ends.get((ci, -1)))
+        out.append([*([head] if head is not None else []), *pts, *([tail] if tail is not None else [])])
         added.append((head is not None, tail is not None))
     return out, added
+
+
+def _edge_stub(pts: list[Point], end: int, rect: Rectangle | None) -> Point | None:
+    """The edge point to add before/after the route end ``pts[end]``, or None when the route is
+    empty or that end already lies on the edge."""
+    if not pts:
+        return None
+    edge = _edge_point(pts[end], rect)
+    return None if edge == pts[end] else edge
 
 
 def strip_edge_points(routes: Sequence[Sequence[Point]], added: Sequence[tuple[bool, bool]]) -> list[list[Point]]:
@@ -586,25 +593,44 @@ def _separate_pass(result: list[list[Point]], guard: _Guard, gap: float, limit: 
             continue  # one of the pair already changed: its indices are stale
         # try moving the later route first, then the earlier one; first accepted move wins
         for c, k, other, ok in ((cj, sj, ci, si), (ci, si, cj, sj)):
-            me, them = result[c][k], result[other][ok]
-            # "away": the side of the neighbour this segment is already on
-            away = 1.0 if (me.y - them.y if _horizontal(me, result[c][k + 1]) else me.x - them.x) >= 0 else -1.0
-            base = _closeness(result[c], result[other], limit)
-            trial = next(
-                (
-                    t
-                    for seg, d in _moves(result[c], k, away, dist, shared, gap)
-                    if _better(_closeness(t := _shifted(result[c], seg, d), result[other], limit), base)
-                    # an exact overlap may cost one crossing (two lines drawn as one are worse);
-                    # a near miss must not add any
-                    and work.accept(guard, result, {c: t}, max_net=1 if dist < _TOL else 0)
-                ),
-                None,
-            )
+            trial = _accepted_move(result, guard, ((c, k), (other, ok)), (dist, shared), (gap, limit), work)
             if trial is not None:
                 result[c] = trial
                 break
     return result != before
+
+
+def _accepted_move(
+    result: list[list[Point]],
+    guard: _Guard,
+    pair: tuple[tuple[int, int], tuple[int, int]],
+    closeness: tuple[float, float],
+    limits: tuple[float, float],
+    work: _Counter,
+) -> list[Point] | None:
+    """The first move of segment ``pair[0]`` away from ``pair[1]`` that the guard accepts.
+
+    ``pair`` is ((route, segment) to move, (route, segment) of the neighbour), ``closeness``
+    their (distance, shared length) and ``limits`` the (gap, closeness limit).
+    """
+    (c, k), (other, ok) = pair
+    dist, shared = closeness
+    gap, limit = limits
+    me, them = result[c][k], result[other][ok]
+    # "away": the side of the neighbour this segment is already on
+    away = 1.0 if (me.y - them.y if _horizontal(me, result[c][k + 1]) else me.x - them.x) >= 0 else -1.0
+    base = _closeness(result[c], result[other], limit)
+    return next(
+        (
+            t
+            for seg, d in _moves(result[c], k, away, dist, shared, gap)
+            if _better(_closeness(t := _shifted(result[c], seg, d), result[other], limit), base)
+            # an exact overlap may cost one crossing (two lines drawn as one are worse);
+            # a near miss must not add any
+            and work.accept(guard, result, {c: t}, max_net=1 if dist < _TOL else 0)
+        ),
+        None,
+    )
 
 
 __all__ = [
