@@ -3,6 +3,7 @@
 This module provides layout algorithms and formatting utilities for ArchiMate views.
 """
 
+import functools
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -916,7 +917,7 @@ def _precompute_spread_anchors(
         # 019 R-2: order the slots like the far nodes, so routes leave the edge already sorted
         # (without it, the slot order is the connection order and fans often cross at the edge)
         if config.reduce_crossings:
-            members = sorted(members, key=lambda m: _fan_order_key(node, edge, m[0], m[1], nodes_dict))
+            members = sorted(members, key=functools.partial(_member_fan_key, node, edge, nodes_dict))
         n = len(members)  # n slots evenly spread over the edge (corner clearance kept)
         for i, (conn, role) in enumerate(members):
             conn_uuid = getattr(conn, "uuid", str(id(conn)))
@@ -926,6 +927,13 @@ def _precompute_spread_anchors(
     if config.reduce_crossings:  # off: keep the pre-019 anchors exactly (fingerprint)
         _align_lone_pairs(anchors, groups, nodes_dict, config, resolution)
     return anchors
+
+
+def _member_fan_key(
+    node: Any, edge: str, nodes_dict: dict[str, Any], member: tuple[Any, str]
+) -> tuple[float, float, str]:
+    """``_fan_order_key`` for a (connection, role) member of an edge group."""
+    return _fan_order_key(node, edge, member[0], member[1], nodes_dict)
 
 
 def _fan_order_key(node: Any, edge: str, conn: Any, role: str, nodes_dict: dict[str, Any]) -> tuple[float, float, str]:

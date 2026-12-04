@@ -42,6 +42,7 @@ of guard checks (``work_budget``), so the work stays bounded and deterministic o
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
@@ -197,6 +198,11 @@ def _member(ci: int, end: Literal[0, -1], route: Sequence[Point], rect: Rectangl
     return edge, FanMember(ci, end, pts[0], turn, depth, _normal(pts[k], edge), k, j)
 
 
+def _position_on_edge(edge: str, member: FanMember) -> tuple[float, int]:
+    """Sort key of a fan member: its anchor's position along the edge, then its route index."""
+    return (_axis(member.anchor, edge), member.route_index)
+
+
 def extract_edge_fans(routes: Sequence[Sequence[Point]], ends: dict[tuple[int, int], Rectangle]) -> list[EdgeFan]:
     """Fans (two or more route ends on the same node edge), in a deterministic order."""
     groups: dict[tuple[tuple[float, float, float, float], str], list[FanMember]] = {}
@@ -210,7 +216,7 @@ def extract_edge_fans(routes: Sequence[Sequence[Point]], ends: dict[tuple[int, i
     fans = []
     for (key, edge), members in sorted(groups.items()):
         if len(members) >= 2 and len({m.route_index for m in members}) == len(members):
-            ordered = tuple(sorted(members, key=lambda m: (_axis(m.anchor, edge), m.route_index)))
+            ordered = tuple(sorted(members, key=functools.partial(_position_on_edge, edge)))
             fans.append(EdgeFan(key, edge, ordered))  # type: ignore[arg-type]
     return fans
 
@@ -618,7 +624,8 @@ def _accepted_move(
     gap, limit = limits
     me, them = result[c][k], result[other][ok]
     # "away": the side of the neighbour this segment is already on
-    away = 1.0 if (me.y - them.y if _horizontal(me, result[c][k + 1]) else me.x - them.x) >= 0 else -1.0
+    offset = me.y - them.y if _horizontal(me, result[c][k + 1]) else me.x - them.x
+    away = 1.0 if offset >= 0 else -1.0
     base = _closeness(result[c], result[other], limit)
     return next(
         (
