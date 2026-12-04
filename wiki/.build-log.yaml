@@ -108,8 +108,8 @@ topics:
           sha256: f8bbc956b17fdc497cf122d0aac5542b2172487ecb420cf3afece138a1bfc63e
           lines: 690
         CHANGELOG.md:
-          sha256: c5b608898d4920edfdb9fad350f696b22b6bf949fa41f1329aedfa93bce59b83
-          lines: 631
+          sha256: ce9a5cbd02b02c9cf9ce1ebd22774af8935551d943db25d0adc33b08b2d70532
+          lines: 635
         README.md:
           sha256: 2297915a42ea10a9abe81b9ef85e5921c1ded518b9c2baed2ec53c1dc5d224db
           lines: 128
@@ -499,8 +499,8 @@ topics:
           sha256: 0b3da6d897435a3c30f22d1f09845de2d72084590cf57987ff23a87ed1c04a0a
           lines: 89
         how_to_build.md:
-          sha256: 39fd849240346d42a57d7fe61c36521ce152c301e0e8c2b75274086e37ff3180
-          lines: 196
+          sha256: bd75638160289317f623a4724d3362fc6c8248d659c81571d4c4650cc9de6cfc
+          lines: 202
         scripts/README.md:
           sha256: 03db94a597861ea3b0badf8e4d9611d6a2b3a4edc8a4fc92c1e6cf1289e74b5b
           lines: 157

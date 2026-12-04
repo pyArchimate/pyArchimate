@@ -48,8 +48,8 @@ hooks; `scripts/README.md` §Git Hook Setup).
 (`.pre-commit-config.yaml`.) Each pre-push hook has a `files:` filter (`src/`, `tests/`,
 `scripts/`, `pyproject.toml`, `poetry.lock`), so a docs- or specs-only push skips them. The
 tests run in parallel with `pytest -n auto` (pytest-xdist) and skip tests marked `slow` —
-the corpus-wide crossing-reduction gates and the 500-node routing benchmarks — which CI still
-runs as part of the full suite; `poetry run pytest -m slow` runs them locally. A code push
+the corpus-wide crossing-reduction gates and the 500-node routing benchmarks — which CI runs
+once, serially, on ubuntu; `poetry run pytest -m slow` runs them locally. A code push
 takes about 20 s (`how_to_build.md` §Pre-commit hooks; `pyproject.toml` markers). Run either
 stage by hand with
 `pre-commit run --all-files [--hook-stage pre-push]`. The older `pre_commit_checks.sh` /
@@ -124,6 +124,10 @@ time (`specs/009-quality-uplift/spec.md`):
 6. Bump the version with `cz bump`. Commitizen reads Conventional Commits, so commit
    messages decide the semver increment.
 7. Push the tag. The `Release` workflow publishes to PyPI through OIDC trusted publishing.
+   It runs only for version tags: the full OS × Python test gate first (tests in parallel,
+   the slow gates once on ubuntu with Python 3.12), then the publish job. `master` pushes are
+   tested by the `CI` workflow instead, so push the tag once CI on `master` is green
+   (`how_to_build.md` §build the package and publish to PyPI).
 8. Draft the GitHub release notes.
 9. Merge `master` back into `develop`.
 
