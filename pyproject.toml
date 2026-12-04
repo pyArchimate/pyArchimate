@@ -230,6 +230,10 @@ tag_format = "v$version"
 version_scheme = "pep440"
 version_provider = "pep621"
 update_changelog_on_bump = true
+# The Release workflow runs only for version tags, and a workflow badge without
+# ?branch= reports the default branch, so the README badge is pinned to the
+# latest tag; cz bump rewrites the version on that line.
+version_files = ["README.md:release.yml/badge.svg"]
 
 [build-system]
 requires = ["setuptools>=61.0"]
