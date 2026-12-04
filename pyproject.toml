@@ -180,7 +180,7 @@ filterwarnings = [
     "error:LayoutConfig\\.(algorithm|routing_style) is deprecated:DeprecationWarning",
 ]
 markers = [
-    "slow: long-running corpus and performance gates; skipped by the pre-push hook, run in CI",
+    "slow: long-running corpus gates and every wall-clock timing test; run serially (CI: once, on ubuntu), skipped by the pre-push hook",
 ]
 
 
