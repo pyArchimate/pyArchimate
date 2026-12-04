@@ -9,8 +9,12 @@
 project = "pyArchimate"
 copyright = "2026 - Xavier Mayeur / Stephan Borg"
 author = "Xavier Mayeur"
-version = "1.4"
-release = "1.4.2"
+# Read from pyproject.toml, which ``cz bump`` updates at every release.
+import tomllib  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+release = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())["project"]["version"]
+version = ".".join(release.split(".")[:2])
 
 import os  # noqa: E402
 import sys  # noqa: E402
