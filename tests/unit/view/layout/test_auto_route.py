@@ -238,8 +238,9 @@ class TestEmptyConnections:
 # A single-sample measurement is not enough on this shared devcontainer: with
 # coverage already paused, one run measured 25.84s against a 15.1-15.5s clean
 # baseline from 3 back-to-back trials minutes earlier — a swing from transient
-# contention alone, not routing cost. Take the minimum of 3 fresh trials
-# instead (same rationale as the tutorial budget test's median-of-5, but
+# contention alone, not routing cost. Take the minimum of up to 3 fresh trials
+# (2026-12: stopping at the first one under the limit, now that slow tests run
+# serially) instead (same rationale as the tutorial budget test's median-of-5, but
 # minimum here: a real complexity regression raises the floor across all
 # trials, while contention only inflates some of them).
 #
@@ -294,21 +295,32 @@ def _build_500_node_1000_conn_view():
     return make_view(nodes, connections)
 
 
+_ROUTE_500_LIMIT_S = 45.0
+
+
 @pytest.mark.slow
 class TestRoutingPerformance:
     def test_500_nodes_1000_connections_under_3s(self) -> None:
-        timings = []
+        """500 nodes / 1000 connections route within the wall-clock guard.
+
+        The default config already makes up to 3 routing passes, so this also covers the
+        multi-pass budget (P2-T21). Up to 3 fresh trials, stopping at the first one under the
+        limit: a clean machine pays for one routing, while a run slowed by transient
+        contention gets a retry. A real complexity regression fails every trial.
+        """
+        timings: list[float] = []
         for _ in range(3):
             view = _build_500_node_1000_conn_view()
             with _coverage_paused():
-                start = time.time()
+                start = time.perf_counter()
                 result = auto_route(view)
-                timings.append(time.time() - start)
+                timings.append(time.perf_counter() - start)
             assert result.success is True
-        best = min(timings)
-        assert best < 45.0, (
-            f"auto_route took {best:.2f}s best-of-3 {[round(t, 2) for t in timings]} "
-            "(limit 45s, coverage tracing excluded; regression guard — see T050 comment)"
+            if timings[-1] < _ROUTE_500_LIMIT_S:
+                break
+        assert min(timings) < _ROUTE_500_LIMIT_S, (
+            f"auto_route took {[round(t, 2) for t in timings]} s in {len(timings)} trial(s) "
+            f"(limit {_ROUTE_500_LIMIT_S:.0f} s, coverage tracing excluded; regression guard - see T050 comment)"
         )
 
 
@@ -429,38 +441,6 @@ class TestMultiPassDoubleCrossing:
 
         result = _detect_double_crossings([wps_a, wps_b])
         assert result == set(), f"Single crossing should not be flagged, got {result}"
-
-
-# ---------------------------------------------------------------------------
-# P2-T21 — Performance with multi-pass (< 5s for 500 nodes / 1000 connections)
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.slow
-class TestMultiPassPerformance:
-    def test_multi_pass_500_nodes_1000_conns_under_5s(self) -> None:
-        """P2-T21: 500 nodes + 1000 connections with max_routing_passes=3 routes within a generous CI wall-clock budget.
-
-        T050 (2026-11-30): sibling of TestRoutingPerformance's benchmark above, same
-        coverage-tracing-vs-call-count confound (measured 15.5-15.75s clean vs. ~20s+
-        under --cov here) and the same sustained-contention flakiness even under
-        best-of-3 (observed [26.3, 28.39, 29.27]s here) — see that test's comment
-        for the full rationale and evidence. Best-of-3 + 45s limit here too.
-        """
-        config = RoutingConfig(max_routing_passes=3)
-        timings = []
-        for _ in range(3):
-            view = _build_500_node_1000_conn_view()
-            with _coverage_paused():
-                start = time.time()
-                result = auto_route(view, config)
-                timings.append(time.time() - start)
-            assert result.success is True
-        best = min(timings)
-        assert best < 45.0, (
-            f"Multi-pass auto_route took {best:.2f}s best-of-3 {[round(t, 2) for t in timings]} "
-            "(limit 45s, coverage tracing excluded; regression guard)"
-        )
 
 
 # ---------------------------------------------------------------------------
