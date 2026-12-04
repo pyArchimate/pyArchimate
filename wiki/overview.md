@@ -100,7 +100,7 @@ only depend downwards, and a hook checks this (see [Code Quality and Tooling](co
   double-crossing untangling, default layout grid 80.
 - **v2.4.0** (current, 2026-12-04): connection-crossing reduction (feature 019, see
   [Connection Routing](routing.md)); `LayoutConfig.algorithm` and `routing_style` deprecated
-  (feature 020); SonarCloud fixes in the routing verifier.
+  (feature 020); SonarCloud fixes in the routing verifier; faster crossing-reduction checks.
 
 (`CHANGELOG.md`; `pyproject.toml` `version = "2.4.0"`.) `README.md` no longer labels
 auto-layout and auto-route as BETA, and the two `LayoutConfig` options are deprecated

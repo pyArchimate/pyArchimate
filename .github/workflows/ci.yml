@@ -39,8 +39,10 @@ jobs:
     needs: lock-sync
     runs-on: ${{ matrix.os }}
     # Default job timeout is 360 min; cap it so a wedged job fails fast
-    # instead of stalling for hours. Queue time is not included.
-    timeout-minutes: 15
+    # instead of stalling for hours. Queue time is not included. Tests run in
+    # parallel and the slow gates only on ubuntu; 30 min leaves room for a
+    # slow macOS Intel runner.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -80,7 +82,14 @@ jobs:
         run: poetry install --no-interaction --no-root  # NOSONAR S8541
 
       - name: Run pytest
-        run: poetry run pytest --cov --cov-branch --cov-report=xml
+        # Parallel, without the slow corpus and timing gates (next step).
+        run: poetry run pytest -n auto -m "not slow" --cov --cov-branch --cov-report=xml
+
+      - name: Run slow tests (corpus and timing gates)
+        # Once, on one steady runner, serially: wall-clock limits are meaningless
+        # on parallel workers or on the slower macOS Intel fleet.
+        if: matrix.os == 'ubuntu-latest'
+        run: poetry run pytest -m slow --no-cov --junitxml=build/slow-tests.xml
 
       - name: Run behave
         env:
@@ -105,7 +114,7 @@ jobs:
     name: SonarCloud Analysis
     needs: lock-sync
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30  # parallel test run with coverage, then the scan
     if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/master') && github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@v6
@@ -137,7 +146,9 @@ jobs:
         run: poetry install --no-interaction --no-root  # NOSONAR S8541
 
       - name: Run pytest with coverage
-        run: poetry run pytest --cov --cov-branch --cov-report=xml
+        # Same parallel run as the test job; the slow gates add no coverage
+        # the other tests do not already give.
+        run: poetry run pytest -n auto -m "not slow" --cov --cov-branch --cov-report=xml
 
       - name: SonarCloud Scan
         uses: SonarSource/sonarqube-scan-action@v6
