@@ -416,7 +416,8 @@ class TestOrthogonalAnchor:
         from src.pyArchimate.view.layout.routing.validation import orthogonal_anchor
 
         p = orthogonal_anchor(BOX, ref)
-        assert (p.x, p.y) == expected
+        actual = (p.x, p.y)
+        assert actual == expected
 
     def test_left_border_counts_as_inside(self) -> None:
         """A bendpoint ON the left border is inside (draw2d half-open box) → corner snap."""
