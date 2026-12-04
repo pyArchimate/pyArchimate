@@ -1,3 +1,10 @@
+## v2.4.1 (2026-12-04)
+
+### Refactor
+
+- **routing**: resolve the remaining SonarCloud findings (#213)
+- **routing**: resolve SonarCloud cognitive-complexity findings (#211)
+
 ## v2.4.0 (2026-12-04)
 
 ### Feat
