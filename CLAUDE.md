@@ -1,6 +1,6 @@
 # pyArchimate Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-12-03
+Auto-generated from all feature plans. Last updated: 2026-12-06
 
 ## Active Technologies
 - Python 3.12 + Poetry, lxml, ruff, pyright, mypy, pytest, behave, pysonar (002-sonarqube-remediation)
@@ -21,6 +21,8 @@ Auto-generated from all feature plans. Last updated: 2026-12-03
 - N/A (file I/O only: `.archimate`, `.xml`, `.svg`; one JSON fixture with the baseline fingerprint) (019-reduce-routing-crossings)
 - Python 3.12 (`>=3.11,<3.15`) + stdlib `warnings`, `dataclasses`; existing `pyArchimate.view.layout` (020-deprecate-layout-options)
 - N/A (no file format change) (020-deprecate-layout-options)
+- Python 3.12 (`>=3.11,<3.15`) + stdlib `json`, `argparse`; existing `pyArchimate.view.layout`; JavaScript (GraalJS, jArchi >= 1.12) for `scripts/jarchi/` (021-jarchi-layout-bridge)
+- N/A (temp request/response JSON files only; no file format change) (021-jarchi-layout-bridge)
 
 - **Language & Package Manager**: Python 3.11+ with Poetry
 - **XML Processing**: lxml (for .archimate and OpenGroup exchange format parsing)
@@ -59,9 +61,9 @@ specs/                   # Feature specifications
 ```
 
 ## Recent Changes
+- 021-jarchi-layout-bridge: Added `pyArchimate.bridge` (JSON protocol v1, `python -m pyArchimate.bridge`) + jArchi scripts in `scripts/jarchi/`
 - 020-deprecate-layout-options: Added Python 3.12 (`>=3.11,<3.15`) + stdlib `warnings`, `dataclasses`; existing `pyArchimate.view.layout`
 - 019-reduce-routing-crossings: Added Python 3.12 (`>=3.11,<3.15`) + lxml (existing, file validation only), stdlib `heapq`, `hashlib` (fingerprint); existing `pyArchimate.view.layout` routing stack
-- 018-routing-orthogonal-verify: Added Python 3.12 (`>=3.11,<3.15`) + lxml (XML/SVG parsing), stdlib `zipfile`, `heapq`; existing `pyArchimate.view.layout`
 
 <!-- MANUAL ADDITIONS START -->
 
@@ -89,5 +91,5 @@ these project-specific pairings matter enough to call out explicitly:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at `specs/020-deprecate-layout-options/plan.md`.
+at `specs/021-jarchi-layout-bridge/plan.md`.
 <!-- SPECKIT END -->
