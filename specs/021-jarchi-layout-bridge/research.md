@@ -283,7 +283,7 @@ cross-checked against `readers/_archireader_helpers.py`.
 **Consequence for the protocol**: no new field is needed. Two ordering rules and one
 connection rule are added to `data-model.md` (`ViewDescription`).
 
-## Spike results (2026-12-06-1)
+## Spike results (2026-12-06)
 [env] engine=com.oracle.truffle.js.scriptengine.GraalJSScriptEngine platform=macosx
 [env.jarchi] undefined archi=undefined
 [a.child_process.exec] typeof=undefined value=undefined

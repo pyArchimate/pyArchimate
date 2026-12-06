@@ -28,7 +28,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 **Purpose**: settle the open jArchi facts, then create the skeletons.
 
-- [X] T001 Spike in Archi (manual, blocking): write a throw-away script `scripts/jarchi/spike/spike.ajs` (not committed) that checks the items below. Record each outcome (✅/❌, plus the exact API used) under a new "## Spike results (2026-12-xx)" section in `specs/021-jarchi-layout-bridge/research.md`.
+- [X] T001 Spike in Archi (manual, blocking): write a throw-away script `scripts/jarchi/spike/spike.ajs` (not committed) that checks the items below. Record each outcome (✅/❌, plus the exact API used) under a new "## Spike results (2026-12-06)" section in `specs/021-jarchi-layout-bridge/research.md`.
   - (a) `Java.type("java.lang.ProcessBuilder")` can start `python3 -c "print(1)"` with stdin, stdout and stderr redirected to temp files from `java.nio.file.Files.createTempFile`, and `waitFor(5, TimeUnit.SECONDS)`.
   - (b) `.bounds` of a nested object is relative to its parent.
   - (c) After `deleteAllBendpoints()` + `addRelativeBendpoint({startX,startY,endX,endY}, i)`, saving the model gives the same `<bendpoint>` attributes.
