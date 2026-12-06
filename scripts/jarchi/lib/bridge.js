@@ -108,13 +108,17 @@ function pyaCheckViewResult(vr, collected) {
 function pyaGroupWarnings(warnings) {
     var groups = {}, order = [];
     warnings.forEach(function (w) {
-        var key = String(w).replace(/^auto_route( pass)?: /, "").replace(/\bid-[0-9a-f]+\b/g, "\u2026");
-        var id = (String(w).match(/\bid-[0-9a-f]+\b/) || [null])[0];
+        var key = String(w).replace(/^auto_route( pass)?: /, "").replace(/\bid-[A-Za-z0-9_-]+/g, "\u2026");
+        var id = (String(w).match(/\bid-[A-Za-z0-9_-]+/) || [null])[0];
         if (!groups[key]) { groups[key] = {}; order.push(key); }
         if (id) groups[key][id] = true; else groups[key]["_"] = true;
     });
     return order.map(function (key) {
         var n = Object.keys(groups[key]).length;
+        if (key === "connection \u2026 routed with node clearance relaxed to 0") {
+            return "note: " + n + " connection" + (n > 1 ? "s run" : " runs") +
+                " close to other boxes (little free space around them)";
+        }
         if (key.indexOf("connection \u2026 ") === 0) {
             return "note: " + n + " connection" + (n > 1 ? "s" : "") + key.substring("connection \u2026".length);
         }
