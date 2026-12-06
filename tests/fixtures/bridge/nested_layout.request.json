@@ -1,0 +1,137 @@
+{
+  "protocol": 1,
+  "operation": "layout",
+  "settings": {
+    "spacing": 60,
+    "layer_direction": "vertical",
+    "default_size": {
+      "width": 140,
+      "height": 60
+    }
+  },
+  "views": [
+    {
+      "id": "view-2",
+      "name": "Nested",
+      "nodes": [
+        {
+          "id": "dn-group",
+          "kind": "group",
+          "element_id": null,
+          "element_type": null,
+          "name": "Front office",
+          "parent": null,
+          "bounds": {
+            "x": 20,
+            "y": 20,
+            "width": 400,
+            "height": 200
+          }
+        },
+        {
+          "id": "dn-a",
+          "kind": "element",
+          "element_id": "el-a",
+          "element_type": "business-role",
+          "name": "Clerk",
+          "parent": "dn-group",
+          "bounds": {
+            "x": 20,
+            "y": 30,
+            "width": 120,
+            "height": 55
+          }
+        },
+        {
+          "id": "dn-b",
+          "kind": "element",
+          "element_id": "el-b",
+          "element_type": "business-process",
+          "name": "Handle order",
+          "parent": "dn-group",
+          "bounds": {
+            "x": 200,
+            "y": 30,
+            "width": -1,
+            "height": -1
+          }
+        },
+        {
+          "id": "dn-c",
+          "kind": "element",
+          "element_id": "el-c",
+          "element_type": "application-service",
+          "name": "Order API",
+          "parent": null,
+          "bounds": {
+            "x": 30,
+            "y": 40,
+            "width": 120,
+            "height": 55
+          }
+        },
+        {
+          "id": "dn-note",
+          "kind": "note",
+          "element_id": null,
+          "element_type": null,
+          "name": "Draft",
+          "parent": null,
+          "bounds": {
+            "x": 500,
+            "y": 20,
+            "width": 185,
+            "height": 80
+          }
+        },
+        {
+          "id": "dn-ref",
+          "kind": "reference",
+          "element_id": null,
+          "element_type": null,
+          "name": "Overview",
+          "parent": null,
+          "bounds": {
+            "x": 500,
+            "y": 150,
+            "width": 120,
+            "height": 55
+          }
+        }
+      ],
+      "connections": [
+        {
+          "id": "dc-1",
+          "source": "dn-a",
+          "target": "dn-b",
+          "relationship_id": "rel-1",
+          "relationship_type": "assignment-relationship",
+          "bendpoints": []
+        },
+        {
+          "id": "dc-2",
+          "source": "dn-c",
+          "target": "dn-b",
+          "relationship_id": "rel-2",
+          "relationship_type": "serving-relationship",
+          "bendpoints": [
+            {
+              "startX": 0,
+              "startY": 100,
+              "endX": -170,
+              "endY": 0
+            }
+          ]
+        },
+        {
+          "id": "dc-3",
+          "source": "dn-note",
+          "target": "dn-c",
+          "relationship_id": null,
+          "relationship_type": null,
+          "bendpoints": []
+        }
+      ]
+    }
+  ]
+}

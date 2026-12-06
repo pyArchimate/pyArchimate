@@ -50,3 +50,6 @@ temp/
 
 # wiki-librarian local semantic index
 index.sqlite
+
+# feature 021: throw-away jArchi spike scripts
+scripts/jarchi/spike/

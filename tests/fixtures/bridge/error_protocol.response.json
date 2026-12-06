@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "pyarchimate_version": "2.5.0",
+  "operation": "route",
+  "status": "error",
+  "error": {
+    "code": "PROTOCOL_MISMATCH",
+    "message": "Unsupported protocol 2; this pyArchimate supports protocol 1",
+    "details": {
+      "supported": [
+        1
+      ]
+    }
+  },
+  "views": []
+}

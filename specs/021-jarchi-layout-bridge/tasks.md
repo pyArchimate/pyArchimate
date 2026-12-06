@@ -28,7 +28,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 **Purpose**: settle the open jArchi facts, then create the skeletons.
 
-- [ ] T001 Spike in Archi (manual, blocking): write a throw-away script `scripts/jarchi/spike/spike.ajs` (not committed) that checks the items below. Record each outcome (✅/❌, plus the exact API used) under a new "## Spike results (2026-12-xx)" section in `specs/021-jarchi-layout-bridge/research.md`.
+- [X] T001 Spike in Archi (manual, blocking): write a throw-away script `scripts/jarchi/spike/spike.ajs` (not committed) that checks the items below. Record each outcome (✅/❌, plus the exact API used) under a new "## Spike results (2026-12-xx)" section in `specs/021-jarchi-layout-bridge/research.md`.
   - (a) `Java.type("java.lang.ProcessBuilder")` can start `python3 -c "print(1)"` with stdin, stdout and stderr redirected to temp files from `java.nio.file.Files.createTempFile`, and `waitFor(5, TimeUnit.SECONDS)`.
   - (b) `.bounds` of a nested object is relative to its parent.
   - (c) After `deleteAllBendpoints()` + `addRelativeBendpoint({startX,startY,endX,endY}, i)`, saving the model gives the same `<bendpoint>` attributes.
@@ -37,10 +37,10 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - (f) What `width`/`height` return for a default-size object (expect `-1`), and whether Archi's default figure size preference can be read through Java interop (record the exact class and preference keys).
   - (g) How a read-only or locked model or view shows up in jArchi (for example a model under a collaboration plugin, or a read-only file), and what an attempted change does there.
   - If (d) fails, stop and run `/speckit.clarify` on FR-004 before Phase 3.
-- [ ] T002 Create the package skeleton `src/pyArchimate/bridge/__init__.py`, with a module docstring and `PROTOCOL_VERSION = 1` only, plus empty modules `src/pyArchimate/bridge/protocol.py`, `type_names.py`, `view_builder.py`, `result_extractor.py`, `__main__.py`.
-- [ ] T003 [P] Create the test folders `tests/unit/bridge/`, `tests/contract/` and `tests/fixtures/bridge/`, and the helper module `tests/helpers/bridge_request.py`. Create `tests/helpers/` if it is missing, and mirror the existing `tests/unit/helpers/` layout (no `__init__.py` unless sibling folders have one).
-- [ ] T004 [P] Add `jsonschema` as a dev dependency: `poetry add --group dev jsonschema`, which updates `pyproject.toml` and `poetry.lock`.
-- [ ] T005 [P] Create the script skeleton `scripts/jarchi/` with empty `lib/bridge.js`, `pyarchimate-settings.js` and `README.md`. Add a `scripts/jarchi/spike/` entry to `.gitignore`.
+- [X] T002 Create the package skeleton `src/pyArchimate/bridge/__init__.py`, with a module docstring and `PROTOCOL_VERSION = 1` only, plus empty modules `src/pyArchimate/bridge/protocol.py`, `type_names.py`, `view_builder.py`, `result_extractor.py`, `__main__.py`.
+- [X] T003 [P] Create the test folders `tests/unit/bridge/`, `tests/contract/` and `tests/fixtures/bridge/`, and the helper module `tests/helpers/bridge_request.py`. Create `tests/helpers/` if it is missing, and mirror the existing `tests/unit/helpers/` layout (no `__init__.py` unless sibling folders have one).
+- [X] T004 [P] Add `jsonschema` as a dev dependency: `poetry add --group dev jsonschema`, which updates `pyproject.toml` and `poetry.lock`.
+- [X] T005 [P] Create the script skeleton `scripts/jarchi/` with empty `lib/bridge.js`, `pyarchimate-settings.js` and `README.md`. Add a `scripts/jarchi/spike/` entry to `.gitignore`.
 
 ---
 
@@ -52,11 +52,11 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 ### Inventory (research R-11)
 
-- [ ] T006 List every attribute that `src/pyArchimate/view/layout/` (`apply_layout`, `auto_layout`, `auto_route` and the helpers they call) reads from `View`, `Node`, `Connection` and the concepts they reference: grep for attribute access and `getattr` on those objects. For each attribute, record in `specs/021-jarchi-layout-bridge/research.md` §R-11 a table row "attribute | read where | carried by (request field) / not needed because …". Add any missing field to `data-model.md`, `contracts/bridge-protocol.schema.json` and the T013 dataclasses before T013 starts. Set R-11's status to DONE.
+- [X] T006 List every attribute that `src/pyArchimate/view/layout/` (`apply_layout`, `auto_layout`, `auto_route` and the helpers they call) reads from `View`, `Node`, `Connection` and the concepts they reference: grep for attribute access and `getattr` on those objects. For each attribute, record in `specs/021-jarchi-layout-bridge/research.md` §R-11 a table row "attribute | read where | carried by (request field) / not needed because …". Add any missing field to `data-model.md`, `contracts/bridge-protocol.schema.json` and the T013 dataclasses before T013 starts. Set R-11's status to DONE.
 
 ### Tests first
 
-- [ ] T007 [P] Write `tests/unit/helpers/test_diagram_bendpoints.py`:
+- [X] T007 [P] Write `tests/unit/helpers/test_diagram_bendpoints.py`:
   - `reference_point(node)` equals `(x + w//2, y + h//2)`, also for odd sizes;
   - `round_offset` rounds half away from zero (±0.5, ±1.5, 0);
   - `encode_bendpoint(point, src, tgt)` returns `{startX,startY,endX,endY}` ints;
@@ -64,7 +64,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - decoding with missing attributes matches `_archireader_helpers` today.
 
   Must fail (functions not yet in `helpers/diagram.py`).
-- [ ] T008 [P] Write `tests/unit/bridge/test_protocol.py`:
+- [X] T008 [P] Write `tests/unit/bridge/test_protocol.py`:
   - a valid minimal request parses;
   - a missing `views` gives `BAD_REQUEST`;
   - `protocol: 2` gives `PROTOCOL_MISMATCH` with `details.supported == [1]`;
@@ -73,21 +73,21 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - duplicate node ids in a view give a view-level `INVALID_VIEW`, not a request error;
   - `default_size` defaults to 120×55, and `{width: 0}` gives `INVALID_SETTING`;
   - `to_dict()` of a response contains every field required by `#/$defs/response`.
-- [ ] T009 [P] Write `tests/unit/bridge/test_type_names.py`:
+- [X] T009 [P] Write `tests/unit/bridge/test_type_names.py`:
   - every `ArchiType` element type round-trips through `to_jarchi()`/`from_jarchi()` (`BusinessActor` ⇄ `business-actor`, `ApplicationComponent` ⇄ `application-component`);
   - every relationship type round-trips (`Serving` ⇄ `serving-relationship`, `Influence` ⇄ `influence-relationship`);
   - `junction` maps to the junction type;
   - an unknown name raises `ValueError` naming it.
-- [ ] T010 [P] Write `tests/contract/test_bridge_schema.py`:
+- [X] T010 [P] Write `tests/contract/test_bridge_schema.py`:
   - load `specs/021-jarchi-layout-bridge/contracts/bridge-protocol.schema.json`;
   - validate every `tests/fixtures/bridge/*.request.json` against `#/$defs/request` and every `*.response.json` against `#/$defs/response`;
   - check that `protocol.PROTOCOL_VERSION` equals the schema's `const`.
 
 ### Implementation
 
-- [ ] T011 Move `_reference_point` and `_round_offset` from `src/pyArchimate/writers/archiWriter.py`, plus the bendpoint decoding and `_reference_point` from `src/pyArchimate/readers/_archireader_helpers.py`, into public functions `reference_point`, `round_offset`, `encode_bendpoint`, `decode_bendpoint` in `src/pyArchimate/helpers/diagram.py`. Make the reader and the writer import them. The behaviour must stay identical: T007 and the existing suites `tests/unit/readers`, `tests/integration/test_layout_round_trip.py` and `tests/integration/test_routing_corpus.py` all pass.
-- [ ] T012 [P] Implement `src/pyArchimate/bridge/type_names.py`: build the kebab-case ⇄ `ArchiType` maps from the `ArchiType` enum (PascalCase → kebab; relationships get the `-relationship` suffix). Passes T009.
-- [ ] T013 Implement `src/pyArchimate/bridge/protocol.py`:
+- [X] T011 Move `_reference_point` and `_round_offset` from `src/pyArchimate/writers/archiWriter.py`, plus the bendpoint decoding and `_reference_point` from `src/pyArchimate/readers/_archireader_helpers.py`, into public functions `reference_point`, `round_offset`, `encode_bendpoint`, `decode_bendpoint` in `src/pyArchimate/helpers/diagram.py`. Make the reader and the writer import them. The behaviour must stay identical: T007 and the existing suites `tests/unit/readers`, `tests/integration/test_layout_round_trip.py` and `tests/integration/test_routing_corpus.py` all pass.
+- [X] T012 [P] Implement `src/pyArchimate/bridge/type_names.py`: build the kebab-case ⇄ `ArchiType` maps from the `ArchiType` enum (PascalCase → kebab; relationships get the `-relationship` suffix). Passes T009.
+- [X] T013 Implement `src/pyArchimate/bridge/protocol.py`:
   - frozen dataclasses `Settings`, `Bounds`, `Bendpoint`, `NodeDescription`, `ConnectionDescription`, `ViewDescription`, `BridgeRequest`, `NodeResult`, `ConnectionResult`, `ViewResult`, `BridgeResponse`, `BridgeError`, all as in data-model.md;
   - `BridgeRequest.from_dict()`, which raises a `BridgeRequestError(code, message, details)`;
   - `Settings.to_layout_config()` and `to_routing_config()`;
@@ -95,7 +95,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - error-code constants.
 
   Passes T008.
-- [ ] T014 [P] Add the golden fixtures `tests/fixtures/bridge/minimal_route.request.json` (2 elements, 1 connection), `nested_layout.request.json` (group > 2 elements, plus a note, a diagram reference and 2 connections; one `-1` size; `settings.default_size` 140×60) and a hand-written `error_protocol.response.json`. Passes T010.
+- [X] T014 [P] Add the golden fixtures `tests/fixtures/bridge/minimal_route.request.json` (2 elements, 1 connection), `nested_layout.request.json` (group > 2 elements, plus a note, a diagram reference and 2 connections; one `-1` size; `settings.default_size` 140×60) and a hand-written `error_protocol.response.json`. Passes T010.
 
 **Checkpoint**: `poetry run pytest tests/unit/helpers tests/unit/bridge tests/contract tests/unit/readers tests/integration/test_layout_round_trip.py` is green.
 
@@ -111,7 +111,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 ### Tests for User Story 1 ⚠️ write first, must fail
 
-- [ ] T015 [P] [US1] Write `tests/helpers/bridge_request.py::to_request(view, operation, settings=None)`, which builds a protocol request from a pyArchimate `View` exactly as `lib/bridge.js` will:
+- [X] T015 [P] [US1] Write `tests/helpers/bridge_request.py::to_request(view, operation, settings=None)`, which builds a protocol request from a pyArchimate `View` exactly as `lib/bridge.js` will:
   - parent-relative `bounds` via `rx`/`ry`;
   - kinds Element→element, Container→group, Label→note, Model→reference;
   - kebab type names;
@@ -119,27 +119,27 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - parents before children.
 
   Add a self-test in `tests/unit/bridge/test_bridge_request_helper.py`: it round-trips `examples/ecommerce.archimate` views, and node and connection counts match.
-- [ ] T016 [P] [US1] Write `tests/unit/bridge/test_view_builder.py`:
+- [X] T016 [P] [US1] Write `tests/unit/bridge/test_view_builder.py`:
   - `build_view(ViewDescription)` returns a `View` whose nodes have absolute `x, y` equal to the parent `x` + the relative `x`;
   - a `-1` width/height becomes `settings.default_size` (120×55 when the setting is absent);
   - each kind maps to the right `node_type`;
   - elements and relationships exist in the model with the right types;
   - a connection without `relationship_id`, or whose `source`/`target` is a connection id, is not added and is listed in `skipped_connections` with reasons `"no relationship"` / `"attached to a connection"`;
   - an unknown parent or type raises `InvalidViewError`.
-- [ ] T017 [P] [US1] Write `tests/unit/bridge/test_result_extractor.py`:
+- [X] T017 [P] [US1] Write `tests/unit/bridge/test_result_extractor.py`:
   - for `operation="route"`, `extract(view, original, "route")` returns `nodes == []`;
   - connection bendpoints equal what `archiWriter._write_connection` writes for the same view (parse the written XML);
   - a connection whose path did not change is omitted;
   - status is `unchanged` when nothing differs and `updated` otherwise;
   - `warnings` and `metrics` are copied from `LayoutResult`.
-- [ ] T018 [P] [US1] Write `tests/integration/test_bridge_parity.py::test_route_parity`. For each view from `routing_corpus.random_layered_views()` + `ecommerce_views()`:
+- [X] T018 [P] [US1] Write `tests/integration/test_bridge_parity.py::test_route_parity`. For each view from `routing_corpus.random_layered_views()` + `ecommerce_views()`:
   - (1) deep-copy the model;
   - (2) run `auto_route` directly on the copy;
   - (3) `run_request(to_request(original, "route"))`.
 
   Assert identical bendpoint offsets per connection id (SC-003), that no node is in the result (SC-002/FR-005), and that every route is orthogonal through the `validate_routing` helper. Also assert FR-007: the result's node and connection ids are a subset of the request's ids, and each result entry has only the keys `id` and `bounds` / `bendpoints`. Add the `--archi-saved`/`--original` pytest options in `tests/integration/conftest.py`. When both are given, compare the bendpoints of an Archi-saved file with direct `auto_route` on the original (quickstart §6.2). Otherwise skip that test.
-- [ ] T019 [US1] Add `test_route_idempotent` to `tests/integration/test_bridge_parity.py` (spec US1 scenario 3). For each corpus view: route through `run_request`, apply the returned bendpoints to the view (the same way `lib/bridge.js` does), build a new request from that view and route again. The second result must have `status == "unchanged"` and an empty `connections` list. If it fails because `auto_route` is not stable on its own output, record the measured drift and run `/speckit.clarify` on that scenario before T023 is closed.
-- [ ] T020 [P] [US1] Write `tests/integration/test_bridge_cli.py`:
+- [X] T019 [US1] Add `test_route_idempotent` to `tests/integration/test_bridge_parity.py` (spec US1 scenario 3). For each corpus view: route through `run_request`, apply the returned bendpoints to the view (the same way `lib/bridge.js` does), build a new request from that view and route again. The second result must have `status == "unchanged"` and an empty `connections` list. If it fails because `auto_route` is not stable on its own output, record the measured drift and run `/speckit.clarify` on that scenario before T023 is closed.
+- [X] T020 [P] [US1] Write `tests/integration/test_bridge_cli.py`:
   - `python -m pyArchimate.bridge version` exits 0 and prints JSON with `protocol == 1` and `operations`;
   - `run --in minimal_route.request.json` exits 0, stdout parses as JSON and validates against the schema, and stdout holds nothing but the JSON;
   - a non-JSON stdin exits 2 with `BAD_REQUEST`;
@@ -149,9 +149,9 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 ### Implementation for User Story 1
 
-- [ ] T021 [US1] Implement `src/pyArchimate/bridge/view_builder.py::build_view(desc) -> tuple[Model, View, list[SkippedConnection]]` (research R-6). Create the elements and relationships with `type_names.from_jarchi`. Add nodes parent-first through `View.add` / `Node.add`, using absolute coordinates. Preserve the original ids (`uuid=`) so the results map back. Passes T016.
-- [ ] T022 [US1] Implement `src/pyArchimate/bridge/result_extractor.py::extract(view, desc, operation, layout_result) -> ViewResult`. Bendpoints come from `helpers.diagram.encode_bendpoint` and `reference_point`; compare them with `desc` to drop unchanged connections. Return no node entries for `route`. Passes T017.
-- [ ] T023 [US1] Implement `src/pyArchimate/bridge/__init__.py::run_request(dict) -> dict`:
+- [X] T021 [US1] Implement `src/pyArchimate/bridge/view_builder.py::build_view(desc) -> tuple[Model, View, list[SkippedConnection]]` (research R-6). Create the elements and relationships with `type_names.from_jarchi`. Add nodes parent-first through `View.add` / `Node.add`, using absolute coordinates. Preserve the original ids (`uuid=`) so the results map back. Passes T016.
+- [X] T022 [US1] Implement `src/pyArchimate/bridge/result_extractor.py::extract(view, desc, operation, layout_result) -> ViewResult`. Bendpoints come from `helpers.diagram.encode_bendpoint` and `reference_point`; compare them with `desc` to drop unchanged connections. Return no node entries for `route`. Passes T017.
+- [X] T023 [US1] Implement `src/pyArchimate/bridge/__init__.py::run_request(dict) -> dict`:
   - parse with `protocol.BridgeRequest.from_dict` (request errors become `status:"error"`);
   - per view: build, then `auto_route(view, settings.to_routing_config())`, then extract;
   - catch per-view exceptions as `LAYOUT_FAILED`;
@@ -161,9 +161,9 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - never raise.
 
   Passes T018.
-- [ ] T024 [US1] Implement `src/pyArchimate/bridge/__main__.py` (argparse, the `run`/`version` subcommands, `--in`/`--out`, exit codes 0/2/3/64 per `contracts/cli.md`, logging to stderr only, stdout carries only the JSON). Register the console script `pyarchimate-bridge = "pyArchimate.bridge.__main__:main"` under `[project.scripts]` in `pyproject.toml`. Passes T020.
-- [ ] T025 [US1] Write `scripts/jarchi/pyarchimate-settings.js` with the variables of `contracts/jarchi-scripts.md` (`PYTHON`, `TIMEOUT_SECONDS`, `SPACING`, `LAYER_DIRECTION`, `ROUTING`, `KEEP_TEMP_FILES`, `ASK_BEFORE_RUN`) and their defaults, each with a one-line comment.
-- [ ] T026 [US1] Write `scripts/jarchi/lib/bridge.js`, keeping the pure helpers separate from the jArchi calls (plan Complexity Tracking):
+- [X] T024 [US1] Implement `src/pyArchimate/bridge/__main__.py` (argparse, the `run`/`version` subcommands, `--in`/`--out`, exit codes 0/2/3/64 per `contracts/cli.md`, logging to stderr only, stdout carries only the JSON). Register the console script `pyarchimate-bridge = "pyArchimate.bridge.__main__:main"` under `[project.scripts]` in `pyproject.toml`. Passes T020.
+- [X] T025 [US1] Write `scripts/jarchi/pyarchimate-settings.js` with the variables of `contracts/jarchi-scripts.md` (`PYTHON`, `TIMEOUT_SECONDS`, `SPACING`, `LAYER_DIRECTION`, `ROUTING`, `KEEP_TEMP_FILES`, `ASK_BEFORE_RUN`) and their defaults, each with a one-line comment.
+- [X] T026 [US1] Write `scripts/jarchi/lib/bridge.js`, keeping the pure helpers separate from the jArchi calls (plan Complexity Tracking):
   - `collectView(view)`: nodes parent-first, raw `.bounds`, `kind` from the jArchi type, element id and type, connection source, target, relationship and `relativeBendpoints`;
   - `checkWritable(views)`: read-only or locked detection as established in T001(g); such views are reported `failed` ("model is read-only") and never sent;
   - `readDefaultSize()`: Archi's default figure size through Java interop as established in T001(f), or `null` (the bridge default then applies); sent as `settings.default_size`;
@@ -175,8 +175,8 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - `runBridge(operation)`, which ties them together: selection limited to a single view for now (multi-view in US3), and nothing applied unless validation passes (FR-009).
 
   Use the messages of the contract's message table.
-- [ ] T027 [US1] Write `scripts/jarchi/pyArchimate Auto-Route.ajs` (header comment with name, purpose, requirements; `load(__DIR__ + "pyarchimate-settings.js")`; `load(__DIR__ + "lib/bridge.js")`; `runBridge("route")`).
-- [ ] T028 [US1] Manual acceptance in Archi, quickstart §6 steps 1, 2 and 4 (route-only failure paths), on `examples/ecommerce.archimate`. Record the results (date, Archi/jArchi versions, OS, pass/fail per step) in `specs/021-jarchi-layout-bridge/acceptance.md`.
+- [X] T027 [US1] Write `scripts/jarchi/pyArchimate Auto-Route.ajs` (header comment with name, purpose, requirements; `load(__DIR__ + "pyarchimate-settings.js")`; `load(__DIR__ + "lib/bridge.js")`; `runBridge("route")`).
+- [X] T028 [US1] Manual acceptance in Archi, quickstart §6 steps 1, 2 and 4 (route-only failure paths), on `examples/ecommerce.archimate`. Record the results (date, Archi/jArchi versions, OS, pass/fail per step) in `specs/021-jarchi-layout-bridge/acceptance.md`.
 
 **Checkpoint**: MVP. Auto-route works end to end; `pytest tests/unit/bridge tests/integration/test_bridge_parity.py tests/integration/test_bridge_cli.py` is green.
 
@@ -190,11 +190,11 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 ### Tests for User Story 2 ⚠️ write first
 
-- [ ] T029 [P] [US2] Extend `tests/unit/bridge/test_result_extractor.py`:
+- [X] T029 [P] [US2] Extend `tests/unit/bridge/test_result_extractor.py`:
   - for `operation="layout"`, the node bounds are parent-relative ints with explicit width and height (no `-1`);
   - only changed nodes are listed;
   - parents come before children in `nodes`.
-- [ ] T030 [P] [US2] Add `test_layout_parity` to `tests/integration/test_bridge_parity.py`. On each corpus view plus the nested fixture `nested_layout.request.json`, the bridge result equals `apply_layout` on a copy (parent-relative bounds per node id, bendpoints per connection id), with:
+- [X] T030 [P] [US2] Add `test_layout_parity` to `tests/integration/test_bridge_parity.py`. On each corpus view plus the nested fixture `nested_layout.request.json`, the bridge result equals `apply_layout` on a copy (parent-relative bounds per node id, bendpoints per connection id), with:
   - 0 overlapping sibling pairs (SC-004), counting notes, groups and diagram references as nodes like any other (spec US2 scenario 3);
   - every child inside its parent;
   - notes, groups and references kept on the view (present in the result or unchanged);
@@ -202,8 +202,8 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 ### Implementation for User Story 2
 
-- [ ] T031 [US2] Add the `layout` operation to `src/pyArchimate/bridge/__init__.py::run_request`, calling `apply_layout(view, settings.to_layout_config())`. In `result_extractor.py`, emit node bounds using `Node.rx`/`ry`/`w`/`h`, parent-first and only for changed nodes. Passes T029 and T030.
-- [ ] T032 [US2] Add `applyBounds(view, viewResult)` to `scripts/jarchi/lib/bridge.js`: assign `.bounds` parent-first, before `applyRoutes`. Write `scripts/jarchi/pyArchimate Auto-Layout.ajs` (same shape as T027, `runBridge("layout")`).
+- [X] T031 [US2] Add the `layout` operation to `src/pyArchimate/bridge/__init__.py::run_request`, calling `apply_layout(view, settings.to_layout_config())`. In `result_extractor.py`, emit node bounds using `Node.rx`/`ry`/`w`/`h`, parent-first and only for changed nodes. Passes T029 and T030.
+- [X] T032 [US2] Add `applyBounds(view, viewResult)` to `scripts/jarchi/lib/bridge.js`: assign `.bounds` parent-first, before `applyRoutes`. Write `scripts/jarchi/pyArchimate Auto-Layout.ajs` (same shape as T027, `runBridge("layout")`).
 - [ ] T033 [US2] Manual acceptance, quickstart §6 steps 3 and 5, on `examples/ecommerce.archimate` and `tests/fixtures/myModel.archimate`. For step 5 (SC-005, end to end in Archi), time Auto-Route and Auto-Layout from script start to redrawn diagram on a 100-node view generated with the `routing_corpus` generator and written with `Model.write`, and on a 500-node view. Append the results (timings, machine, OS) to `specs/021-jarchi-layout-bridge/acceptance.md`.
 
 **Checkpoint**: US1 and US2 both work on their own.
@@ -216,12 +216,12 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 **Independent Test**: a request with 3 views (one empty, one with an invalid parent) returns `updated`, `skipped`, `failed` in request order. In Archi, select 3 views and see the summary.
 
-- [ ] T034 [P] [US3] Write `tests/unit/bridge/test_run_request_multi.py`:
+- [X] T034 [P] [US3] Write `tests/unit/bridge/test_run_request_multi.py`:
   - three views (valid, empty, invalid parent) return statuses `updated|unchanged`, `skipped` (reason `"view is empty"`), `failed` (`INVALID_VIEW`), in request order;
   - the valid view's result is identical to a single-view request (no cross-view state);
   - duplicate view ids give `BAD_REQUEST`.
-- [ ] T035 [US3] Make `src/pyArchimate/bridge/__init__.py::run_request` isolate views: each gets its own `Model`, exceptions are caught per view, and duplicate view ids are rejected. Passes T034.
-- [ ] T036 [US3] Add `resolveViews(selection)` to `scripts/jarchi/lib/bridge.js` (research R-8 as confirmed in T001):
+- [X] T035 [US3] Make `src/pyArchimate/bridge/__init__.py::run_request` isolate views: each gets its own `Model`, exceptions are caught per view, and duplicate view ids are rejected. Passes T034.
+- [X] T036 [US3] Add `resolveViews(selection)` to `scripts/jarchi/lib/bridge.js` (research R-8 as confirmed in T001):
   - a view gives itself;
   - a diagram object gives `.view`;
   - a folder gives every `archimate-diagram-model` inside it;
@@ -236,20 +236,20 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 ## Phase 6: User Story 4 – Adjust the main settings before running (Priority: P3)
 
-**Goal**: spacing and layer direction (plus the routing options) can be set and are validated before anything changes. Defaults apply when nothing is set.
+**Goal**: grid size (the space between nodes, research R-12) and layer direction (plus the routing options) can be set and are validated before anything changes. Defaults apply when nothing is set.
 
-**Independent Test**: two runs with `SPACING` 50 and 120 give different node gaps. `SPACING = -1` is refused with a message, and the model is unchanged.
+**Independent Test**: two runs with `GRID_SIZE` 80 and 120 give different node gaps. `GRID_SIZE = -1` is refused with a message, and the model is unchanged.
 
-- [ ] T038 [P] [US4] Add `test_settings_effect` to `tests/integration/test_bridge_parity.py`:
-  - a layout with `spacing: 120` gives a larger minimum sibling gap than `spacing: 50` on the same corpus view;
+- [X] T038 [P] [US4] Add `test_settings_effect` to `tests/integration/test_bridge_parity.py`:
+  - a layout with `grid_size: 120` gives a larger minimum sibling gap than `grid_size: 80` on the same corpus view (R-12: `spacing` is not read by `apply_layout`; sending it gives a warning);
   - `layer_direction: "horizontal"` matches direct `apply_layout(LayoutConfig(layer_direction="horizontal"))`;
   - `routing.reduce_crossings: false` matches direct `auto_route(RoutingConfig(reduce_crossings=False))`.
-- [ ] T039 [US4] Check that `Settings.to_layout_config()` and `to_routing_config()` in `src/pyArchimate/bridge/protocol.py` pass `grid_size`, `margin` and every routing key through, with no silent drop. Fix anything T038 exposes.
-- [ ] T040 [US4] Add `validateSettings()` to `scripts/jarchi/lib/bridge.js`:
+- [X] T039 [US4] Check that `Settings.to_layout_config()` and `to_routing_config()` in `src/pyArchimate/bridge/protocol.py` pass `grid_size`, `margin` and every routing key through, with no silent drop. Fix anything T038 exposes.
+- [X] T040 [US4] Add `validateSettings()` to `scripts/jarchi/lib/bridge.js`:
   - checks types and ranges against the schema `settings` definition;
   - stops with an "Invalid setting" message before `findPython()`;
-  - offers an optional `ASK_BEFORE_RUN` flow: `window.prompt` for spacing and direction, prefilled with the current values; Cancel exits with no change.
-- [ ] T041 [US4] Manual acceptance, quickstart §6 step 4 (`SPACING = -1`, a bad `PYTHON`, a tiny `TIMEOUT_SECONDS`) and every other spec edge case: no selection, empty view, read-only or locked model (as found in T001(g)), connection drawn from a note or attached to another connection. Each must leave the model unchanged (no new Undo entry) and name the cause (SC-006). Append the results to `acceptance.md`.
+  - offers an optional `ASK_BEFORE_RUN` flow: `window.prompt` for grid size and direction, prefilled with the current values; Cancel exits with no change.
+- [ ] T041 [US4] Manual acceptance, quickstart §6 step 4 (`GRID_SIZE = -1`, a bad `PYTHON`, a tiny `TIMEOUT_SECONDS`) and every other spec edge case: no selection, empty view, read-only or locked model (as found in T001(g)), connection drawn from a note or attached to another connection. Each must leave the model unchanged (no new Undo entry) and name the cause (SC-006). Append the results to `acceptance.md`.
 
 ---
 
@@ -271,7 +271,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 - [ ] T043 [P] Write `examples/jarchi/make_getting_started_model.py`, which writes `examples/jarchi/getting-started.archimate` (commit both). Use fixed ids, no randomness or a fixed seed, and element names an architect recognises (an online-shop example, consistent with `examples/ecommerce.archimate`). The model has two views:
   - "1 – Tidy my connections": about 12 elements on 3 layers (Business, Application, Technology) placed tidily by hand, one group with 2 nested elements, and about 15 relationships drawn as straight diagonal lines that cross each other and pass through boxes. This is the Auto-Route example: the placement is good, the connections are not.
   - "2 – Arrange this mess": the same kind of content with overlapping nodes piled near the top-left, plus a note and a group. This is the Auto-Layout example.
-- [ ] T044 Write `examples/jarchi/render_getting_started.py`, which renders 4 illustrations with pyArchimate's SVG export into `docs/_static/jarchi/`: `01-route-before.svg`, `02-route-after.svg` (via `auto_route`), `03-layout-before.svg` and `04-layout-after.svg` (via `apply_layout`). Add a fifth image, `05-layout-spacing-120.svg`, for the settings section. Commit the SVGs. Use the direct calls rather than the bridge: the parity tests (T018, T030) guarantee the same result.
+- [ ] T044 Write `examples/jarchi/render_getting_started.py`, which renders 4 illustrations with pyArchimate's SVG export into `docs/_static/jarchi/`: `01-route-before.svg`, `02-route-after.svg` (via `auto_route`), `03-layout-before.svg` and `04-layout-after.svg` (via `apply_layout`). Add a fifth image, `05-layout-grid-120.svg`, for the settings section. Commit the SVGs. Use the direct calls rather than the bridge: the parity tests (T018, T030) guarantee the same result.
 - [ ] T045 Write `docs/guides/jarchi-getting-started.rst`, aimed at Archi users who are not Python users. Plain language, one action per numbered step, every OS difference in a three-way macOS / Windows / Linux block. Sections:
   1. **What you will get**: the before/after images from T044, side by side, with one sentence each.
   2. **Check what you have**: Archi ≥ 5.8 (*Help → About*); jArchi ≥ 1.12 (how to install it from the Archi plug-in page, with a link); Python 3.11–3.14 (`python3 --version` / `py --version`, with a link to python.org when it is missing).
@@ -279,7 +279,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   4. **Install the two scripts**: where to download `scripts/jarchi/` (release asset or repository); where Archi's scripts folder is (*Preferences → Scripting*); copying the folder; setting `PYTHON` in `pyarchimate-settings.js` (show the edited line for each OS); refreshing the Scripts Manager (screenshot).
   5. **Example 1 – tidy the connections of a view**: download the example model (`:download:` link to `examples/jarchi/getting-started.archimate`), open view 1, select it, double-click *pyArchimate Auto-Route*, read the console report (the real output, pasted), compare with the image, use *Edit → Undo* and *Redo* to compare before and after.
   6. **Example 2 – arrange a whole view**: the same steps for view 2 with *pyArchimate Auto-Layout*, pointing out that nested elements stayed in their group and the note was kept.
-  7. **Make it yours**: run on your own views; process several views or a folder at once; change `SPACING` (50 → 120, with `05-layout-spacing-120.svg`) and `LAYER_DIRECTION`; `ASK_BEFORE_RUN`.
+  7. **Make it yours**: run on your own views; process several views or a folder at once; change `GRID_SIZE` (80 → 120, with `05-layout-grid-120.svg`) and `LAYER_DIRECTION`; `ASK_BEFORE_RUN`.
   8. **If something goes wrong**: the three most common messages (Python not found, version too old, timeout) with their fix, then a link to the full guide `docs/guides/jarchi.rst` for the rest.
 
   Add `guides/jarchi-getting-started` to the *Basic Usage* toctree in `docs/index.rst`, right after `getting-started`. Add a short "Using Archi? Start here" note at the top of `docs/getting-started.rst` that links to it. Check that `make -C docs html` builds without new warnings.

@@ -163,8 +163,10 @@ read from `.archimate` files.
 
 **Connections the bridge does not route**:
 - Connections without a relationship (note/group connectors) are dropped by today's reader,
-  `_parse_connection` (FR-008 parity).
-- So are connection-to-connection links, which pyArchimate cannot represent.
+  `_parse_connection`; the builder drops them too (FR-008 parity).
+- Connections attached to another connection: the builder mirrors the reader (loads those
+  whose target is a connection, drops those whose source is one; corrected by R-11). Neither
+  kind is routed.
 - Both are returned as `skipped` with a reason and left untouched by the script (spec edge
   case).
 - Their end nodes are still obstacles.
@@ -175,7 +177,7 @@ read from `.archimate` files.
 
 **Decision**:
 - A user settings file `scripts/jarchi/pyarchimate-settings.js` holds `PYTHON` (absolute
-  path recommended), `TIMEOUT_SECONDS` (default 120), `SPACING`, `LAYER_DIRECTION` and
+  path recommended), `TIMEOUT_SECONDS` (default 300, R-13), `GRID_SIZE` (R-12), `LAYER_DIRECTION` and
   `KEEP_TEMP_FILES`.
 - If `PYTHON` is empty, the script tries `python3`, then `py -3` (Windows), then `python`.
   It picks the first that answers `-m pyArchimate.bridge version` with a compatible protocol.
@@ -257,4 +259,99 @@ gives layout and routing the same inputs as a view read from the `.archimate` fi
 parity tests compare against rebuilt views, so a missing input (node order, label text,
 `nested_rel_type`, fonts, …) could pass the tests and still give different results in Archi.
 
-**Status**: OPEN, to be filled by the inventory task in Phase 2 of `tasks.md`.
+**Status**: DONE (T006, 2026-12-06). Inventory taken with a grep for attribute access and
+`getattr` in `src/pyArchimate/view/layout/` (excluding `export/`, which only renders SVG),
+cross-checked against `readers/_archireader_helpers.py`.
+
+| Attribute read | Read where | Carried by / not needed because |
+|---|---|---|
+| `view.nodes`, `view.nodes_dict`, `node.nodes`, `node.nodes_dict` (nesting) | `auto_layout`, `auto_route` (`_collect_all_nodes`), `validation._iter_nodes` | `NodeDescription.parent` |
+| **order** of `view.nodes` / `nodes_dict` | grid assignment ties (`layout_engine.assign_grid_cells`), routing order | Request order. Must be Archi's document order: depth-first pre-order of the view's children, as `get_node` reads them. The script collects with a recursive `children()` walk; the builder adds nodes in request order. |
+| `node.uuid` (`id` fallback) | everywhere (keys, tie-breaks) | `NodeDescription.id` (passed as `uuid=`) |
+| `node.x`, `y`, `w`, `h`, `cx`, `cy`, `archi_reference_point` | layout, obstacle map, anchors, bendpoint encoding | `NodeDescription.bounds` (parent-relative → absolute as `_parse_node_attributes` does); `-1` → `settings.default_size` (**differs from the reader**, which keeps `-1`; no corpus file has `-1` sizes, so parity is unaffected) |
+| `node.type` (= concept type for `Element` nodes, else `None`) | `layout_engine` layer priority, hierarchical/force-directed algorithms, `validation._is_junction_type` | `NodeDescription.element_type` → `ArchiType` on the model element |
+| `node.name` | `validation` messages only | `NodeDescription.name` (cosmetic) |
+| `node.cat` / `node_type` | `Node.type` (only `Element` has a type) | `NodeDescription.kind` |
+| `view.conns` and its **order** | `auto_route` (routing order, penalties on cells used by earlier routes) | Request order. Must be Archi's document order: for each node in pre-order, its source connections in order (`get_connection`). The script uses `outRels()` per diagram object in the same walk. |
+| `conn.uuid` | routing keys, anchors, fan ordering | `ConnectionDescription.id` |
+| `conn._source`, `conn._target` (node **or connection** uuid) | routing endpoints | `ConnectionDescription.source/target`. A connection whose **target** is a connection is loaded by the reader (`conns_dict`), so the builder loads it too (parity). A connection whose **source** is a connection is stored by Archi inside that connection's element, which `get_connection` never visits, so the builder drops it too. Both are reported as skipped ("attached to a connection") and never get bendpoints. |
+| `conn.bendpoints` | `validation` only (and the unchanged check) | `ConnectionDescription.bendpoints` (decoded with `decode_bendpoint`) |
+| `conn.type` (relationship type) | not read by layout/routing (export only) | `ConnectionDescription.relationship_type`, used only to build the model relationship |
+| fonts, colours, label expressions, `text_position`, properties, documentation | `export/` (SVG) only | not needed: geometry is independent of styling |
+| `nested_rel_type` | `View.add`/`Node.add` when creating nested relationships, not read by layout/routing | not needed: the bridge never creates relationships beyond those in the request |
+
+**Consequence for the protocol**: no new field is needed. Two ordering rules and one
+connection rule are added to `data-model.md` (`ViewDescription`).
+
+## Spike results (2026-12-06-1)
+[env] engine=com.oracle.truffle.js.scriptengine.GraalJSScriptEngine platform=macosx
+[env.jarchi] undefined archi=undefined
+[a.child_process.exec] typeof=undefined value=undefined
+[a.ProcessBuilder] exit=0 ms=43 stdout={"echo": {"hello": "\u00e9"}, "exe": "/Library/Developer/CommandLineTools/usr/bin/python3", "ver": "3.9.6"} stderr=stderr-ok utf8_roundtrip=true
+[a.timeout_kill] finished=false (expect false) alive_after_kill=true
+Script Error: javax.script.ScriptException: org.graalvm.polyglot.PolyglotException: TypeError: invokeMember (map) on com.archimatetool.script.dom.model.Selection@5a438c0a failed due to: Unknown identifier: map
+
+**Interpretation of run 1** (macOS, GraalJS):
+
+| Item | Outcome |
+|---|---|
+| (a) ProcessBuilder via `Java.type`, temp-file redirection, `waitFor` | ✅ exit 0 in 43 ms; UTF-8 round trip ok (R-1 confirmed) |
+| (a) `$.child_process.exec` | returns `undefined`: no output capture, so it cannot replace ProcessBuilder (R-1 confirmed) |
+| (a) timeout + `destroyForcibly()` | ✅ `waitFor(1 s)` false while running; process terminated after the kill |
+| `$.process.release` | `undefined` on this jArchi: scripts must not rely on it (guarded in `lib/bridge.js`) |
+| (b)–(g) | not reached: the spike called `.map()` on a jArchi collection, which has no `map` (jArchi collections offer `each`, `filter`, `first`, `size`…). Spike fixed; `lib/bridge.js` converts collections and Java lists with `pyaToArray`. |
+
+Note: `python3` on this Mac is the Command Line Tools Python 3.9.6, below pyArchimate's
+3.11 minimum; `PYTHON` must point to a 3.11+ interpreter with pyArchimate installed.
+
+### Run 2 (2026-12-06, macOS, Java 21.0.9, GraalJS)
+
+| Item | Outcome |
+|---|---|
+| (a) | ✅ as run 1 (exit 0, 42 ms, UTF-8 ok, timeout + kill ok) |
+| (b) `.bounds` of a nested object | ✅ **parent-relative**: child `{x:164, y:62}` inside a parent at `{x:192, y:119, w:392, h:206}`; absolute 164 would lie left of the parent (R-3 confirmed) |
+| (c) bendpoints | ✅ `deleteAllBendpoints()` + `addRelativeBendpoint(bp, i)` read back exactly as written; `relativeBendpoints` is a Java list for which `Array.isArray()` is true, converted with `Java.from` in `lib/bridge.js`. Saved file: ✅ **exact** `<bendpoint>` attributes (user check) — R-3 confirmed |
+| (d) single Undo | ✅ one Edit → Undo reverted both node moves of the run (user check); FR-004 holds, no `/speckit.clarify` needed. Reversion of the bendpoint changes in the same step: to confirm during acceptance (T028) |
+| (e) `.view`, folder `find()` | ✅ `.view` on selected diagram objects returns their `archimate-diagram-model` (`spike-e.ajs`); two objects of one view → de-duplicated by id. Folder selection not run: `lib/bridge.js` uses `find()` with a recursive `children()` fallback; verified in US3 acceptance (T037) |
+| (f) default size | no `-1` object found (Archi writes explicit sizes); `ArchiPlugin.PREFERENCES` does not exist; `ArchiPlugin.getInstance().getPreferenceStore().getInt("defaultFigureWidth"/"defaultFigureHeight")` returns 0, i.e. unknown key. The script sends no `default_size`; the bridge uses 120 × 55 (R-3 fallback) |
+| (g) read-only (coArchi not used by the tester: locked-model behaviour verified in T041 if available) | the model object has no `locked` / `readOnly` property (both `undefined`): no up-front detection is possible. Decision: catch the exception while applying and report it (contract step 2, spec edge case updated) |
+| versions | `$.process.release` and `eclipse.buildId` are unavailable: the request's `client` carries the script name only |
+
+---
+
+## R-12 `spacing` is not read by `apply_layout`
+
+**Finding (T038, 2026-12-06)**: `apply_layout` places nodes on a grid
+(`layout_engine.apply_node_positions(view, cells, config.grid_size, config.margin)`).
+`LayoutConfig.spacing` is only copied into `LayoutResult.quality_metrics`, so a request with
+`spacing: 120` gives exactly the same layout as `spacing: 50`. The gap between nodes is
+governed by `grid_size`: with 120 × 55 nodes, `grid_size` 80 gives a 40 px gap and 120 gives
+a 120 px gap.
+
+**Decision (user, 2026-12-06)**: option A. The scripts expose `GRID_SIZE` (default 80,
+10–1000) instead of `SPACING`. The bridge still accepts `spacing` (protocol 1 is unchanged)
+but adds the warning "spacing is not used: … set grid_size …" to every view result when a
+request sends it. No layout behaviour changes. Whether `apply_layout` should honour
+`spacing`, or the option be deprecated as in feature 020, is left to a separate feature.
+
+---
+
+## R-13 Measured run times (SC-005), 2026-12-06
+
+Bridge CLI (`python -m pyArchimate.bridge run`, including Python start-up) on generated views
+with randomly scattered 120 × 55 nodes (`routing_corpus._scatter`, 40 px gap, seed 21):
+
+| View | route | layout (grid + route) |
+|---|---|---|
+| 100 nodes / 150 connections | 3.2 s ✅ | 3.0 s ✅ |
+| 500 nodes / 750 connections | 99.4 s ❌ (budget 60 s) | 38.8 s ✅ |
+
+Direct `auto_route` on the 500-node view takes 97.9 s, so the bridge adds about 1.5 s; the
+cost is the routing itself, a known limit (feature 013 FR-018 status: 500 nodes / 1000
+connections route in about 17 s on grid-placed views; scattered views are harder). Laying
+out first is faster because the grid leaves wide, regular channels.
+
+**Decision (user, 2026-12-06)**: SC-005 is recorded as "not met for 500-node auto-route on
+scattered views" (spec status note, as feature 013 did for FR-018). The default
+`TIMEOUT_SECONDS` goes from 120 to 300 s so such views finish instead of timing out. Routing
+speed is left to a separate feature.

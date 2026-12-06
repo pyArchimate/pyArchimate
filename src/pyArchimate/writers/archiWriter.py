@@ -5,7 +5,6 @@ Handles XML structure, folder organization, elements, relationships, and views.
 """
 
 # ruff: noqa: N999  # legacy module name preserved for API compatibility
-import math
 import os
 import sys
 import zipfile
@@ -20,12 +19,18 @@ try:
     )
     from ..element import set_id
     from ..enums import ArchiType
+    from ..helpers.diagram import encode_bendpoint, reference_point, round_offset
     from ..helpers.logging import log
     from ..model import Model
     from ..view import View
 except ImportError:
     sys.path.insert(0, "..")
     from pyArchimate import ArchiType, Model, View, archi_category, log, set_id  # type: ignore[no-redef,attr-defined]
+    from pyArchimate.helpers.diagram import (  # type: ignore[no-redef]
+        encode_bendpoint,
+        reference_point,
+        round_offset,
+    )
 
 __mod__ = __name__.split(".")[len(__name__.split(".")) - 1]
 __location__ = os.path.realpath(os.path.join(os.getcwd(), os.path.dirname(__file__)))
@@ -186,23 +191,10 @@ def _write_relationship(folders: dict[str, _Element], rel: object, xsi: et.QName
         r.set("profiles", profile_id)
 
 
-def _reference_point(obj: object) -> tuple[float, float]:
-    """Point Archi measures bendpoint offsets from: integer node centre, else (cx, cy)."""
-    ref = getattr(obj, "archi_reference_point", None)
-    if isinstance(ref, tuple):
-        return float(ref[0]), float(ref[1])
-    return float(getattr(obj, "cx", 0.0)), float(getattr(obj, "cy", 0.0))
-
-
-def _round_offset(value: float) -> int:
-    """Round a centre-relative bendpoint offset half AWAY from zero (feature 018, R-4).
-
-    Offsets are measured from Archi's integer reference point, so whole-pixel routes give
-    integer offsets and are stored exactly. For fractional inputs the rounding is symmetric
-    about the node centre (never biased towards its interior).
-    """
-    magnitude = math.floor(abs(value) + 0.5)
-    return int(magnitude if value >= 0 else -magnitude)
+# Bendpoint geometry lives in helpers.diagram (shared with archiReader and the jArchi bridge,
+# feature 021); the private names are kept for existing callers and tests.
+_reference_point = reference_point
+_round_offset = round_offset
 
 
 def _write_connection(child: _Element, conn: object, xsi: et.QName) -> None:  # noqa: C901
@@ -245,16 +237,9 @@ def _write_connection(child: _Element, conn: object, xsi: et.QName) -> None:  # 
     text_position = getattr(conn, "text_position", None)
     if text_position is not None:
         c.set("textPosition", text_position)
-    src_ref, tgt_ref = _reference_point(conn_source), _reference_point(conn_target)
     for bp in getattr(conn, "bendpoints", []):
-        et.SubElement(
-            c,
-            "bendpoint",
-            startX=str(_round_offset(bp.x - src_ref[0])),
-            startY=str(_round_offset(bp.y - src_ref[1])),
-            endX=str(_round_offset(bp.x - tgt_ref[0])),
-            endY=str(_round_offset(bp.y - tgt_ref[1])),
-        )
+        offsets = encode_bendpoint(bp, conn_source, conn_target)
+        et.SubElement(c, "bendpoint", {k: str(v) for k, v in offsets.items()})
 
 
 def _set_node_visual_attrs(child: _Element, node: object) -> None:

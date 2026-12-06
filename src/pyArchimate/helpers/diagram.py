@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Generator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from ..view import Node, View
@@ -54,3 +55,61 @@ def apply_profile_styles(view: View, mapping: dict[str, str | dict[str, str]]) -
 
 
 __all__ = ["get_or_create_node", "get_or_create_connection", "apply_profile_styles"]
+
+
+# --- Archi bendpoint geometry (shared by archiReader, archiWriter and the jArchi bridge) ---
+#
+# Archi stores a bendpoint as integer offsets from the source and target "reference points":
+# the integer centre ``x + w // 2``, ``y + h // 2`` (draw2d ``Rectangle.getCenter``), which
+# differs from the exact centre by 0.5 px for odd sizes (feature 018). ``startX/startY`` are
+# measured from the source, ``endX/endY`` from the target; both encode the same point.
+
+
+def reference_point(node: Any) -> tuple[float, float]:
+    """Point Archi measures bendpoint offsets from: integer node centre, else ``(cx, cy)``."""
+    ref = getattr(node, "archi_reference_point", None)
+    if isinstance(ref, tuple):
+        return float(ref[0]), float(ref[1])
+    return float(node.cx), float(node.cy)
+
+
+def round_offset(value: float) -> int:
+    """Round a centre-relative bendpoint offset half AWAY from zero (feature 018, R-4).
+
+    Offsets are measured from Archi's integer reference point, so whole-pixel routes give
+    integer offsets and are stored exactly. For fractional inputs the rounding is symmetric
+    about the node centre (never biased towards its interior).
+    """
+    magnitude = math.floor(abs(value) + 0.5)
+    return int(magnitude if value >= 0 else -magnitude)
+
+
+def encode_bendpoint(point: Any, source: Any, target: Any) -> dict[str, int]:
+    """Absolute bendpoint ``point`` (``.x``/``.y``) -> Archi ``{startX, startY, endX, endY}``."""
+    sx, sy = reference_point(source)
+    tx, ty = reference_point(target)
+    return {
+        "startX": round_offset(point.x - sx),
+        "startY": round_offset(point.y - sy),
+        "endX": round_offset(point.x - tx),
+        "endY": round_offset(point.y - ty),
+    }
+
+
+def _axis(attrs: Any, end_key: str, start_key: str, end_ref: float, start_ref: float) -> float:
+    if attrs.get(end_key) is not None:
+        return int(attrs.get(end_key)) + end_ref
+    if attrs.get(start_key) is not None:
+        return int(attrs.get(start_key)) + start_ref
+    return start_ref  # offset 0 -> at the source centre
+
+
+def decode_bendpoint(attrs: Any, source: Any, target: Any) -> tuple[float, float]:
+    """Archi bendpoint attributes (anything with ``.get``) -> absolute ``(x, y)``.
+
+    ``endX``/``endY`` take precedence over ``startX``/``startY``; a missing offset means 0,
+    i.e. the bendpoint sits at the source centre on that axis.
+    """
+    sx, sy = reference_point(source)
+    tx, ty = reference_point(target)
+    return _axis(attrs, "endX", "startX", tx, sx), _axis(attrs, "endY", "startY", ty, sy)

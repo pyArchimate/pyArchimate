@@ -9,7 +9,7 @@ pyArchimate with protocol 1.
 scripts/jarchi/
 ├── pyArchimate Auto-Route.ajs     # user entry: operation "route"
 ├── pyArchimate Auto-Layout.ajs    # user entry: operation "layout"
-├── pyarchimate-settings.js        # the only file users edit (PYTHON, TIMEOUT_SECONDS, SPACING, …)
+├── pyarchimate-settings.js        # the only file users edit (PYTHON, TIMEOUT_SECONDS, GRID_SIZE, …)
 ├── lib/bridge.js                  # shared logic: collect → run → validate → apply → report
 └── README.md                      # install + usage (mirrors docs/guides/jarchi.rst)
 ```
@@ -22,12 +22,12 @@ Each `.ajs` file is about 10 lines: `load(__DIR__ + "pyarchimate-settings.js")`,
 | Name | Default | Meaning |
 |---|---|---|
 | `PYTHON` | `""` | Absolute path of the Python interpreter that has pyArchimate installed. Empty means auto-discovery (`python3`, `py -3`, `python`). |
-| `TIMEOUT_SECONDS` | `120` | Kill the bridge process after this many seconds. |
-| `SPACING` | `50` | → `settings.spacing` |
+| `TIMEOUT_SECONDS` | `300` | Kill the bridge process after this many seconds (research R-13: a 500-node auto-route takes about 100 s). |
+| `GRID_SIZE` | `80` | → `settings.grid_size`; 10 to 1000. Bigger means more space between nodes (research R-12) |
 | `LAYER_DIRECTION` | `"vertical"` | → `settings.layer_direction` |
 | `ROUTING` | `{}` | → `settings.routing` |
 | `KEEP_TEMP_FILES` | `false` | Keep the request/response/stderr files and print their paths. |
-| `ASK_BEFORE_RUN` | `false` | If true, show a `window.prompt` for spacing and direction before running. |
+| `ASK_BEFORE_RUN` | `false` | If true, show a `window.prompt` for grid size and direction before running. |
 
 The script validates the settings before it starts Python (Story 4, scenario 2). The bridge
 validates them again (`INVALID_SETTING`).
@@ -36,9 +36,10 @@ validates them again (`INVALID_SETTING`).
 
 1. **Selection → views** (research R-8). If there is no view, `window.alert("Select a view
    or open one, then run the script again.")` and exit with no change.
-2. **Check writable**: if the model or a view cannot be changed (read-only or locked, as
-   established by the spike), report that view as `failed` with "model is read-only" and
-   leave it out of the request. If no view is left, alert and exit with no change.
+2. **Writable models**: jArchi exposes no read-only or locked flag (spike 2026-12-06), so
+   nothing is checked up front. A change that Archi refuses while applying (step 7) is caught:
+   that view is reported `failed` with the error, and the message tells the user to use
+   Edit > Undo to revert anything already applied.
 3. **Collect**: build one request with every remaining view, each with all its nodes
    (parent-first) and connections (data-model `ViewDescription`). Read Archi's default
    figure size from the preferences when possible and send it as `settings.default_size`.
@@ -71,5 +72,5 @@ validates them again (`INVALID_SETTING`).
 | Python not found | "pyArchimate could not be started. Tried: … . Set PYTHON in pyarchimate-settings.js to the full path of the Python that has pyArchimate installed (see README)." |
 | pyArchimate too old | "pyArchimate X found; protocol 1 (pyArchimate ≥ 2.5.0) required. Run: `<python> -m pip install -U pyArchimate`." |
 | Timeout | "pyArchimate did not finish in N s. Nothing was changed. Increase TIMEOUT_SECONDS or process fewer views." |
-| Invalid setting | "Setting SPACING must be a number greater than 0 (got …). Nothing was changed." |
-| Read-only model | "View <name> cannot be changed (model is read-only). Nothing was changed." |
+| Invalid setting | "Invalid setting. Nothing was changed. GRID_SIZE must be a number from 10 to 1000 (got …)." |
+| Change refused while applying | "<view>: failed - the view could not be changed (<error>). Use Edit > Undo to revert any part already applied." |

@@ -1,0 +1,14 @@
+/*
+ * pyArchimate Auto-Layout
+ *
+ * Arranges the nodes of the selected view(s) by ArchiMate layer, then routes the connections.
+ * Select one or more views (or a folder, or objects in an open view), then run this script.
+ * One Edit > Undo reverts the whole run.
+ *
+ * Requires Archi 5.8+, jArchi 1.12+ and pyArchimate installed in a local Python.
+ * Configure the Python path in pyarchimate-settings.js (next to this script).
+ */
+load(__DIR__ + "pyarchimate-settings.js");
+load(__DIR__ + "lib/bridge.js");
+
+runBridge("layout");

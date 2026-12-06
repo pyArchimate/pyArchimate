@@ -105,14 +105,15 @@ summary names all three.
 ### User Story 4 - Adjust the main settings before running (Priority: P3)
 
 An architect wants more space between nodes, or a different orientation of the layers. Before
-running, they set a small number of options (spacing between nodes, layer direction) at the
+running, they set a small number of options (the layout grid size, which sets the space between
+nodes, and the layer direction) at the
 top of the script or in a prompt, and the result reflects them. Without any change, sensible
 defaults apply.
 
 **Why this priority**: Defaults cover most needs; tuning is a convenience.
 
 **Independent Test**: Run the auto-layout script twice on the same view with two different
-spacing values and check that node gaps differ accordingly.
+grid sizes and check that node gaps differ accordingly.
 
 **Acceptance Scenarios**:
 
@@ -141,8 +142,10 @@ spacing values and check that node gaps differ accordingly.
   including unsaved changes, and never require the user to save first.
 - Very large view (several hundred nodes): the script reports progress or at least that it is
   running, and finishes within the time limit given in the success criteria.
-- Locked or read-only model (e.g. under a collaboration plugin): the script detects this
-  before starting pyArchimate, reports that the view cannot be changed, and changes nothing.
+- Locked or read-only model (e.g. under a collaboration plugin): Archi's scripting interface
+  gives no way to detect this beforehand, so the script reports the error Archi raises when a
+  change is refused, names the view, and tells the user that one Undo reverts anything
+  already applied.
 
 ## Requirements *(mandatory)*
 
@@ -174,7 +177,8 @@ spacing values and check that node gaps differ accordingly.
   incompatible pairing.
 - **FR-011**: The scripts MUST let the user set where pyArchimate is installed (or the
   command that runs it) in one clearly marked place, and MUST detect when it is missing.
-- **FR-012**: The scripts MUST expose at least node spacing and layer direction as
+- **FR-012**: The scripts MUST expose at least the layout grid size (which sets the space
+  between nodes; pyArchimate's layout ignores its `spacing` option, research R-12) and the layer direction as
   user-adjustable settings with documented defaults (Story 4), and MUST reject invalid values
   before changing the model.
 - **FR-013**: After each run the scripts MUST report, per processed view, whether it was
@@ -197,7 +201,7 @@ spacing values and check that node gaps differ accordingly.
   identifier, nodes (identifier, kind — element, group, note, diagram reference —, ArchiMate
   type where applicable, bounds, parent), connections (identifier, source, target, current
   path). Contains no model content beyond what layout and routing need.
-- **Layout settings**: operation (layout or route), node spacing, layer direction, and any
+- **Layout settings**: operation (layout or route), grid size, layer direction, and any
   other option pyArchimate's layout and routing already accept.
 - **Layout result**: per node, its new bounds; per connection, its new path; plus status
   (success or failure with cause), warnings and the pyArchimate version that produced it.
@@ -221,6 +225,9 @@ spacing values and check that node gaps differ accordingly.
 - **SC-005**: A view of up to 100 nodes and 150 connections is processed, from script start to
   updated diagram, in under 10 seconds on a typical laptop; a view of up to 500 nodes in under
   60 seconds.
+  *Status (2026-12-06)*: met at 100 nodes (about 3 s) and for 500-node Auto-Layout (about 39 s);
+  not met for 500-node Auto-Route on scattered views (about 99 s, almost all in pyArchimate's
+  `auto_route`; research R-13). Routing speed is left to a separate feature.
 - **SC-006**: In 100% of the failure cases listed under Edge Cases, the model is left unchanged
   and the user sees a message naming the cause.
 - **SC-007**: One undo after any successful script run restores the view exactly to its

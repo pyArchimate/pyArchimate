@@ -57,6 +57,7 @@ pyArchimate is a single package (no monorepo), so scopes name either a
 - `relationship` — `relationship.py` (metamodel legality, derivation)
 - `element` — `element.py`
 - `helpers` — `helpers/`
+- `bridge` — `bridge/` (JSON bridge for the jArchi scripts in `scripts/jarchi/`)
 
 **Area scopes** — cross-cutting parts of the repo:
 

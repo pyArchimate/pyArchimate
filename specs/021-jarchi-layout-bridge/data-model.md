@@ -21,9 +21,9 @@ The normative wire format is in `contracts/bridge-protocol.schema.json`.
 
 | Field | Type | Default | Rules | Maps to |
 |---|---|---|---|---|
-| `spacing` | number | 50 | > 0 | `LayoutConfig.spacing` |
+| `spacing` | number | 50 | > 0 | `LayoutConfig.spacing`. Accepted for compatibility but **not used** by `apply_layout` (research R-12): when sent, every view result gets a warning pointing to `grid_size` |
 | `layer_direction` | `"vertical"` \| `"horizontal"` | `"vertical"` | enum | `LayoutConfig.layer_direction` |
-| `grid_size` | number | 80 | > 0 | `LayoutConfig.grid_size` |
+| `grid_size` | number | 80 | > 0 | `LayoutConfig.grid_size`: the layout grid, which sets the space between nodes |
 | `margin` | number | 20 | ≥ 0 | `LayoutConfig.margin` |
 | `default_size` | `{width, height}` ints | `{120, 55}` | both > 0 | Size used for nodes whose `width`/`height` is `-1` (Archi's default figure size from the user's preferences, research R-3) |
 | `routing` | object | `{}` | Keys limited to `node_clearance`, `min_segment_gap`, `min_turn_segment`, `reduce_crossings`, `crossing_penalty` | `RoutingConfig` fields of the same name |
@@ -40,6 +40,15 @@ The normative wire format is in `contracts/bridge-protocol.schema.json`.
 | `name` | string | Used only in messages. |
 | `nodes` | list[NodeDescription] | Parents appear before their children. A node whose `parent` is unknown → view error `INVALID_VIEW`. |
 | `connections` | list[ConnectionDescription] | May be empty. |
+
+**Ordering rules (research R-11)**: layout and routing results depend on order, so the
+request must keep Archi's document order.
+
+- `nodes`: depth-first pre-order of the view's children (a parent, then its children
+  recursively, then the next sibling).
+- `connections`: for each node in that same pre-order, its source connections in order.
+  Connections whose source is a connection may be sent anywhere; the bridge does not route
+  them.
 
 ## NodeDescription
 
@@ -85,7 +94,7 @@ The normative wire format is in `contracts/bridge-protocol.schema.json`.
 | `connections` | list[{id, bendpoints}] | Connections whose path changed. `bendpoints` are Archi relative offsets, in order, ready for `addRelativeBendpoint`. |
 | `skipped_connections` | list[{id, reason}] | Connections the bridge did not route (connector without relationship, connection-to-connection). |
 | `warnings` | list[string] | From `LayoutResult.warnings` (fallback routes, etc.). |
-| `metrics` | object | `elements_processed`, `connections_processed`, `layout_time_ms`, `crossings`. |
+| `metrics` | object | `elements_processed`, `connections_processed`, `layout_time_ms`, `crossings`; for a `failed` view, `error_code` (`INVALID_VIEW` or `LAYOUT_FAILED`). |
 
 ## Error codes
 

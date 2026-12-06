@@ -71,7 +71,7 @@ Run in Archi on the models in `examples/` (at least `ecommerce.archimate`) and o
 4. **Failure paths (SC-006)**: in turn,
    - set `PYTHON` to a bad path;
    - set `TIMEOUT_SECONDS = 0.001`;
-   - set `SPACING = -1`.
+   - set `GRID_SIZE = -1`.
 
    Each time, check that the message names the cause and that the model is unchanged
    (the Undo menu shows no new entry).
