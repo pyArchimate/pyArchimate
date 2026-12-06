@@ -28,7 +28,7 @@ def _ok(**kw) -> LayoutResult:
 def _writer_offsets(conn) -> list[dict[str, int]]:
     parent = etree.Element("child")
     _write_connection(parent, conn, etree.QName("http://www.w3.org/2001/XMLSchema-instance", "type"))
-    return [{k: int(v) for k, v in bp.attrib.items()} for bp in parent.iter("bendpoint")]
+    return [{str(k): int(v) for k, v in bp.attrib.items()} for bp in parent.iter("bendpoint")]
 
 
 def test_route_returns_no_nodes_and_writer_identical_bendpoints():

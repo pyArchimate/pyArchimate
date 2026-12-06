@@ -21,7 +21,7 @@ except ImportError:
         log,
         parse_bool,
     )
-    from pyArchimate.helpers.diagram import decode_bendpoint, reference_point  # type: ignore[no-redef]
+    from pyArchimate.helpers.diagram import decode_bendpoint, reference_point
 
 
 def _handle_diagram_object(parent: Any, child: Any) -> Any:

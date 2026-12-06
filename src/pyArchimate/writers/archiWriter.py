@@ -26,7 +26,7 @@ try:
 except ImportError:
     sys.path.insert(0, "..")
     from pyArchimate import ArchiType, Model, View, archi_category, log, set_id  # type: ignore[no-redef,attr-defined]
-    from pyArchimate.helpers.diagram import (  # type: ignore[no-redef]
+    from pyArchimate.helpers.diagram import (
         encode_bendpoint,
         reference_point,
         round_offset,
