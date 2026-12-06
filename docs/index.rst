@@ -31,6 +31,7 @@ pyArchimate
    api/element
    api/model
    api/viewpoints
+   api/bridge
    modules
 
 .. toctree::

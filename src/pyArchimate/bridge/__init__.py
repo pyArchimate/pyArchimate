@@ -47,7 +47,23 @@ WARNING_SPACING_IGNORED = (
 
 
 def run_request(data: Any) -> dict[str, Any]:
-    """Process a request document and return the response document. Never raises."""
+    """Process a bridge request and return the response; never raises.
+
+    Args:
+        data: The decoded JSON request (protocol 1): ``operation`` (``"route"`` or
+            ``"layout"``), optional ``settings`` and the ``views`` to process.
+
+    Returns:
+        The response document. ``status`` is ``"ok"`` with one entry per view in ``views``
+        (``updated``, ``unchanged``, ``skipped`` or ``failed``), or ``"error"`` with an
+        ``error`` object (``BAD_REQUEST``, ``PROTOCOL_MISMATCH``, ``INVALID_SETTING`` or
+        ``INTERNAL``) when the whole request is rejected.
+
+    Example:
+        >>> from pyArchimate.bridge import run_request
+        >>> run_request({"protocol": 1, "operation": "route", "views": []})["error"]["code"]
+        'BAD_REQUEST'
+    """
     try:
         request = BridgeRequest.from_dict(data)
     except BridgeRequestError as exc:

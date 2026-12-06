@@ -295,19 +295,25 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T047 [P] Add `tests/performance/test_bridge_performance.py` (`pytestmark = pytest.mark.slow`). Run synthetic views built with the `routing_corpus` generator, through `run_request` plus a subprocess start of `python -m pyArchimate.bridge run`:
+- [X] T047 [P] Add `tests/performance/test_bridge_performance.py` (`pytestmark = pytest.mark.slow`). Run synthetic views built with the `routing_corpus` generator, through `run_request` plus a subprocess start of `python -m pyArchimate.bridge run`:
   - 100 nodes / 150 connections in under 10 s;
   - 500 nodes in under 60 s (SC-005).
+
+  Done: 100 nodes route 3.3 s / layout 3.0 s; 500 nodes layout 38 s; 500 nodes route 97 s, checked against the scripts' 300 s timeout (SC-005 not met for that case, research R-13).
 - [X] T048 [P] Write `docs/guides/jarchi.rst`, the user guide (FR-014): prerequisites, install, configuration, use, undo, troubleshooting, limits (skipped connections, sketch/canvas views, blocked UI, read-only models, default figure size when Archi's preference cannot be read). Base it on `quickstart.md` §1–5. Add `guides/jarchi` to the toctree in `docs/index.rst` and check that `make -C docs html` builds without new warnings.
 - [X] T049 [P] Write `scripts/jarchi/README.md` (short install and usage, links to the getting-started page and the guide, and where to find the example model `examples/jarchi/getting-started.archimate`). Add a "Use from Archi (jArchi)" line to the root `README.md` that links to the getting-started page.
-- [ ] T050 [P] Add the API docs for `pyArchimate.bridge` (autodoc page `docs/api/bridge.rst`, or the existing api index pattern under `docs/api/`).
-- [ ] T051 Add a `CHANGELOG.md` entry under Unreleased: "feat(bridge): run auto-layout/auto-route from Archi via jArchi scripts (protocol 1)". Confirm that `docs/changelog.md` picks it up (memory: changelog current at every version).
-- [ ] T052 Run the quality gates and fix every finding:
+- [X] T050 [P] Add the API docs for `pyArchimate.bridge` (autodoc page `docs/api/bridge.rst`, or the existing api index pattern under `docs/api/`).
+- [X] T051 Add a `CHANGELOG.md` entry under Unreleased: "feat(bridge): run auto-layout/auto-route from Archi via jArchi scripts (protocol 1)". Confirm that `docs/changelog.md` picks it up (memory: changelog current at every version).
+
+  Done without editing `CHANGELOG.md`: commitizen regenerates it from the commit history at `cz bump` (`update_changelog_on_bump = true`), and `cz changelog --dry-run --incremental` already lists "**bridge**: add the jArchi layout bridge and Archi scripts" under Feat plus the two fixes. A hand-written Unreleased entry would be duplicated at the bump.
+- [X] T052 Run the quality gates and fix every finding:
   - `poetry run ruff check --fix . && poetry run ruff format .`
   - `poetry run pyright src/pyArchimate/bridge`
   - `poetry run mypy src/pyArchimate/bridge`
   - `poetry run pytest` (full suite, including `-m slow` once)
   - the complexity pre-commit hook (feature 014) on the new modules
+
+  Done 2026-12-06: ruff (incl. the max-complexity 15 gate), ruff format, vulture, pyright (0 errors; the feature's files have no warnings), mypy, layer boundaries, behave, unit (coverage 90.6 %), integration, and `-m slow` (66 passed; `test_off_switch_identical_to_baseline` fails only with the uncommitted edits to `examples/ecommerce.archimate`, and passes on the committed file). `ruff format .` also reformats Python blocks in Markdown files of other features; those changes were reverted, as the pre-commit hook formats staged Python files only.
 - [ ] T053 Fresh-install walk-through (SC-001): on a machine (or new OS user account) with Archi + jArchi and Python but no pyArchimate, follow only `docs/guides/jarchi-getting-started.rst` from install to the end of Example 2. Time it (target: under 10 minutes), note every point where the page was unclear or wrong, fix the page, and record the timing and the fixes in `acceptance.md`.
 - [ ] T054 Re-check the Constitution Check in `specs/021-jarchi-layout-bridge/plan.md` against the delivered code. Make sure `acceptance.md` covers SC-001 to SC-007 on at least macOS and Windows. Mark the spec Status "Implemented".
 
