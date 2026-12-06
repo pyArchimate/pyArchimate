@@ -6,6 +6,7 @@ pyArchimate
    :caption: ℹ️ Basic Usage
 
    getting-started
+   guides/jarchi-getting-started
    tutorial/tutorial
 
 .. toctree::
@@ -18,6 +19,7 @@ pyArchimate
    guides/visual-styling
    guides/junction-types
    guides/extending
+   guides/jarchi
    features/layout
    examples/hierarchy_examples
    examples/styling_examples

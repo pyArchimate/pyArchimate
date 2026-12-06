@@ -98,6 +98,9 @@ model.write("laid_out.archimate")
 
 - [Layout and routing user guide](docs/features/layout.rst) — configuration, standalone layout classes, verifying routes
 - [Tutorial](docs/tutorial/tutorial.md) — auto-layout and routing walkthrough
+- **Use from Archi (jArchi)**: run auto-layout and auto-route on the views open in Archi,
+  without writing Python: [getting started](docs/guides/jarchi-getting-started.rst),
+  [guide](docs/guides/jarchi.rst), scripts in [`scripts/jarchi/`](scripts/jarchi/)
 
 ## Limitations
 
