@@ -124,12 +124,13 @@ def test_set_python_without_python_line_fails() -> None:
 def test_install_scripts_new_folder(tmp_path: Path) -> None:
     target = tmp_path / "scripts" / "pyArchimate"
 
-    state = install.install_scripts(JARCHI, target, Path("/opt/py/bin/python"))
+    python = tmp_path / "py" / "python"
+    state = install.install_scripts(JARCHI, target, python)
 
     assert state == "installed"
     for name in install.SCRIPT_FILES:
         assert (target / name).read_bytes() == (JARCHI / name).read_bytes()
-    assert 'var PYTHON = "/opt/py/bin/python";' in (target / install.SETTINGS_FILE).read_text(encoding="utf-8")
+    assert f"var PYTHON = {json.dumps(str(python))};" in (target / install.SETTINGS_FILE).read_text(encoding="utf-8")
     assert not (target / "install.py").exists()
     assert not (target / "spike").exists()
 
@@ -141,12 +142,13 @@ def test_install_scripts_update_keeps_user_settings(tmp_path: Path) -> None:
     settings.write_text(settings.read_text(encoding="utf-8").replace("var GRID_SIZE = 80;", "var GRID_SIZE = 150;"))
     (target / "lib" / "bridge.js").write_text("// stale", encoding="utf-8")
 
-    state = install.install_scripts(JARCHI, target, Path("/new/python"))
+    new_python = tmp_path / "new" / "python"
+    state = install.install_scripts(JARCHI, target, new_python)
 
     text = settings.read_text(encoding="utf-8")
     assert state == "updated"
     assert "var GRID_SIZE = 150;" in text
-    assert 'var PYTHON = "/new/python";' in text
+    assert f"var PYTHON = {json.dumps(str(new_python))};" in text
     assert (target / "lib" / "bridge.js").read_bytes() == (JARCHI / "lib" / "bridge.js").read_bytes()
 
 
@@ -227,7 +229,7 @@ def test_main_with_existing_python_skips_pip(tmp_path: Path) -> None:
     )
 
     assert code == 0
-    assert run.calls == [["/opt/py/bin/python", "-m", "pyArchimate.bridge", "version"]]
+    assert run.calls == [[str(Path("/opt/py/bin/python").absolute()), "-m", "pyArchimate.bridge", "version"]]
 
 
 def test_main_creates_missing_scripts_dir_when_confirmed(tmp_path: Path) -> None:
@@ -346,7 +348,7 @@ def test_main_base_python_option_wins(tmp_path: Path) -> None:
     )
 
     assert code == 0
-    assert run.calls[0][0] == "/my/python"
+    assert run.calls[0][0] == str(Path("/my/python"))
 
 
 def test_bundle_dir_inside_pyinstaller_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

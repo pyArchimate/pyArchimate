@@ -18,6 +18,7 @@ from src.pyArchimate import Model
 from src.pyArchimate.bridge import run_request
 from src.pyArchimate.view.layout import validate_routing
 from tests.helpers.bridge_request import to_request
+from tests.helpers.subprocess_env import src_env
 
 from .test_bridge_parity import apply_routes, children_outside, sibling_overlaps
 
@@ -163,7 +164,7 @@ def test_page_bridge_commands_run() -> None:
     commands = _bridge_commands(_page())
     assert commands, "the page should show the 'python -m pyArchimate.bridge version' check"
     for argv in commands:
-        done = subprocess.run(argv, capture_output=True, text=True, cwd=ROOT, check=False)
+        done = subprocess.run(argv, capture_output=True, text=True, cwd=ROOT, check=False, env=src_env())
         assert done.returncode == 0, (argv, done.stderr)
 
 

@@ -24,6 +24,7 @@ import pytest
 from src.pyArchimate import Model
 from src.pyArchimate.view import View
 from tests.helpers.bridge_request import to_request
+from tests.helpers.subprocess_env import src_env
 from tests.integration.routing_corpus import LAYER_TYPES, _scatter
 
 # Wall-clock limits: run serially with the other slow gates, never next to parallel workers.
@@ -60,6 +61,7 @@ def run_cli(request: dict[str, Any], timeout: float) -> tuple[float, dict[str, A
         cwd=ROOT,
         timeout=timeout,
         check=False,
+        env=src_env(),
     )
     elapsed = time.perf_counter() - start
     assert done.returncode == 0, done.stderr[-2000:]

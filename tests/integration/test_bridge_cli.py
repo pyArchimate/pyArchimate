@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
+from tests.helpers.subprocess_env import src_env
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "bridge"
 SCHEMA = json.loads((ROOT / "specs/021-jarchi-layout-bridge/contracts/bridge-protocol.schema.json").read_text())
@@ -24,6 +26,7 @@ def bridge(*args: str, stdin: str | None = None) -> subprocess.CompletedProcess[
         encoding="utf-8",
         timeout=120,
         check=False,
+        env=src_env(),
     )
 
 
