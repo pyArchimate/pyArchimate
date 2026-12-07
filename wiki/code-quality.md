@@ -1,6 +1,6 @@
 ---
 title: Code Quality and Tooling
-generated: 2026-12-04
+generated: 2026-12-07
 generator: claude-opus-5-5
 sources:
 - .pre-commit-config.yaml

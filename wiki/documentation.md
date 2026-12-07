@@ -93,18 +93,28 @@ Feature 003 (GitHub issue #27) added documentation aimed at AI assistants and at
 
 ### Regenerating AI.md
 
-`AI.md` is a derived artefact and must be regenerated whenever `docs/` changes (FR-008,
-FR-011). `scripts/generate_ai_docs.py`:
+`AI.md` is a derived artefact and must be refreshed whenever `docs/` changes (FR-008,
+FR-011). `scripts/generate_ai_docs.py` **updates** the existing file rather than rewriting it
+(`scripts/README.md` §generate_ai_docs.py):
 
-1. collects the Markdown under `docs/` as context (`scripts/generate_ai_docs.py:45-53`);
-2. calls the `claude` CLI through `subprocess`, reading `ANTHROPIC_API_KEY` from the
-   environment and never from code (`scripts/generate_ai_docs.py:36-44`, `77-96`; FR-010);
-3. checks that the result has all required sections (Summary, Overview, Core Purpose,
-   Conceptual Model, Features, Use Cases, Strengths, Limitations, Non-Conformances) and
-   passes a `pymarkdown` scan (`scripts/generate_ai_docs.py:23-75`);
-4. overwrites `AI.md` only if the checks pass (FR-012).
+1. collects the context: every `.md` and `.rst` file under `docs/` (build output and assets
+   skipped) plus `README.md` and `CHANGELOG.md` (`scripts/generate_ai_docs.py:29-78`);
+2. sends the current `AI.md` with that context and asks for an edit that keeps every
+   section, heading order and still-valid fact, the API Reference included
+   (`scripts/generate_ai_docs.py:80-101`); with no `AI.md` yet it writes one from scratch;
+3. calls the `claude` CLI through `subprocess`, passing the prompt on stdin, with
+   `ANTHROPIC_API_KEY` read from the environment and never from code
+   (`scripts/generate_ai_docs.py:51-58`, `173-192`; FR-010);
+4. checks the result: all required sections (Summary, Overview, Core Purpose, Conceptual
+   Model, Features, Use Cases, Strengths, Limitations, API Reference, Non-Conformances); no
+   `##` section of the current file dropped and no more than 10 % of its lines lost
+   (`--allow-shrink` lifts the size check only); and a `pymarkdown` scan with the repository
+   settings minus the MD013 line-length rule (`scripts/generate_ai_docs.py:113-158`);
+5. overwrites `AI.md` only if every check passes; otherwise it prints the reason and keeps the
+   rejected output in a temporary file (`scripts/generate_ai_docs.py:161-222`; FR-012).
 
-The target run time is under 5 minutes (SC-003).
+A run takes about 3 minutes; the timeout is 15 minutes (`scripts/generate_ai_docs.py:26`).
+The original target was under 5 minutes (SC-003).
 
 ## Architecture diagrams
 
