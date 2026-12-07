@@ -124,7 +124,10 @@ and validation.
 
 ### `generate_ai_docs.py`
 
-Regenerates `AI.md` from the current state of `docs/` using the Claude CLI.
+Updates `AI.md` from the current state of `docs/` (`.md` and `.rst`, build output
+skipped), `README.md` and `CHANGELOG.md` using the Claude CLI. When `AI.md` exists,
+Claude gets the current file and edits it rather than rewriting it, so hand-curated
+parts such as the API Reference are kept.
 
 **When to run:** Re-run whenever the `docs/` folder is updated to keep `AI.md`
 in sync with the library.
@@ -142,9 +145,13 @@ export ANTHROPIC_API_KEY=<your-key>
 python scripts/generate_ai_docs.py
 ```
 
-The script validates the generated content (required sections and Markdown
-syntax) before overwriting `AI.md`. If validation fails, `AI.md` is not
-modified and an error is printed to stderr.
+The script validates the generated content before overwriting `AI.md`:
+required sections (API Reference included), Markdown syntax (the repository's
+`[tool.pymarkdown]` settings without the MD013 line-length rule), and — when updating —
+that no `##` section of the current file was dropped and the file did not shrink by
+more than 10 %. If a check fails, `AI.md` is not modified, an error is printed
+to stderr, and the rejected output is kept in a temporary file whose path is printed. Pass `--allow-shrink` to accept a shorter file on purpose (sections must
+still be kept). A run can take several minutes (timeout 15 minutes).
 
 ---
 

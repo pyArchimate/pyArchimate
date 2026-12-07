@@ -10,10 +10,13 @@ Overview
 
 Viewpoints are standard perspectives on an ArchiMate model, each targeting a specific stakeholder group. PyArchimate provides tools to:
 
-- Retrieve available viewpoints for a model
-- Query which elements are valid in a specific viewpoint
-- Assign elements to viewpoints
-- Filter model views by viewpoint
+- List the standard viewpoints and look one up by its slug
+- Assign elements to viewpoints (and remove them)
+- Find the elements and views assigned to a viewpoint
+- Set a view's primary viewpoint
+
+pyArchimate records which elements and views belong to a viewpoint; it does not check
+which element types a viewpoint allows.
 
 The two main modules for viewpoint operations are:
 
@@ -23,58 +26,55 @@ The two main modules for viewpoint operations are:
 Standard Viewpoints
 ~~~~~~~~~~~~~~~~~~~
 
-ArchiMate defines 13 standard viewpoints. Each viewpoint focuses on a specific architectural perspective:
+pyArchimate's registry (``pyArchimate.viewpoint_registry.STANDARD_VIEWPOINTS``) holds 13
+standard viewpoints. Use the slug wherever an API takes a viewpoint:
 
-**Business Layer Viewpoints**
+.. list-table::
+   :header-rows: 1
+   :widths: 18 35 47
 
-``Business Process Viewpoint``
-  Shows business processes and how they relate. Audience: business analysts, process owners.
-
-``Business Function Viewpoint``
-  Displays business functions and their responsibilities. Audience: business strategists.
-
-``Business Interaction Viewpoint``
-  Represents interactions between business actors. Audience: organization stakeholders.
-
-**Application Layer Viewpoints**
-
-``Application Structure Viewpoint``
-  Shows application components and their relationships. Audience: application architects.
-
-``Application Usage Viewpoint``
-  Displays how applications are used by business processes. Audience: application users, business analysts.
-
-**Technology Layer Viewpoints**
-
-``Technology Structure Viewpoint``
-  Shows infrastructure components and their relationships. Audience: infrastructure architects.
-
-``Technology Usage Viewpoint``
-  Displays how technology supports applications. Audience: infrastructure operators.
-
-**Cross-Layer Viewpoints**
-
-``Business Process Realization Viewpoint``
-  Maps business processes to applications and technology. Audience: enterprise architects.
-
-``Business Function Realization Viewpoint``
-  Maps business functions to applications. Audience: business and application architects.
-
-``Service Realization Viewpoint``
-  Shows how services are realized by applications and infrastructure. Audience: service architects.
-
-**Stakeholder-Specific Viewpoints**
-
-``Implementation and Deployment Viewpoint``
-  Shows implementation and deployment details. Audience: project managers, deployment engineers.
-
-``Motivation Viewpoint``
-  Displays business drivers, goals, and requirements. Audience: business strategists, stakeholders.
-
-**Migration and Implementation Viewpoint**
-
-``Migration and Implementation Viewpoint``
-  Shows migration paths and transformation details. Audience: program managers, transformation leads.
+   * - Slug
+     - Name
+     - Purpose
+   * - ``stakeholder``
+     - Stakeholder Viewpoint
+     - Addresses stakeholder concerns and requirements
+   * - ``capability``
+     - Capability Viewpoint
+     - Shows capability maps and realisation
+   * - ``organization``
+     - Organization Viewpoint
+     - Shows the organizational structure
+   * - ``actor``
+     - Actor Cooperation Viewpoint
+     - Shows cooperation between business actors
+   * - ``technology``
+     - Technology Viewpoint
+     - Shows the technology infrastructure and platforms
+   * - ``physical``
+     - Physical Viewpoint
+     - Shows physical infrastructure and networks
+   * - ``service``
+     - Application Service Viewpoint
+     - Shows the application services and realisation
+   * - ``implementation``
+     - Implementation and Deployment Viewpoint
+     - Shows mapping of components to infrastructure
+   * - ``migration``
+     - Migration Viewpoint
+     - Shows transition between current and target states
+   * - ``strategy``
+     - Strategy Viewpoint
+     - Shows strategic goals, drivers, and principles
+   * - ``business``
+     - Business Process Viewpoint
+     - Shows business processes and their relationships
+   * - ``application``
+     - Application Cooperation Viewpoint
+     - Shows application component interactions
+   * - ``infrastructure``
+     - Infrastructure Viewpoint
+     - Shows the hardware and communication infrastructure
 
 API Reference
 ~~~~~~~~~~~~~
@@ -92,63 +92,48 @@ API Reference
 Usage Examples
 ~~~~~~~~~~~~~~
 
-**Get all viewpoints for a model**
+**List the standard viewpoints**
 
 .. code-block:: python
 
    from pyArchimate import Model
 
-   model = Model.read("mymodel.archimate")
+   model = Model("my model")
+   for viewpoint in model.get_viewpoints():
+       print(f"{viewpoint.name} ({viewpoint.id}): {viewpoint.description}")
 
-   # Get all available viewpoints
-   viewpoints = model.get_viewpoints()
-   for viewpoint in viewpoints:
-       print(f"Viewpoint: {viewpoint.name} ({viewpoint.slug})")
-
-**Get elements valid in a viewpoint**
+**Look up a viewpoint by its slug**
 
 .. code-block:: python
 
-   from pyArchimate.viewpoint_registry import VIEWPOINTS
+   from pyArchimate.viewpoint_registry import get_viewpoint, validate_viewpoint_slug
 
-   # Access Business Process viewpoint
-   bp_viewpoint = VIEWPOINTS['business-process']
+   business = get_viewpoint("business")  # None for an unknown slug
+   print(business.name)  # Business Process Viewpoint
 
-   # Get elements that are valid in this viewpoint
-   valid_elements = bp_viewpoint.get_valid_elements()
-   print(f"Valid elements: {[e.name for e in valid_elements]}")
+   validate_viewpoint_slug("business-process")  # raises ValueError, listing the valid slugs
 
 **Assign an element to a viewpoint**
 
 .. code-block:: python
 
-   element = model.get_element("elem_id")
+   element.assign_viewpoint("business")  # ValueError for an unknown slug
+   print(element.viewpoints)  # ['business']
+   element.remove_viewpoint("business")
 
-   # Assign to Business Process viewpoint
-   element.assign_viewpoint('business-process')
-
-**Filter elements by viewpoint**
-
-.. code-block:: python
-
-   # Get all elements valid in Technology Structure viewpoint
-   tech_elements = model.get_elements_by_viewpoint('technology-structure')
-
-   print(f"Technology elements: {[e.name for e in tech_elements]}")
-
-**Validate element in viewpoint**
+**Find the elements and views of a viewpoint**
 
 .. code-block:: python
 
-   from pyArchimate import ArchiType
-   from pyArchimate.viewpoint_registry import is_valid_in_viewpoint
+   elements = model.get_elements_by_viewpoint("technology")
+   views = model.get_views_by_viewpoint("technology")
 
-   # Check if BusinessProcess is valid in Business Process viewpoint
-   valid = is_valid_in_viewpoint(
-       ArchiType.BusinessProcess,
-       'business-process'
-   )
-   print(f"Valid: {valid}")
+**Set a view's primary viewpoint**
+
+.. code-block:: python
+
+   view.set_primary_viewpoint("application")
+   print(view.primary_viewpoint)  # application
 
 New to This Topic?
 ~~~~~~~~~~~~~~~~~~

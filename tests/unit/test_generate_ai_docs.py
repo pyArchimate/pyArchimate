@@ -1,6 +1,7 @@
 """Unit tests for scripts/generate_ai_docs.py (T003, T004, T010, T015)."""
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -28,7 +29,7 @@ class TestValidateMarkdownStructure:
             "# Conceptual Model (Metamodel Support)\n"
             "# Key Features & Functionality\n"
             "# Typical Use Cases\n# Strengths\n"
-            "# Limitations (Important Context)\n# Non-Conformances\n"
+            "# Limitations (Important Context)\n# API Reference\n# Non-Conformances\n"
         )
         assert gen.validate_markdown_structure(content) == []
 
@@ -92,7 +93,7 @@ class TestGenerateAiMd:
         mock_claude.return_value = content
         with patch.object(gen, "AI_MD_PATH", tmp_path / "AI.md"):
             gen.generate_ai_md()
-        assert (tmp_path / "AI.md").read_text() == content
+        assert (tmp_path / "AI.md").read_text() == content + "\n"
 
     @patch("generate_ai_docs.run_claude", side_effect=RuntimeError("fail"))
     @patch("generate_ai_docs.build_context", return_value="ctx")
@@ -144,3 +145,139 @@ class TestIdempotency:
         ai_md = gen.AI_MD_PATH.read_text(encoding="utf-8")
         missing = gen.validate_markdown_structure(ai_md)
         assert missing == [], f"AI.md missing sections: {missing}"
+
+
+def _full(extra: str = "") -> str:
+    """A valid AI.md: every required section as a ``##`` heading with a body line."""
+    return "# AI.md\n\n" + "\n\n".join(f"## {name}\n\nAbout {name}.{extra}" for name in gen.REQUIRED_SECTIONS) + "\n"
+
+
+class TestContext:
+    def test_reads_rst_and_md_but_not_build_output(self, tmp_path: Path) -> None:
+        docs = tmp_path / "docs"
+        (docs / "guides").mkdir(parents=True)
+        (docs / "build" / "html").mkdir(parents=True)
+        (docs / "guides" / "jarchi.rst").write_text("jArchi guide")
+        (docs / "tutorial.md").write_text("tutorial")
+        (docs / "build" / "html" / "copy.rst").write_text("built copy")
+        (docs / "conf.py").write_text("x = 1")
+        (tmp_path / "README.md").write_text("readme")
+        with patch.object(gen, "DOCS_DIR", docs), patch.object(gen, "REPO_ROOT", tmp_path):
+            names = [f.relative_to(tmp_path).as_posix() for f in gen.context_files()]
+            context = gen.build_context()
+        assert names == ["docs/guides/jarchi.rst", "docs/tutorial.md", "README.md"]
+        assert "## docs/guides/jarchi.rst\n\njArchi guide" in context
+        assert "built copy" not in context
+
+    def test_real_context_covers_the_rst_guides(self) -> None:
+        names = {f.name for f in gen.context_files()}
+        assert {"jarchi.rst", "getting-started.rst", "README.md", "CHANGELOG.md"} <= names
+
+
+class TestPrompt:
+    def test_update_prompt_carries_the_current_file(self) -> None:
+        prompt = gen.build_prompt("DOCS", "CURRENT AI")
+        assert prompt.startswith("Update the AI.md")
+        assert "keep every section" in prompt
+        assert prompt.index("CURRENT AI") < prompt.index("DOCS")
+
+    def test_scratch_prompt_without_a_current_file(self) -> None:
+        prompt = gen.build_prompt("DOCS", None)
+        assert prompt.startswith("Generate a structured AI.md")
+        assert "API Reference" in prompt
+
+
+class TestStripWrapper:
+    def test_removes_preamble_and_code_fence(self) -> None:
+        assert gen.strip_wrapper("```markdown\n# Title\n\nBody\n```\n") == "# Title\n\nBody\n"
+        assert gen.strip_wrapper("Here is the file:\n\n# Title\nBody") == "# Title\nBody\n"
+
+    def test_leaves_a_clean_file_alone(self) -> None:
+        assert gen.strip_wrapper("# Title\n\nBody\n") == "# Title\n\nBody\n"
+
+
+class TestCheckUpdate:
+    def test_accepts_a_growing_update(self) -> None:
+        assert gen.check_update(_full(), _full(" More.\nAnd more.")) == []
+
+    def test_refuses_a_dropped_section(self) -> None:
+        new = _full().replace("## API Reference\n\nAbout API Reference.", "")
+        assert any("API Reference" in p for p in gen.check_update(_full(), new))
+
+    def test_refuses_shrinking_unless_allowed(self) -> None:
+        current = _full("\n" + "\n".join(f"line {i}" for i in range(20)))
+        assert any("lines" in p for p in gen.check_update(current, _full()))
+        assert gen.check_update(current, _full(), allow_shrink=True) == []
+
+
+class TestUpdateRun:
+    @patch("generate_ai_docs.validate_markdown_syntax", return_value=True)
+    @patch("generate_ai_docs.build_context", return_value="ctx")
+    def test_keeps_the_file_when_the_update_loses_content(
+        self, mock_ctx: MagicMock, mock_syntax: MagicMock, tmp_path: Path
+    ) -> None:
+        ai_md = tmp_path / "AI.md"
+        current = _full("\n" + "\n".join(f"line {i}" for i in range(20)))
+        ai_md.write_text(current)
+        with patch.object(gen, "AI_MD_PATH", ai_md), patch.object(gen, "run_claude", return_value=_full()):
+            with pytest.raises(SystemExit):
+                gen.generate_ai_md()
+        assert ai_md.read_text() == current
+
+    @patch("generate_ai_docs.validate_markdown_syntax", return_value=True)
+    @patch("generate_ai_docs.build_context", return_value="ctx")
+    def test_sends_the_current_file_and_writes_the_update(
+        self, mock_ctx: MagicMock, mock_syntax: MagicMock, tmp_path: Path
+    ) -> None:
+        ai_md = tmp_path / "AI.md"
+        ai_md.write_text(_full())
+        updated = _full(" Updated.")
+        with patch.object(gen, "AI_MD_PATH", ai_md), patch.object(gen, "run_claude", return_value=updated) as claude:
+            gen.generate_ai_md()
+        assert "About Summary." in claude.call_args.args[0]
+        assert ai_md.read_text() == updated
+
+    @patch("generate_ai_docs.build_context", return_value="ctx")
+    def test_timeout_leaves_the_file_alone(self, mock_ctx: MagicMock, tmp_path: Path) -> None:
+        ai_md = tmp_path / "AI.md"
+        ai_md.write_text(_full())
+        timeout = subprocess.TimeoutExpired(["claude"], 1)
+        with patch.object(gen, "AI_MD_PATH", ai_md), patch.object(gen, "run_claude", side_effect=timeout):
+            with pytest.raises(SystemExit):
+                gen.generate_ai_md()
+        assert ai_md.read_text() == _full()
+
+
+class TestRunClaudeStdin:
+    @patch("generate_ai_docs.subprocess.run")
+    def test_prompt_goes_through_stdin(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = MagicMock(returncode=0, stdout="# Summary\n", stderr="")
+        gen.run_claude("a very long prompt")
+        assert mock_run.call_args.args[0] == ["claude", "-p"]
+        assert mock_run.call_args.kwargs["input"] == "a very long prompt"
+
+
+class TestSyntaxCheckSettings:
+    @patch("generate_ai_docs.subprocess.run")
+    def test_line_length_rule_is_off_and_repo_settings_apply(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+        gen.validate_markdown_syntax("# Summary\n")
+        cmd = mock_run.call_args.args[0]
+        assert cmd[:3] == ["pymarkdown", "--disable-rules", "md013"]
+        assert mock_run.call_args.kwargs["cwd"] == gen.REPO_ROOT
+
+    def test_committed_ai_md_passes_the_syntax_check(self) -> None:
+        assert gen.validate_markdown_syntax(gen.AI_MD_PATH.read_text(encoding="utf-8"))
+
+    @patch("generate_ai_docs.validate_markdown_syntax", return_value=False)
+    @patch("generate_ai_docs.build_context", return_value="ctx")
+    def test_rejected_output_is_kept_for_inspection(
+        self, mock_ctx: MagicMock, mock_syntax: MagicMock, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        output = _full()
+        with patch.object(gen, "AI_MD_PATH", tmp_path / "AI.md"), patch.object(gen, "run_claude", return_value=output):
+            with pytest.raises(SystemExit):
+                gen.generate_ai_md()
+        kept = Path(capsys.readouterr().err.split("The rejected output is in ")[1].splitlines()[0])
+        assert kept.read_text() == output
+        kept.unlink()
