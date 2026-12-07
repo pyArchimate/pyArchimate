@@ -90,6 +90,17 @@ local Python.
 **Post-design re-check (after Phase 1)**: unchanged. The design adds no new dependency,
 storage or service; the deviations remain as listed.
 
+**Post-implementation re-check (2026-12-07, v2.5.0)**: still PASS, with two notes.
+
+- V (Security): the installer (`scripts/jarchi/install.py`, FR-017) adds the only network
+  access: `pip install pyArchimate>=2.5` from PyPI into its own virtual environment, run as
+  an argv list (no shell). The bridge itself stays offline. The release installers are
+  unsigned; the getting-started page explains the macOS and Windows warnings.
+- IX (Cross-Platform): manual acceptance in Archi was done on macOS only (no Windows or
+  Linux machine available), short of the planned "macOS and Windows". Mitigation: the
+  Python side runs in CI on all three systems, and the release workflow builds and runs the
+  installer end to end on ubuntu, windows and macOS before publishing.
+
 ## Project Structure
 
 ### Documentation (this feature)

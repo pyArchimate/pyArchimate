@@ -232,7 +232,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - no view gives the "Select a view…" alert.
 
   Send all the views in one request. Apply each `updated` view independently, so a view that fails validation is not applied while the others still are. Make `report()` print one line per view in the data-model *Run report* format.
-- [ ] T037 [US3] Manual acceptance: select 3 views (one empty) and a folder. Check the summary lines and that one Undo reverts all applied views. Append the results to `acceptance.md`.
+- [X] T037 [US3] Manual acceptance: select 3 views (one empty) and a folder. Check the summary lines and that one Undo reverts all applied views. Append the results to `acceptance.md`.
 
 ---
 
@@ -251,7 +251,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - checks types and ranges against the schema `settings` definition;
   - stops with an "Invalid setting" message before `findPython()`;
   - offers an optional `ASK_BEFORE_RUN` flow: `window.prompt` for grid size and direction, prefilled with the current values; Cancel exits with no change.
-- [ ] T041 [US4] Manual acceptance, quickstart §6 step 4 (`GRID_SIZE = -1`, a bad `PYTHON`, a tiny `TIMEOUT_SECONDS`) and every other spec edge case: no selection, empty view, read-only or locked model (as found in T001(g)), connection drawn from a note or attached to another connection. Each must leave the model unchanged (no new Undo entry) and name the cause (SC-006). Append the results to `acceptance.md`.
+- [X] T041 [US4] Manual acceptance, quickstart §6 step 4 (`GRID_SIZE = -1`, a bad `PYTHON`, a tiny `TIMEOUT_SECONDS`) and every other spec edge case: no selection, empty view, read-only or locked model (as found in T001(g)), connection drawn from a note or attached to another connection. Each must leave the model unchanged (no new Undo entry) and name the cause (SC-006). Append the results to `acceptance.md`.
 
 ---
 
@@ -318,10 +318,12 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   - the complexity pre-commit hook (feature 014) on the new modules
 
   Done 2026-12-06: ruff (incl. the max-complexity 15 gate), ruff format, vulture, pyright (0 errors; the feature's files have no warnings), mypy, layer boundaries, behave, unit (coverage 90.6 %), integration, and `-m slow` (66 passed; `test_off_switch_identical_to_baseline` fails only with the uncommitted edits to `examples/ecommerce.archimate`, and passes on the committed file). `ruff format .` also reformats Python blocks in Markdown files of other features; those changes were reverted, as the pre-commit hook formats staged Python files only.
-- [ ] T053 Fresh-install walk-through (SC-001): on a machine (or new OS user account) with Archi + jArchi and Python but no pyArchimate, follow only `docs/guides/jarchi-getting-started.rst` from install to the end of Example 2. Time it (target: under 10 minutes), note every point where the page was unclear or wrong, fix the page, and record the timing and the fixes in `acceptance.md`.
+- [X] T053 Fresh-install walk-through (SC-001): on a machine (or new OS user account) with Archi + jArchi and Python but no pyArchimate, follow only `docs/guides/jarchi-getting-started.rst` from install to the end of Example 2. Time it (target: under 10 minutes), note every point where the page was unclear or wrong, fix the page, and record the timing and the fixes in `acceptance.md`.
 
   2026-12-07: walk-through with the manual install steps done; the page was clear, no fix needed. The timing (SC-001) will be taken with the installer from the release download instead, together with T059, since that is now the main install path.
-- [ ] T054 Re-check the Constitution Check in `specs/021-jarchi-layout-bridge/plan.md` against the delivered code. Make sure `acceptance.md` covers SC-001 to SC-007 on at least macOS and Windows. Mark the spec Status "Implemented".
+
+  Done 2026-12-07: 90 s from downloading the v2.5.0 macOS installer to installed scripts.
+- [X] T054 Re-check the Constitution Check in `specs/021-jarchi-layout-bridge/plan.md` against the delivered code. Make sure `acceptance.md` covers SC-001 to SC-007 on at least macOS and Windows. Mark the spec Status "Implemented".
 
   Windows and Linux cannot be tested in Archi (no machine available, 2026-12-07): `acceptance.md` covers macOS only and says so.
 
@@ -345,7 +347,7 @@ override.
   - Tests: `tests/unit/bridge/test_jarchi_install.py` (34) and `tests/unit/bridge/test_build_jarchi_installer.py` (asset names, bundled files, PyInstaller command, archives keep the executable flag).
 
   Done 2026-12-07: local macOS build (PyInstaller 6.22.3, Python 3.14 python.org): `pyArchimate-jArchi-installer-macos-universal2.zip`, 14.5 MB, universal binary. Unzipped and run end to end into scratch folders in 7 s, also with `PATH=/usr/bin:/bin` (found `/Library/Frameworks/.../python3.14`); `install.py` under Apple's Python 3.9 found 3.14 too. The Windows and Linux builds and the release jobs run for the first time at the next tag.
-- [ ] T059 Manual run on macOS with Archi: download the release `.zip` in a browser (so that it carries the quarantine flag), check the *Open Anyway* steps of the getting-started page, install into the real Archi scripts folder (move the existing `pyArchimate` link away first), refresh the Scripts Manager, run Example 1, and record the result in `acceptance.md`. Windows and Linux: not tested in Archi (no machine available); only the CI end-to-end run covers them.
+- [X] T059 Manual run on macOS with Archi: download the release `.zip` in a browser (so that it carries the quarantine flag), check the *Open Anyway* steps of the getting-started page, install into the real Archi scripts folder (move the existing `pyArchimate` link away first), refresh the Scripts Manager, run Example 1, and record the result in `acceptance.md`. Windows and Linux: not tested in Archi (no machine available); only the CI end-to-end run covers them.
 ---
 
 ## Dependencies & Execution Order
