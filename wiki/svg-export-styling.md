@@ -1,6 +1,6 @@
 ---
 title: SVG Export and Visual Styling
-generated: 2026-12-03
+generated: 2026-12-07
 generator: claude-opus-5-5
 sources:
 - docs/examples/hierarchy_examples.rst
@@ -42,6 +42,9 @@ Feature 012 finalised the exporter so that its output matches what Archi shows
   `view/layout/export/symbols/`.
 - Names are centred for leaf elements and placed top-left for containers. They wrap so no
   text leaves the shape (FR-006, FR-007). Containers enclose all their children (FR-014).
+- Archi's visual groups, which have no ArchiMate concept (node category `Container`), are
+  drawn like the `Group` element: grey fill `#d9d9d9` unless styled, name at the top left
+  (`src/pyArchimate/view/layout/export/svg_export.py:745-747`).
 
 ### Relationships
 

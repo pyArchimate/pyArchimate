@@ -1,6 +1,6 @@
 ---
 title: Documentation System
-generated: 2026-12-03
+generated: 2026-12-07
 generator: claude-opus-5-5
 sources:
 - docs/diagrams/README.md
@@ -40,11 +40,13 @@ Feature 010 restructured a flat module listing into one Sphinx project with thre
 each a `toctree` with its own sidebar caption (`specs/010-restructure-sphinx-docs/spec.md`
 FR-001; `specs/010-restructure-sphinx-docs/research.md` §2; `docs/index.rst`):
 
-- **Basic Usage** — getting started and the tutorial. The getting-started example must run in
+- **Basic Usage** — getting started, the getting-started page for Archi users
+  (`guides/jarchi-getting-started`) and the tutorial. The getting-started example must run in
   under 2 minutes (FR-002, SC-001).
 - **Intermediate / Architecture** — concepts, the package architecture, guides (element
-  hierarchy, visual styling, junctions, extending), the layout feature page and examples.
-- **Advanced / API Reference** — `api/element`, `api/model`, `api/viewpoints` and the
+  hierarchy, visual styling, junctions, extending, the jArchi guide `guides/jarchi`), the
+  layout feature page and examples.
+- **Advanced / API Reference** — `api/element`, `api/model`, `api/viewpoints`, `api/bridge` and the
   autodoc module listing. Each page combines generated signatures with hand-written
   examples and rationale, and starts with a "New to this topic?" note linking back to the
   intermediate page (FR-005).

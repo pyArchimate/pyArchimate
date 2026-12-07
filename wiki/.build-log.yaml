@@ -1,4 +1,4 @@
-generated: '2026-12-04'
+generated: '2026-12-07'
 generator: claude-opus-5-5
 topics:
   routing:
@@ -101,18 +101,18 @@ topics:
   overview:
     title: Project Overview
     page: wiki/overview.md
-    built: '2026-12-04'
+    built: '2026-12-07'
     sources:
       files:
         AI.md:
           sha256: f8bbc956b17fdc497cf122d0aac5542b2172487ecb420cf3afece138a1bfc63e
           lines: 690
         CHANGELOG.md:
-          sha256: ce9a5cbd02b02c9cf9ce1ebd22774af8935551d943db25d0adc33b08b2d70532
-          lines: 635
+          sha256: e359a79efb8df8230930428eab83c9629afd45ecb9817d1e0499c4b898cf599b
+          lines: 642
         README.md:
-          sha256: e93b987632240a94285b5ca77d0ab0f1cc51ab41fb2f402847f8bb9149638a99
-          lines: 128
+          sha256: 94373ce838c7f4387fa7b62de6f664380917b86b3bb4fe1e84d947e7d86ffc5e
+          lines: 131
         docs/architecture.rst:
           sha256: e3afd234fa36af3f4cfd9077d2ed21d69ea61d5aa9ec8dadfd77215029de2816
           lines: 126
@@ -120,15 +120,18 @@ topics:
           sha256: 68a8163baf938b25535b893eb2e40729d2d92002706ffa4d0824c76fb72e3817
           lines: 196
         docs/getting-started.rst:
-          sha256: 75bf91bc7560b0bbdfaf080ee1ffdebdab93a9915946d09092b2c8925751d223
-          lines: 52
+          sha256: 9baa416213317bad92266f577c136e0e3ad57e1851e520e9ab2fe40391e6a943
+          lines: 57
       urls: {}
   model-api:
     title: Model API
     page: wiki/model-api.md
-    built: '2026-12-03'
+    built: '2026-12-07'
     sources:
       files:
+        docs/api/bridge.rst:
+          sha256: 9fc496cc45be0a84e8cbacbb3ec0206e5837691b0f552fa9c6f82cd356b21e18
+          lines: 88
         docs/api/element.rst:
           sha256: ca302c0ee4c2e0bb5515a86092be101caf477c15ffa7e7b71de881d74c38106f
           lines: 293
@@ -196,8 +199,8 @@ topics:
           sha256: 8535727448d788597491ab946e4172f752ad8f5804e0159041008a1eebe0de14
           lines: 24
         src/pyArchimate/helpers/diagram.py:
-          sha256: af2c503bdfebd8009ad78daf68f0a6ce58f671322d771251a71d94e06187af10
-          lines: 56
+          sha256: d76eebc0aba90308eb37a9fadcdafc66cc91b581497cd0625033ea350efd6a6a
+          lines: 119
         src/pyArchimate/helpers/logging.py:
           sha256: 7201b95fe540557491699cde6eed1c425f4cf526600ce18e8750c56adeece73a
           lines: 8
@@ -409,7 +412,7 @@ topics:
   svg-export-styling:
     title: SVG Export and Visual Styling
     page: wiki/svg-export-styling.md
-    built: '2026-12-03'
+    built: '2026-12-07'
     sources:
       files:
         docs/examples/hierarchy_examples.rst:
@@ -446,8 +449,8 @@ topics:
           sha256: 5222ba1cbd74f1005d6ec82d5196b6cb28e468201df2be6124d746bfaabeb222
           lines: 353
         src/pyArchimate/view/layout/export/svg_export.py:
-          sha256: 7b647dbc1a24f6a06c843a48c0e306abe9952649fbe40fa95ddbf631e30b4ba3
-          lines: 1879
+          sha256: f478504335fc9f9a38414c014c3e5722c352ae36851e9de691af89f40c5aef35
+          lines: 1880
       urls: {}
   derived-relationships:
     title: Derived Relationships
@@ -541,15 +544,15 @@ topics:
   documentation:
     title: Documentation System
     page: wiki/documentation.md
-    built: '2026-12-03'
+    built: '2026-12-07'
     sources:
       files:
         docs/diagrams/README.md:
           sha256: 703851f69fb9b5be34519bcd0a1f561659221fc0b3aa70235a9713713a55ab49
           lines: 55
         docs/index.rst:
-          sha256: a4cf3aaec6f4be785fd1614fc00ec896b689caf07c7be3e7b68e93bfc77a052d
-          lines: 47
+          sha256: c37d1ccca925180184d6b0d992849b00d122724a7b1b264acf4a50d2f3c4ee0a
+          lines: 50
         scripts/generate_ai_docs.py:
           sha256: 134ce502409c474be760b8ac5bf26929c92e3703877c65db4810cc196d23c8dd
           lines: 132
