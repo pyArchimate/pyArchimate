@@ -5,14 +5,14 @@
 ## Invocation
 
 ```text
-python -m pyArchimate.bridge run     [--in FILE] [--out FILE]
+python -m pyArchimate.bridge run     < request.json > response.json
 python -m pyArchimate.bridge version
 pyarchimate-bridge run|version ...           # same, via the console script
 ```
 
-| Subcommand | Input | Output (stdout or `--out`) |
+| Subcommand | Input | Output (stdout) |
 |---|---|---|
-| `run` | A `request` document (schema `#/$defs/request`) from stdin or `--in` | A `response` document (`#/$defs/response`), UTF-8 JSON, one object |
+| `run` | A `request` document (schema `#/$defs/request`) on stdin | A `response` document (`#/$defs/response`), UTF-8 JSON, one object |
 | `version` | — | `{"pyarchimate_version": "2.5.0", "protocol": 1, "operations": ["route", "layout"]}` |
 
 ## Exit codes
@@ -26,8 +26,10 @@ pyarchimate-bridge run|version ...           # same, via the console script
 
 - stdout carries **only** the JSON document. All logging goes to stderr. Library warnings
   raised during the run are copied into `views[].warnings`.
-- The bridge never reads or writes any file except `--in`/`--out`, and never contacts the
-  network.
+- The bridge takes no file path: it never reads or writes a file, and never contacts the
+  network. (Versions up to 2.5.0 also accepted `--in FILE` / `--out FILE`; they were removed
+  because SonarCloud rule S8707 flags file paths taken from the command line, and the Archi
+  scripts never used them.)
 
 ## Python API
 

@@ -43,8 +43,8 @@ def test_version() -> None:
     assert isinstance(doc["pyarchimate_version"], str)
 
 
-def test_run_from_file_stdout_is_only_json() -> None:
-    proc = bridge("run", "--in", str(FIXTURES / "minimal_route.request.json"))
+def test_run_stdout_is_only_json() -> None:
+    proc = bridge("run", stdin=(FIXTURES / "minimal_route.request.json").read_text(encoding="utf-8"))
     assert proc.returncode == 0, proc.stderr
     doc = json.loads(proc.stdout)  # fails if anything else was printed
     validate("response", doc)
@@ -52,18 +52,10 @@ def test_run_from_file_stdout_is_only_json() -> None:
     assert doc["views"][0]["status"] in ("updated", "unchanged")
 
 
-def test_run_from_stdin() -> None:
-    proc = bridge("run", stdin=(FIXTURES / "minimal_route.request.json").read_text(encoding="utf-8"))
+def test_run_layout_request() -> None:
+    proc = bridge("run", stdin=(FIXTURES / "nested_layout.request.json").read_text(encoding="utf-8"))
     assert proc.returncode == 0, proc.stderr
-    assert json.loads(proc.stdout)["status"] == "ok"
-
-
-def test_run_to_out_file(tmp_path: Path) -> None:
-    out = tmp_path / "resp.json"
-    proc = bridge("run", "--in", str(FIXTURES / "nested_layout.request.json"), "--out", str(out))
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == ""
-    validate("response", json.loads(out.read_text(encoding="utf-8")))
+    validate("response", json.loads(proc.stdout))
 
 
 @pytest.mark.parametrize(
@@ -79,13 +71,17 @@ def test_request_errors_exit_2(payload: str, code: str) -> None:
     assert doc["error"]["code"] == code
 
 
-def test_missing_input_file_exits_2(tmp_path: Path) -> None:
-    proc = bridge("run", "--in", str(tmp_path / "nope.json"))
+def test_empty_stdin_exits_2() -> None:
+    proc = bridge("run", stdin="")
     assert proc.returncode == 2
     assert json.loads(proc.stdout)["error"]["code"] == "BAD_REQUEST"
 
 
-@pytest.mark.parametrize("args", [("explode",), ("run", "--bogus"), ()])
+@pytest.mark.parametrize(
+    "args",
+    # --in / --out were removed: the bridge takes no file path (SonarCloud S8707)
+    [("explode",), ("run", "--bogus"), (), ("run", "--in", "request.json"), ("run", "--out", "response.json")],
+)
 def test_usage_errors_exit_64(args: tuple[str, ...]) -> None:
     proc = bridge(*args)
     assert proc.returncode == 64
