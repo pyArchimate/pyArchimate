@@ -236,8 +236,9 @@ version_provider = "pep621"
 update_changelog_on_bump = true
 # The Release workflow runs only for version tags, and a workflow badge without
 # ?branch= reports the default branch, so the README badge is pinned to the
-# latest tag; cz bump rewrites the version on that line.
-version_files = ["README.md:release.yml/badge.svg"]
+# latest tag; cz bump rewrites the version on that line. It also rewrites the
+# "Current version:" line of AI.md.
+version_files = ["README.md:release.yml/badge.svg", "AI.md:Current version:"]
 
 [build-system]
 requires = ["setuptools>=61.0"]
