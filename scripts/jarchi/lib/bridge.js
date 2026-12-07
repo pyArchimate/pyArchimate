@@ -253,9 +253,25 @@ function pyaCollectView(view) {
         });
     }
     walk(view, null);
+    var conns = [];
     outgoing.forEach(function (o) {
-        $(o).outRels().each(function (c) { pyaCollectConnection(c, collected); });
+        $(o).outRels().each(function (c) { conns.push(c); });
     });
+    // Leave out connections attached to objects that are not sent (images and other
+    // non-node objects): the bridge would refuse the whole view for an unknown end.
+    var known = {};
+    conns.forEach(function (c) { known[c.id] = true; });
+    var dropped = true;
+    while (dropped) {
+        dropped = false;
+        conns = conns.filter(function (c) {
+            var ok = (collected.nodesById[c.source.id] || known[c.source.id]) &&
+                (collected.nodesById[c.target.id] || known[c.target.id]);
+            if (!ok) { delete known[c.id]; dropped = true; }
+            return ok;
+        });
+    }
+    conns.forEach(function (c) { pyaCollectConnection(c, collected); });
     return collected;
 }
 
