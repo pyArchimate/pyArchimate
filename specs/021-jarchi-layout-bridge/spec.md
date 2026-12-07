@@ -194,6 +194,15 @@ grid sizes and check that node gaps differ accordingly.
   auto-route and a first auto-layout, using a downloadable example model whose views show a
   typical "before" (crossing connections; overlapping nodes) with the matching "after"
   illustrations, and covers macOS, Windows and Linux.
+- **FR-017**: The project MUST provide an installer that, in one command, creates a Python
+  environment with pyArchimate, copies the scripts into Archi's scripts folder and sets the
+  pyArchimate location in the scripts' settings. It MUST propose default locations (the
+  environment in the user's home folder; the scripts folder set in Archi, else jArchi's
+  default) and let the user override each of them before anything is written. Running it
+  again MUST upgrade pyArchimate and the scripts and keep the user's settings. Each release
+  MUST attach the installer as a stand-alone program for macOS, Windows and Linux, so that
+  users do not need the repository; it still needs a Python 3.11 to 3.14 on the machine,
+  which it finds and proposes. (Added 2026-12-07 at the user's request.)
 
 ### Key Entities
 

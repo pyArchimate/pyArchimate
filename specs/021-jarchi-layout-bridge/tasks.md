@@ -28,7 +28,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 **Purpose**: settle the open jArchi facts, then create the skeletons.
 
-- [X] T001 Spike in Archi (manual, blocking): write a throw-away script `scripts/jarchi/spike/spike.ajs` (not committed) that checks the items below. Record each outcome (✅/❌, plus the exact API used) under a new "## Spike results (2026-12-06)" section in `specs/021-jarchi-layout-bridge/research.md`.
+- [X] T001 Spike in Archi (manual, blocking): write a throw-away script `../../scripts/spike` (not committed) that checks the items below. Record each outcome (✅/❌, plus the exact API used) under a new "## Spike results (2026-12-06)" section in `specs/021-jarchi-layout-bridge/research.md`.
   - (a) `Java.type("java.lang.ProcessBuilder")` can start `python3 -c "print(1)"` with stdin, stdout and stderr redirected to temp files from `java.nio.file.Files.createTempFile`, and `waitFor(5, TimeUnit.SECONDS)`.
   - (b) `.bounds` of a nested object is relative to its parent.
   - (c) After `deleteAllBendpoints()` + `addRelativeBendpoint({startX,startY,endX,endY}, i)`, saving the model gives the same `<bendpoint>` attributes.
@@ -40,7 +40,7 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 - [X] T002 Create the package skeleton `src/pyArchimate/bridge/__init__.py`, with a module docstring and `PROTOCOL_VERSION = 1` only, plus empty modules `src/pyArchimate/bridge/protocol.py`, `type_names.py`, `view_builder.py`, `result_extractor.py`, `__main__.py`.
 - [X] T003 [P] Create the test folders `tests/unit/bridge/`, `tests/contract/` and `tests/fixtures/bridge/`, and the helper module `tests/helpers/bridge_request.py`. Create `tests/helpers/` if it is missing, and mirror the existing `tests/unit/helpers/` layout (no `__init__.py` unless sibling folders have one).
 - [X] T004 [P] Add `jsonschema` as a dev dependency: `poetry add --group dev jsonschema`, which updates `pyproject.toml` and `poetry.lock`.
-- [X] T005 [P] Create the script skeleton `scripts/jarchi/` with empty `lib/bridge.js`, `pyarchimate-settings.js` and `README.md`. Add a `scripts/jarchi/spike/` entry to `.gitignore`.
+- [X] T005 [P] Create the script skeleton `scripts/jarchi/` with empty `lib/bridge.js`, `pyarchimate-settings.js` and `README.md`. Add a `../../scripts/spike` entry to `.gitignore`.
 
 ---
 
@@ -204,7 +204,9 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
 - [X] T031 [US2] Add the `layout` operation to `src/pyArchimate/bridge/__init__.py::run_request`, calling `apply_layout(view, settings.to_layout_config())`. In `result_extractor.py`, emit node bounds using `Node.rx`/`ry`/`w`/`h`, parent-first and only for changed nodes. Passes T029 and T030.
 - [X] T032 [US2] Add `applyBounds(view, viewResult)` to `scripts/jarchi/lib/bridge.js`: assign `.bounds` parent-first, before `applyRoutes`. Write `scripts/jarchi/pyArchimate Auto-Layout.ajs` (same shape as T027, `runBridge("layout")`).
-- [ ] T033 [US2] Manual acceptance, quickstart §6 steps 3 and 5, on `examples/ecommerce.archimate` and `tests/fixtures/myModel.archimate`. For step 5 (SC-005, end to end in Archi), time Auto-Route and Auto-Layout from script start to redrawn diagram on a 100-node view generated with the `routing_corpus` generator and written with `Model.write`, and on a 500-node view. Append the results (timings, machine, OS) to `specs/021-jarchi-layout-bridge/acceptance.md`.
+- [X] T033 [US2] Manual acceptance, quickstart §6 steps 3 and 5, on `examples/ecommerce.archimate` and `tests/fixtures/myModel.archimate`. For step 5 (SC-005, end to end in Archi), time Auto-Route and Auto-Layout from script start to redrawn diagram on a 100-node view generated with the `routing_corpus` generator and written with `Model.write`, and on a 500-node view. Append the results (timings, machine, OS) to `specs/021-jarchi-layout-bridge/acceptance.md`.
+
+  Done 2026-12-07 (macOS, M2 Max): step 3 passed; Auto-Route 3.1 s / 90 s, Auto-Layout 3 s / 36 s on 100 / 500 nodes. Only 500-node Auto-Route misses SC-005's 60 s (R-13).
 
 **Checkpoint**: US1 and US2 both work on their own.
 
@@ -283,13 +285,15 @@ description: "Task list for feature 021-jarchi-layout-bridge"
   8. **If something goes wrong**: the three most common messages (Python not found, version too old, timeout) with their fix, then a link to the full guide `docs/guides/jarchi.rst` for the rest.
 
   Add `guides/jarchi-getting-started` to the *Basic Usage* toctree in `docs/index.rst`, right after `getting-started`. Add a short "Using Archi? Start here" note at the top of `docs/getting-started.rst` that links to it. Check that `make -C docs html` builds without new warnings.
-- [ ] T046 Capture the real screenshots in Archi while following the page with the example model, on macOS and Windows:
+- [X] T046 Capture the real screenshots in Archi while following the page with the example model, on macOS and Windows:
   - the Scripts Manager showing the two scripts;
   - the settings file open with `PYTHON` set;
   - the console report after Example 1;
   - the *Edit → Undo pyArchimate Auto-Route* menu entry.
 
   Save them as `docs/_static/jarchi/*.png` (PNG, under 300 KB each, no personal paths or user names visible). Replace the console output in the page with the real text, and reference the screenshots from T045. T042 must still pass.
+
+  Done 2026-12-07 on macOS only (no Windows machine): `06-scripts-manager.png`, `07-settings-file.png` (the `PYTHON` path blurred), `08-route-console.png`, `09-route-summary.png`, cropped from full-screen captures and halved to 1x (35–180 KB each). The summary dialog's "Edit > Undo reverts the whole run" stands in for a capture of the Undo menu entry. The console image replaces the console text in Example 1.
 
 ---
 
@@ -317,6 +321,29 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 - [ ] T053 Fresh-install walk-through (SC-001): on a machine (or new OS user account) with Archi + jArchi and Python but no pyArchimate, follow only `docs/guides/jarchi-getting-started.rst` from install to the end of Example 2. Time it (target: under 10 minutes), note every point where the page was unclear or wrong, fix the page, and record the timing and the fixes in `acceptance.md`.
 - [ ] T054 Re-check the Constitution Check in `specs/021-jarchi-layout-bridge/plan.md` against the delivered code. Make sure `acceptance.md` covers SC-001 to SC-007 on at least macOS and Windows. Mark the spec Status "Implemented".
 
+  Windows and Linux cannot be tested in Archi (no machine available, 2026-12-07): `acceptance.md` covers macOS only and says so.
+
+
+---
+
+## Phase 9: Installer for Archi users (FR-017, added 2026-12-07)
+
+**Goal**: one command installs pyArchimate and the scripts, with default paths the user can
+override.
+
+- [X] T055 Write `scripts/jarchi/install.py` (stdlib only; runs on Python 3.9+ so it can refuse an old Python with a clear message). Steps: create or reuse the environment (default `~/.venvs/pyarchimate`), `pip install --upgrade "pyArchimate>=2.5"` (`--package` for a local folder or wheel), check `python -m pyArchimate.bridge version` for protocol 1; find the scripts folder (jArchi's `scriptsFolder` preference in Archi's data folder, else `~/Documents/Archi/scripts`); copy the scripts into `<scripts>/pyArchimate`; set `PYTHON` in `pyarchimate-settings.js`, keeping an existing settings file except that line. Ask before each default (`--yes` accepts all). Refuse a target that is a link.
+- [X] T056 [P] Unit tests `tests/unit/bridge/test_jarchi_install.py`: default paths per OS, preference reading, settings rewrite (Windows escaping, other values kept), new install and update, link refused, failure and cancel paths, old Python.
+
+  Done: 28 tests. Also run end to end into scratch folders with `--package` set to the repository: environment created, scripts copied, `PYTHON` set, bridge answers (8 s); a second run reuses the environment and reports "updated".
+- [X] T057 [P] Make the installer the main install path in `docs/guides/jarchi-getting-started.rst` (manual steps kept under "Install by hand"), `docs/guides/jarchi.rst` (options table) and `scripts/jarchi/README.md`.
+- [X] T058 Build the installer as a stand-alone program with PyInstaller and attach it to each release.
+  - `install.py` also runs frozen: it reads the scripts from the bundle (`sys._MEIPASS`), and when it does not run in a Python 3.11–3.14 (the frozen build, or Apple's 3.9) it looks for one (`py -3.x`; `python3.x`, `python3`, the python.org and Homebrew paths) and asks before using it (`--base-python` overrides). The probe reports the base interpreter, never a virtual environment's. The frozen build waits for Enter before closing a double-clicked window.
+  - `scripts/build_jarchi_installer.py` runs PyInstaller (`--onefile`, the jArchi files as data, `universal2` on macOS when the building Python is universal2) and packages `dist/pyArchimate-jArchi-installer-<os>-<arch>`: `.zip` on macOS (keeps the executable flag), `.tar.gz` on Linux, `.exe` on Windows.
+  - `.github/workflows/release.yml`: job `jarchi-installer` builds on ubuntu, windows and macos-15-intel after the test gate, runs each build end to end (`--yes`, installs the checkout, checks the settings file), and uploads it; PyPI publishing now also waits for it; job `github-release` creates the GitHub release for the tag (or adds to it) with the three files.
+  - Tests: `tests/unit/bridge/test_jarchi_install.py` (34) and `tests/unit/bridge/test_build_jarchi_installer.py` (asset names, bundled files, PyInstaller command, archives keep the executable flag).
+
+  Done 2026-12-07: local macOS build (PyInstaller 6.22.3, Python 3.14 python.org): `pyArchimate-jArchi-installer-macos-universal2.zip`, 14.5 MB, universal binary. Unzipped and run end to end into scratch folders in 7 s, also with `PATH=/usr/bin:/bin` (found `/Library/Frameworks/.../python3.14`); `install.py` under Apple's Python 3.9 found 3.14 too. The Windows and Linux builds and the release jobs run for the first time at the next tag.
+- [ ] T059 Manual run on macOS with Archi: download the release `.zip` in a browser (so that it carries the quarantine flag), check the *Open Anyway* steps of the getting-started page, install into the real Archi scripts folder (move the existing `pyArchimate` link away first), refresh the Scripts Manager, run Example 1, and record the result in `acceptance.md`. Windows and Linux: not tested in Archi (no machine available); only the CI end-to-end run covers them.
 ---
 
 ## Dependencies & Execution Order
