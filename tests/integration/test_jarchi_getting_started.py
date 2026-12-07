@@ -9,6 +9,7 @@ import re
 import shlex
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -89,7 +90,14 @@ def test_generator_reproduces_the_committed_file(tmp_path: Path) -> None:
         "ns['write_reproducible'](ns['build_model'](), pathlib.Path(sys.argv[1]))"
     )
     subprocess.run([sys.executable, "-c", script, str(out)], check=True, cwd=ROOT)
-    assert out.read_bytes() == MODEL_FILE.read_bytes(), "run make_getting_started_model.py and commit the result"
+    # Compare what is inside the zip, not its compressed bytes: zlib builds differ (Python 3.14
+    # on Windows compresses the same XML differently).
+    assert _zip_entries(out) == _zip_entries(MODEL_FILE), "run make_getting_started_model.py and commit the result"
+
+
+def _zip_entries(path: Path) -> list[tuple[str, tuple[int, ...], bytes]]:
+    with zipfile.ZipFile(path) as archive:
+        return [(info.filename, info.date_time, archive.read(info)) for info in archive.infolist()]
 
 
 def test_view_1_auto_route_goes_around_the_boxes() -> None:
