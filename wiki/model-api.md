@@ -136,8 +136,14 @@ A Junction element combines several relationships. `Element.set_junction_type` a
 ## Viewpoints
 
 `docs/api/viewpoints.rst` documents the viewpoint registry (`pyArchimate.viewpoint`,
-`pyArchimate.viewpoint_registry`) and the element/view assignment API. The model is
-described in [ArchiMate Compliance and Notation](archimate-compliance.md#viewpoints-004-p2).
+`pyArchimate.viewpoint_registry`) and the element/view assignment API. The registry holds 13
+standard viewpoints identified by slug (`business`, `application`, `technology`, …):
+`get_viewpoint(slug)` looks one up, `validate_viewpoint_slug(slug)` rejects an unknown slug,
+`element.assign_viewpoint(slug)` and `view.set_primary_viewpoint(slug)` record membership, and
+`model.get_elements_by_viewpoint(slug)` / `model.get_views_by_viewpoint(slug)` query it. Which
+element types a viewpoint allows is not checked (`docs/api/viewpoints.rst` §Standard
+Viewpoints, §Usage Examples). The model is described in
+[ArchiMate Compliance and Notation](archimate-compliance.md#viewpoints-004-p2).
 
 ## Derived relationships
 

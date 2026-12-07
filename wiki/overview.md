@@ -126,5 +126,11 @@ From `AI.md` §Limitations and §Non-Conformances:
 - the library is code-first; editing diagrams interactively needs a tool such as Archi;
 - users need a working knowledge of ArchiMate;
 - viewpoints are supported as canonical slugs, but viewpoint content rules are not enforced;
+- routing is not label-aware, and in dense views the 20 px gap between parallel routes wins
+  over the 40 px minimum segment after a turn (see [Connection Routing](routing.md));
+- the Archi scripts were tested by hand in Archi on macOS only and block Archi's window while
+  they run (a 500-box view can take about 100 s); they leave connections drawn from a note or
+  group, or attached to another connection, as drawn, and treat Archi's default box size
+  (`-1`) as 120 × 55;
 - when writing Archi files, the model version is fixed at `4.9.0`, the folder layout is
   rebuilt, and unknown diagram node kinds are dropped on import.

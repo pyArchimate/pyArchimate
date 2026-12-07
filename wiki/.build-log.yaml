@@ -105,8 +105,8 @@ topics:
     sources:
       files:
         AI.md:
-          sha256: 584d794521826bbeae07bac595c72c58a0229246abbf158b388014c51136b32e
-          lines: 703
+          sha256: 263a276af76fa509e1c9f75e2288ec4e6d1b730ecb0030203c1fe3c0d449e48c
+          lines: 820
         CHANGELOG.md:
           sha256: 5ce7dd1e30cbfd68d76457c67145131c40c9f410abc19b0414d3571bbd1c82cc
           lines: 652
@@ -139,8 +139,8 @@ topics:
           sha256: 7a503c2f55a88bbccab7bd7237034cb117e3fc581d236950c445141bd0ceba93
           lines: 324
         docs/api/viewpoints.rst:
-          sha256: 162c8d6c31c51f1fcf3fd65c48eee4ae75f9a96214c0bf0628bb7f0ab7e9d890
-          lines: 167
+          sha256: 4732b2a07c880938e7c22cf73ae5a21c70957ac76e7feb777a205712adf2bfe1
+          lines: 152
         docs/constants.rst:
           sha256: 281d4468d543c098761275a71a81836fed75ddc126f5e1ec69318808c247a895
           lines: 14
@@ -495,7 +495,7 @@ topics:
   code-quality:
     title: Code Quality and Tooling
     page: wiki/code-quality.md
-    built: '2026-12-04'
+    built: '2026-12-07'
     sources:
       files:
         .pre-commit-config.yaml:
@@ -505,8 +505,8 @@ topics:
           sha256: c4a5b1c3c9673853c31294a3621ce24012e320420ba9e8256d778df1be324a6e
           lines: 203
         scripts/README.md:
-          sha256: 03db94a597861ea3b0badf8e4d9611d6a2b3a4edc8a4fc92c1e6cf1289e74b5b
-          lines: 157
+          sha256: a91f4c4a198fbb27b8a04d8550037ffb18ed8effb9af98f470f37a464066d308
+          lines: 164
         specs/002-sonarqube-remediation/data-model.md:
           sha256: 5479a14646a1ffb80e8b775e084f1160ff9733a14336a3e741ff479b5372fc16
           lines: 118
@@ -554,8 +554,8 @@ topics:
           sha256: c37d1ccca925180184d6b0d992849b00d122724a7b1b264acf4a50d2f3c4ee0a
           lines: 50
         scripts/generate_ai_docs.py:
-          sha256: 134ce502409c474be760b8ac5bf26929c92e3703877c65db4810cc196d23c8dd
-          lines: 132
+          sha256: 1cd02dd1d40e82e2ee03faef3a615ad872df0becb855a2e0c6fc04ad1ba1eaa7
+          lines: 235
         specs/003-ai-documentation/data-model.md:
           sha256: fab00bf97232b40cd4a918988a53ee9137d2b831ced53edece4900fd008dbb0f
           lines: 18
