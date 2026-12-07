@@ -1,3 +1,10 @@
+## v2.5.1 (2026-12-07)
+
+### Fix
+
+- **bridge**: read the request on stdin only, drop --in and --out (#224)
+- **scripts**: make generate_ai_docs update AI.md without losing content (#222)
+
 ## v2.5.0 (2026-12-07)
 
 ### Feat
