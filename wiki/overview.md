@@ -75,6 +75,8 @@ The first four lines follow the getting-started doctest (`docs/getting-started.r
 Archi users can run the auto-layout and auto-route without writing Python, through two
 jArchi scripts in `scripts/jarchi/`. The getting-started page points them to a dedicated
 guide (`README.md` §Layout and routing; `docs/getting-started.rst` tip "Using Archi?").
+`AI.md` §Archi Integration (jArchi Bridge) summarises the scripts, their settings, the
+installer and the `python -m pyArchimate.bridge` command (protocol 1).
 
 Other operations listed in `README.md` §Key operations: merging several files, filtering by
 predicate, and validating references and connections.
@@ -106,10 +108,13 @@ only depend downwards, and a hook checks this (see [Code Quality and Tooling](co
 - **v2.4.0** (2026-12-04): connection-crossing reduction (feature 019, see
   [Connection Routing](routing.md)); `LayoutConfig.algorithm` and `routing_style` deprecated
   (feature 020); SonarCloud fixes in the routing verifier; faster crossing-reduction checks.
-- **v2.4.1** (current, 2026-12-04): routing refactors for the remaining SonarCloud
+- **v2.4.1** (2026-12-04): routing refactors for the remaining SonarCloud
   findings, no behaviour change.
+- **v2.5.0** (current, 2026-12-07): auto-layout and auto-route run from inside Archi
+  through jArchi scripts and a JSON bridge (feature 021), with stand-alone installers
+  attached to the GitHub release.
 
-(`CHANGELOG.md`; `pyproject.toml` `version = "2.4.1"`.) `README.md` no longer labels
+(`CHANGELOG.md`; `pyproject.toml` `version = "2.5.0"`.) `README.md` no longer labels
 auto-layout and auto-route as BETA, and the two `LayoutConfig` options are deprecated
 because `apply_layout` ignores them (`AI.md` §LayoutConfig; see
 [View Auto-Layout](layout.md)).

@@ -4,7 +4,7 @@ topics:
   routing:
     title: Connection Routing
     page: wiki/routing.md
-    built: '2026-12-04'
+    built: '2026-12-07'
     sources:
       files:
         docs/features/layout.rst:
@@ -56,8 +56,8 @@ topics:
           sha256: 602cbb64b5baaf18e4b29b3679563efd60dd6419e4b0b0b0d69bb5b356ac93db
           lines: 183
         src/pyArchimate/view/layout/__init__.py:
-          sha256: 63a72e3e48c9d9adf519f7364c216e9c84046f461def9d6d19a88c8e8418b346
-          lines: 2486
+          sha256: de26e7ff4884d02a44eb707a32c73f8aae69f3155aa5e93a0c71614b21e4af09
+          lines: 2494
         src/pyArchimate/view/layout/core.py:
           sha256: 4d307317b9fe999768b93d86ff69eff961d6cc8a2c6ea2b7be62abd8e13b46a0
           lines: 218
@@ -74,8 +74,8 @@ topics:
           sha256: b8fb9d3423ff2abaff70e47b3ff2ba6de8286fcbd25d125bb70226e59cbb6b12
           lines: 251
         src/pyArchimate/view/layout/routing/edge_fans.py:
-          sha256: 3d91add6f002421805eb13781dce69c9f2f65fd1190e35b30c4efc502e784e2d
-          lines: 646
+          sha256: a09d8faae3593ff62e672f25949fc347114d5cf89a8c5f3237d265218fceda39
+          lines: 653
         src/pyArchimate/view/layout/routing/fallback.py:
           sha256: bd9c520289a720351fed3b9f94da6d85708023bfeab26b30a9ee51a69149c323
           lines: 111
@@ -105,13 +105,13 @@ topics:
     sources:
       files:
         AI.md:
-          sha256: f8bbc956b17fdc497cf122d0aac5542b2172487ecb420cf3afece138a1bfc63e
-          lines: 690
+          sha256: 584d794521826bbeae07bac595c72c58a0229246abbf158b388014c51136b32e
+          lines: 703
         CHANGELOG.md:
-          sha256: e359a79efb8df8230930428eab83c9629afd45ecb9817d1e0499c4b898cf599b
-          lines: 642
+          sha256: 5ce7dd1e30cbfd68d76457c67145131c40c9f410abc19b0414d3571bbd1c82cc
+          lines: 652
         README.md:
-          sha256: 94373ce838c7f4387fa7b62de6f664380917b86b3bb4fe1e84d947e7d86ffc5e
+          sha256: 2baad0e189ecfaf73725124328576c9492db40a78022074c5aead4bc1fda66e9
           lines: 131
         docs/architecture.rst:
           sha256: e3afd234fa36af3f4cfd9077d2ed21d69ea61d5aa9ec8dadfd77215029de2816
