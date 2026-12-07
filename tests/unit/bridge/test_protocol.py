@@ -89,6 +89,11 @@ def test_unsupported_protocol_is_mismatch_with_supported_list():
     assert err.details == {"supported": [1]}
 
 
+@pytest.mark.parametrize("protocol", [True, 1.0, "1"])
+def test_protocol_must_be_the_integer_1(protocol):
+    assert _error(_request(protocol=protocol)).code == p.PROTOCOL_MISMATCH
+
+
 def test_duplicate_view_ids_are_bad_request():
     req = _request()
     req["views"].append(copy.deepcopy(req["views"][0]))

@@ -347,7 +347,7 @@ class BridgeRequest:
     def from_dict(cls, value: Any) -> BridgeRequest:
         d = _obj(value, "request")
         protocol = _req(d, "protocol", "request")
-        if protocol != PROTOCOL_VERSION:
+        if isinstance(protocol, bool) or not isinstance(protocol, int) or protocol != PROTOCOL_VERSION:
             raise BridgeRequestError(
                 PROTOCOL_MISMATCH,
                 f"Unsupported protocol {protocol!r}; this pyArchimate supports protocol {PROTOCOL_VERSION}",
