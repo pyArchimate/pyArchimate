@@ -41,8 +41,8 @@ Prefer the tool if it is installed, fall back to the manual checklist otherwise.
 # single message (string or file)
 poetry run cz check --message "$(git log -1 --pretty=%B)"      # last commit
 poetry run cz check --message "feat(agents): add commit-message skill"
-# a range, e.g. everything this branch adds over master (every PR here targets master)
-poetry run cz check --rev-range "$(git merge-base origin/master HEAD)..HEAD"
+# a range, e.g. everything this branch adds over develop (every PR here targets develop)
+poetry run cz check --rev-range "$(git merge-base origin/develop HEAD)..HEAD"
 ```
 
 If `cz` is unavailable (`poetry run cz` fails), check by hand

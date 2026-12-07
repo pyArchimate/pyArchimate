@@ -22,12 +22,11 @@ gh pr view <PR> -R pyArchimate/pyArchimate \
 ```
 
 - `state` must be `MERGED`. Anything else → stop and report.
-- Note `baseRefName`. Every PR in this repo — feature, bugfix, dependabot, even CI-sync
-  PRs — targets **`master`** directly (verified via `gh pr list --json baseRefName`; CI
-  only triggers on `pull_request: branches: [master]`). GitHub auto-closes `Closes #N`
-  issues on merge to the default branch, which is `master`, so step 4 is usually a
-  no-op here — but still check: a squash/rebase merge or a PR body missing the closing
-  keyword can leave the issue open anyway.
+- Note `baseRefName`. Every PR in this repo targets **`develop`** and is squash-merged
+  (verified 2026-12-07 with `gh pr list --state merged --json baseRefName`). The default
+  branch is `master`, and GitHub auto-closes `Closes #N` issues only on merge to the
+  default branch — so after a `develop` merge the linked issues usually stay **open**
+  and step 4 does the closing. (`closingIssuesReferences` still lists them.)
 - `git fetch --prune origin`, then prove the local branch holds nothing unmerged:
   - local tip == `headRefOid` (nothing committed locally after the PR's last push), **and**
   - `git merge-base --is-ancestor <headRefOid> origin/<base>` succeeds (merge commit /
@@ -76,7 +75,7 @@ or that the user chose to close with gaps noted — skip any they chose to leave
   ``Fixed by #<PR> (merged into `<base>` as <short mergeCommit>).`` plus one to three
   lines on what changed and any ADR / follow-up issue. Reuse the PR body's summary;
   don't restate the whole PR. Add one line on what step 2 checked (e.g. "Acceptance
-  criteria verified against `master`: 4/4 met."), and list any gaps the user chose to
+  criteria verified against `develop`: 4/4 met."), and list any gaps the user chose to
   close with.
 - Show the draft to the user, then:
 
@@ -85,11 +84,12 @@ gh issue close <N> -R pyArchimate/pyArchimate --reason completed \
   --comment "$(cat <scratchpad>/issue-<N>-close.md)"
 ```
 
-If the issue was already closed (default-branch PR), don't add a duplicate comment.
+If the issue was already closed (closed by hand, or a PR straight to `master`), don't add
+a duplicate comment.
 
 ## 5. Remove the local worktree
 
-Run from the **main checkout** (`/workspaces/pyArchimate`), never from inside
+Run from the **main checkout** (the first entry of `git worktree list`), never from inside
 the worktree being removed — the session's cwd disappears with it, so use absolute paths
 from here on.
 
@@ -116,7 +116,7 @@ Skip with no error if `poetry env list -C <path>` shows nothing — not every wo
 git worktree remove <worktree>
 ```
 
-On this drvfs mount `git worktree remove` often unregisters the worktree but fails to
+On a WSL drvfs mount (Windows dev containers) `git worktree remove` often unregisters the worktree but fails to
 delete the directory (`Permission denied`). After checking the path is exactly the
 worktree you meant (not the main checkout, not a sibling), finish with
 `sudo rm -rf <worktree>` and then `git worktree prune`.
@@ -131,7 +131,7 @@ Also delete any scratch branches made for this work (e.g. `backup/<issue>-before
 — list them with `git branch --list '*<issue#>*'`, show the user, and delete with `-D`.
 
 If git fails with `could not lock config file .git/config: Operation not permitted`
-(drvfs EPERM when removing upstream tracking), repeat the command as
+(drvfs EPERM on WSL when removing upstream tracking), repeat the command as
 `sudo git -c safe.directory='*' <command>`.
 
 ## 7. Prune and report
@@ -139,7 +139,7 @@ If git fails with `could not lock config file .git/config: Operation not permitt
 ```bash
 git worktree prune
 git fetch --prune origin
-git -C /workspaces/pyArchimate status -sb   # is local <base> behind?
+git -C "$(git worktree list | head -1 | cut -d' ' -f1)" status -sb   # is local <base> behind?
 ```
 
 Finish with a short report of what was done (with SHAs), then the **leftovers**:

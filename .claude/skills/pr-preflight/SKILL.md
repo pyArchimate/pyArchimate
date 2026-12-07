@@ -13,24 +13,27 @@ first. There is no repo-wide scheduled audit here — everything below is scoped
 branch's own diff, checked by hand or with the project's own scripts/gates.
 
 Nothing here is destructive and everything stays on the current branch: no merges, no
-pushes to `master`, no issue/PR state changes. Commit as you go, in focused Conventional
+pushes to `develop` or `master`, no issue/PR state changes. Commit as you go, in focused Conventional
 Commits (`commit-message` skill ruleset) — don't bundle the whole preflight into one
 commit.
 
 Inputs: nothing required. Optionally a base ref to diff against (default: where the
-branch forked from `master`, via `git merge-base HEAD origin/master`).
+branch forked from `develop`, via `git merge-base HEAD origin/develop`).
 
-Every PR in this repo — feature, bugfix, dependabot, even CI-sync PRs — targets
-**`master`** directly (verified via `gh pr list --json baseRefName`); CI
-(`.github/workflows/ci.yml`) only triggers on `pull_request: branches: [master]`, so a
-PR opened against anything else never runs CI at all. `develop` exists as a branch but
-is not the PR base.
+Every PR in this repo targets **`develop`** (verified 2026-12-07 with
+`gh pr list --state merged --json baseRefName`) and is squash-merged; `master` only
+receives `develop` at release time (`how_to_build.md`). CI
+(`.github/workflows/ci.yml`) triggers only on push / `pull_request` to `master`, so a
+`develop` PR gets **no CI run** — only the Read the Docs check. The local pre-push gate
+in §7 is therefore the real test run for the branch; the OS matrix (ubuntu, windows,
+macOS) and the release gate (Python 3.11–3.14) only run once `develop` is merged into
+`master`.
 
 ## 1. Scope the diff
 
 ```bash
-git fetch origin master
-BASE="$(git merge-base HEAD origin/master)"
+git fetch origin develop
+BASE="$(git merge-base HEAD origin/develop)"
 git diff --stat "$BASE"...HEAD
 git log --oneline "$BASE"..HEAD
 ```
@@ -130,13 +133,14 @@ note the follow-up in the PR description instead.
 ```bash
 pre-commit run --all-files --hook-stage pre-push
 git push origin HEAD
-gh pr create --base master --fill --draft   # or update the existing PR
+gh pr create --base develop --fill --draft   # or update the existing PR
 ```
 
 If the hook stage fails, fix and re-run — don't push a red branch. This is the only
-point in this skill that runs the full push-stage gate locally. Open as a **draft**: the
-PR exists so CI runs against it, but it isn't yet asking anyone for review — that only
-happens once §8 is clean.
+point in this skill that runs the full push-stage gate locally, and since `develop` PRs
+get no CI it is the branch's main test run: say so in the PR body ("CI does not run on
+develop PRs; local pre-push gate passed"). Open as a **draft**: it isn't yet asking
+anyone for review — that only happens once §8 is clean.
 
 ## 8. Watch CI and fix before requesting review
 
@@ -144,9 +148,12 @@ happens once §8 is clean.
 gh pr checks --watch
 ```
 
-CI (`.github/workflows/ci.yml`) re-runs pytest + behave across the OS matrix plus a
-SonarCloud scan. Don't re-run the full pre-push hook stage again in this loop — it's slow
-and CI is about to tell you the same thing. For any failing check:
+On a `develop` PR the only check is Read the Docs (the Sphinx build); `ci.yml` does not
+run. The OS matrix and SonarCloud only run after `develop` is merged into `master`, so
+anything platform-sensitive (paths, line endings, zip/zlib bytes, subprocesses that
+import the package under CI's `poetry install --no-root`) will first fail there or in
+the release gate — keep that in mind when the diff touches such code. Don't re-run the
+full pre-push hook stage again in this loop. For any failing check:
 
 ```bash
 gh run view --log-failed
@@ -174,8 +181,8 @@ nothing here requests review.
 
 ## Guardrails
 
-- Everything stays on the current branch; never touch `master` directly from here.
-- Scope every check to this branch's diff (`git merge-base HEAD origin/master`), not the
+- Everything stays on the current branch; never touch `develop` or `master` directly from here.
+- Scope every check to this branch's diff (`git merge-base HEAD origin/develop`), not the
   whole repo.
 - Commit in small, focused Conventional Commits as each step finishes, not one giant
   "preflight" commit.
