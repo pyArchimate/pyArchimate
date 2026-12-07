@@ -168,13 +168,15 @@ def test_install_scripts_missing_source_files(tmp_path: Path) -> None:
 
 def test_check_bridge_rejects_other_protocol() -> None:
     old = json.dumps({"pyarchimate_version": "2.4.1", "protocol": 0})
+    run = FakeRun(old)
     with pytest.raises(install.InstallError, match="protocol 1"):
-        install.check_bridge(Path("/p"), FakeRun(old))
+        install.check_bridge(Path("/p"), run)
 
 
 def test_check_bridge_rejects_garbage() -> None:
+    run = FakeRun("Traceback ...")
     with pytest.raises(install.InstallError, match="unexpected answer"):
-        install.check_bridge(Path("/p"), FakeRun("Traceback ..."))
+        install.check_bridge(Path("/p"), run)
 
 
 def test_run_command_reports_failure() -> None:

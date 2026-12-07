@@ -150,5 +150,7 @@ def test_same_element_twice_creates_one_element():
     ],
 )
 def test_invalid_views_raise(nodes, conns, fragment):
+    view = _view(nodes, conns)
+    settings = Settings()
     with pytest.raises(InvalidViewError, match=fragment):
-        build_view(_view(nodes, conns), Settings())
+        build_view(view, settings)
