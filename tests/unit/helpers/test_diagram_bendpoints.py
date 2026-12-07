@@ -68,3 +68,13 @@ def test_decode_inverts_encode_for_whole_pixels(point):
 def test_decode_matches_reader_for_partial_attributes(attrs):
     src, tgt = _node(10, 10, 120, 55), _node(400, 300, 120, 55)
     assert decode_bendpoint(attrs, src, tgt) == _resolve_bp_coords(attrs, src, tgt)
+
+
+def test_reference_point_of_a_connection_end_is_origin() -> None:
+    """A connection drawn onto another connection: the end has no centre (archiWriter used (0, 0))."""
+    connection_end = SimpleNamespace(uuid="c1")
+    assert reference_point(connection_end) == (0.0, 0.0)
+    source = _node(0, 0, 120, 55)
+    encoded = encode_bendpoint(Point(100, 200), source, connection_end)
+    assert (encoded["endX"], encoded["endY"]) == (100, 200)
+    assert decode_bendpoint(encoded, source, connection_end) == (100, 200)

@@ -66,11 +66,15 @@ __all__ = ["get_or_create_node", "get_or_create_connection", "apply_profile_styl
 
 
 def reference_point(node: Any) -> tuple[float, float]:
-    """Point Archi measures bendpoint offsets from: integer node centre, else ``(cx, cy)``."""
+    """Point Archi measures bendpoint offsets from: integer node centre, else ``(cx, cy)``.
+
+    A connection end can itself be a connection (no centre): it falls back to ``(0, 0)``,
+    as archiWriter always did, instead of raising.
+    """
     ref = getattr(node, "archi_reference_point", None)
     if isinstance(ref, tuple):
         return float(ref[0]), float(ref[1])
-    return float(node.cx), float(node.cy)
+    return float(getattr(node, "cx", 0.0)), float(getattr(node, "cy", 0.0))
 
 
 def round_offset(value: float) -> int:
