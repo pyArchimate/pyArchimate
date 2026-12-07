@@ -319,6 +319,8 @@ description: "Task list for feature 021-jarchi-layout-bridge"
 
   Done 2026-12-06: ruff (incl. the max-complexity 15 gate), ruff format, vulture, pyright (0 errors; the feature's files have no warnings), mypy, layer boundaries, behave, unit (coverage 90.6 %), integration, and `-m slow` (66 passed; `test_off_switch_identical_to_baseline` fails only with the uncommitted edits to `examples/ecommerce.archimate`, and passes on the committed file). `ruff format .` also reformats Python blocks in Markdown files of other features; those changes were reverted, as the pre-commit hook formats staged Python files only.
 - [ ] T053 Fresh-install walk-through (SC-001): on a machine (or new OS user account) with Archi + jArchi and Python but no pyArchimate, follow only `docs/guides/jarchi-getting-started.rst` from install to the end of Example 2. Time it (target: under 10 minutes), note every point where the page was unclear or wrong, fix the page, and record the timing and the fixes in `acceptance.md`.
+
+  2026-12-07: walk-through with the manual install steps done; the page was clear, no fix needed. The timing (SC-001) will be taken with the installer from the release download instead, together with T059, since that is now the main install path.
 - [ ] T054 Re-check the Constitution Check in `specs/021-jarchi-layout-bridge/plan.md` against the delivered code. Make sure `acceptance.md` covers SC-001 to SC-007 on at least macOS and Windows. Mark the spec Status "Implemented".
 
   Windows and Linux cannot be tested in Archi (no machine available, 2026-12-07): `acceptance.md` covers macOS only and says so.
