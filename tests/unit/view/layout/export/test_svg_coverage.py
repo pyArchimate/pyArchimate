@@ -552,3 +552,28 @@ def test_background_covers_the_whole_view_box():
     assert min_y < 0
     assert (float(background.get("x", "")), float(background.get("y", ""))) == (min_x, min_y)
     assert (float(background.get("width", "")), float(background.get("height", ""))) == (width, height)
+
+
+# ---------------------------------------------------------------------------
+# Container (Archi visual group) branch in _render_node_into
+# ---------------------------------------------------------------------------
+
+
+class TestRenderContainer:
+    def test_container_renders_as_grey_group_without_icon(self, svc):
+        m = Model("T")
+        v = cast(View, m.add(ArchiType.View, "V"))
+        v.add(ref=None, node_type="Container", label="Sales Channels", x=10, y=10, w=300, h=120)
+        root = defused_fromstring(svc.to_svg(v))
+        group = next(g for g in root.iter("{http://www.w3.org/2000/svg}g") if g.get("class") == "node")
+        shapes = [el for el in group if el.tag.endswith(("rect", "path"))]
+        assert len(shapes) == 1, "a group is one box: no ArchiMate icon"
+        assert shapes[0].get("fill") == "#d9d9d9"
+        assert "Sales Channels" in ET.tostring(group, encoding="unicode")
+
+    def test_container_fill_color_override(self, svc):
+        m = Model("T")
+        v = cast(View, m.add(ArchiType.View, "V"))
+        n = v.add(ref=None, node_type="Container", label="G", x=10, y=10, w=300, h=120)
+        n.fill_color = "#ABCDEF"
+        assert "#ABCDEF" in svc.to_svg(v)

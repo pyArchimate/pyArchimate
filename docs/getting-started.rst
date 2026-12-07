@@ -5,6 +5,11 @@ Getting Started
 
    ℹ️ **Basic Usage** — Start here to create your first pyArchimate model in under 2 minutes.
 
+.. tip::
+
+   **Using Archi?** You can run pyArchimate's auto-layout and auto-routing from inside Archi,
+   without writing Python: start with :doc:`guides/jarchi-getting-started`.
+
 Installation
 ~~~~~~~~~~~~
 

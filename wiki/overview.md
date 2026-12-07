@@ -1,6 +1,6 @@
 ---
 title: Project Overview
-generated: 2026-12-04
+generated: 2026-12-07
 generator: claude-opus-5-5
 sources:
 - AI.md
@@ -70,6 +70,11 @@ The first four lines follow the getting-started doctest (`docs/getting-started.r
 | relationships implied by chains | [Derived Relationships](derived-relationships.md) |
 | quality gates, hooks, release process | [Code Quality and Tooling](code-quality.md) |
 | Sphinx docs, AI.md, tutorial, diagrams | [Documentation System](documentation.md) |
+| layout and routing run from inside Archi (jArchi scripts and the JSON bridge) | [Model API, JSON bridge](model-api.md#json-bridge-jarchi); no wiki topic yet |
+
+Archi users can run the auto-layout and auto-route without writing Python, through two
+jArchi scripts in `scripts/jarchi/`. The getting-started page points them to a dedicated
+guide (`README.md` §Layout and routing; `docs/getting-started.rst` tip "Using Archi?").
 
 Other operations listed in `README.md` §Key operations: merging several files, filtering by
 predicate, and validating references and connections.
@@ -98,11 +103,13 @@ only depend downwards, and a hook checks this (see [Code Quality and Tooling](co
   endpoints.
 - **v2.3.0** (2026-11-30): orthogonal, Archi-faithful routing, `validate_routing`,
   double-crossing untangling, default layout grid 80.
-- **v2.4.0** (current, 2026-12-04): connection-crossing reduction (feature 019, see
+- **v2.4.0** (2026-12-04): connection-crossing reduction (feature 019, see
   [Connection Routing](routing.md)); `LayoutConfig.algorithm` and `routing_style` deprecated
   (feature 020); SonarCloud fixes in the routing verifier; faster crossing-reduction checks.
+- **v2.4.1** (current, 2026-12-04): routing refactors for the remaining SonarCloud
+  findings, no behaviour change.
 
-(`CHANGELOG.md`; `pyproject.toml` `version = "2.4.0"`.) `README.md` no longer labels
+(`CHANGELOG.md`; `pyproject.toml` `version = "2.4.1"`.) `README.md` no longer labels
 auto-layout and auto-route as BETA, and the two `LayoutConfig` options are deprecated
 because `apply_layout` ignores them (`AI.md` §LayoutConfig; see
 [View Auto-Layout](layout.md)).

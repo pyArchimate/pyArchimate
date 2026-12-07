@@ -1,8 +1,9 @@
 ---
 title: Model API
-generated: 2026-12-03
+generated: 2026-12-07
 generator: claude-opus-5-5
 sources:
+- docs/api/bridge.rst
 - docs/api/element.rst
 - docs/api/model.rst
 - docs/api/viewpoints.rst
@@ -46,6 +47,7 @@ per concept (`specs/001-modularize-model/spec.md` §Input, FR-001, FR-006):
 | `relationship.py` | `Relationship`: typed link between two concepts, validity check |
 | `view/` | `View`, `Node`, `Connection`, plus the layout/routing/SVG package |
 | `helpers/` | `diagram`, `properties`, `logging`, `parsing` utilities |
+| `bridge/` | JSON bridge used by the jArchi scripts (see [JSON bridge](#json-bridge-jarchi)) |
 | `readers/`, `writers/` | file formats (see [File Formats: Readers and Writers](file-formats.md)) |
 | `enums.py`, `constants.py`, `exceptions.py`, `logger.py` | shared definitions |
 
@@ -59,6 +61,31 @@ consumer (`specs/001-modularize-model/contracts/pyarchimate-api.md` §Compatibil
 The domain modules may not import helpers, readers or writers. A pre-push hook enforces this
 layering (see [Code Quality and Tooling](code-quality.md)). The structure is drawn in
 `docs/diagrams/package.puml` and `class.puml` (see [Documentation System](documentation.md)).
+
+## JSON bridge (jArchi)
+
+`pyArchimate.bridge` lets a client that is not written in Python, the Archi scripts in
+particular, run `auto_route` or `apply_layout` on views described in JSON. It rebuilds each
+view exactly as reading the `.archimate` file would, and returns only the geometry that
+changed, in Archi's own coordinates: node bounds relative to their parent, and Archi relative
+bendpoints (`docs/api/bridge.rst` §Overview).
+
+- The format is versioned (`PROTOCOL_VERSION`, currently 1) and has a JSON schema under
+  `specs/021-jarchi-layout-bridge/contracts/` (`docs/api/bridge.rst` §Overview).
+- `python -m pyArchimate.bridge version|run` (also installed as `pyarchimate-bridge`) reads one
+  request on standard input and writes one response on standard output. Exit codes: 0
+  success (single views may still be `failed`), 2 request rejected, 3 internal error, 64
+  usage error. `run_request(dict)` does the same in Python (`docs/api/bridge.rst` §Command
+  line, §Example).
+- Element and relationship types use jArchi's names (`business-actor`,
+  `serving-relationship`); node kinds are `element`, `group`, `note` and `reference`
+  (`docs/api/bridge.rst` §Example).
+
+The conversion between absolute bendpoints and Archi's `startX/startY/endX/endY` offsets is
+shared by the Archi reader, the Archi writer and the bridge. It lives in
+`helpers/diagram.py`: offsets are measured from Archi's integer node centre and rounded half
+away from zero, and on decoding `endX/endY` win over `startX/startY`
+(`src/pyArchimate/helpers/diagram.py:60-115`).
 
 ## Core objects
 

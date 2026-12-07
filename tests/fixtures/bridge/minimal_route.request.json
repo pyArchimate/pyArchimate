@@ -1,0 +1,55 @@
+{
+  "protocol": 1,
+  "operation": "route",
+  "client": {
+    "script": "pyArchimate Auto-Route",
+    "jarchi": "1.12",
+    "archi": "5.8.0"
+  },
+  "views": [
+    {
+      "id": "view-1",
+      "name": "Minimal",
+      "nodes": [
+        {
+          "id": "dn-actor",
+          "kind": "element",
+          "element_id": "el-actor",
+          "element_type": "business-actor",
+          "name": "Customer",
+          "parent": null,
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "width": 120,
+            "height": 55
+          }
+        },
+        {
+          "id": "dn-app",
+          "kind": "element",
+          "element_id": "el-app",
+          "element_type": "application-component",
+          "name": "Shop",
+          "parent": null,
+          "bounds": {
+            "x": 400,
+            "y": 240,
+            "width": 120,
+            "height": 55
+          }
+        }
+      ],
+      "connections": [
+        {
+          "id": "dc-1",
+          "source": "dn-actor",
+          "target": "dn-app",
+          "relationship_id": "rel-1",
+          "relationship_type": "serving-relationship",
+          "bendpoints": []
+        }
+      ]
+    }
+  ]
+}

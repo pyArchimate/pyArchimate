@@ -1,0 +1,445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xmayeur/pyArchimate/specs/021/bridge-protocol.schema.json",
+  "title": "pyArchimate bridge protocol v1",
+  "$defs": {
+    "bounds": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": -1
+        }
+      },
+      "additionalProperties": false
+    },
+    "bendpoint": {
+      "type": "object",
+      "required": [
+        "startX",
+        "startY",
+        "endX",
+        "endY"
+      ],
+      "properties": {
+        "startX": {
+          "type": "integer"
+        },
+        "startY": {
+          "type": "integer"
+        },
+        "endX": {
+          "type": "integer"
+        },
+        "endY": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "spacing": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "layer_direction": {
+          "enum": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        "grid_size": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "margin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "routing": {
+          "type": "object",
+          "properties": {
+            "node_clearance": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "min_segment_gap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "min_turn_segment": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reduce_crossings": {
+              "type": "boolean"
+            },
+            "crossing_penalty": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "default_size": {
+          "type": "object",
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "bounds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "element",
+            "group",
+            "note",
+            "reference"
+          ]
+        },
+        "element_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "element_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bounds": {
+          "$ref": "#/$defs/bounds"
+        }
+      },
+      "additionalProperties": false
+    },
+    "connection": {
+      "type": "object",
+      "required": [
+        "id",
+        "source",
+        "target"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "relationship_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relationship_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bendpoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bendpoint"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "view": {
+      "type": "object",
+      "required": [
+        "id",
+        "nodes",
+        "connections"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/connection"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "BAD_REQUEST",
+            "PROTOCOL_MISMATCH",
+            "INVALID_SETTING",
+            "INVALID_VIEW",
+            "LAYOUT_FAILED",
+            "INTERNAL"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object"
+        }
+      }
+    },
+    "viewResult": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "nodes",
+        "connections",
+        "skipped_connections",
+        "warnings"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "updated",
+            "unchanged",
+            "skipped",
+            "failed"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "bounds"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "bounds": {
+                "$ref": "#/$defs/bounds"
+              }
+            }
+          }
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "bendpoints"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "bendpoints": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/bendpoint"
+                }
+              }
+            }
+          }
+        },
+        "skipped_connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "reason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metrics": {
+          "type": "object"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "protocol",
+        "operation",
+        "views"
+      ],
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "operation": {
+          "enum": [
+            "route",
+            "layout"
+          ]
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "views": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/view"
+          }
+        },
+        "client": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "protocol",
+        "pyarchimate_version",
+        "operation",
+        "status",
+        "views"
+      ],
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "pyarchimate_version": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "error"
+          ]
+        },
+        "error": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/viewResult"
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ]
+}

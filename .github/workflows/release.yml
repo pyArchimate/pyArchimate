@@ -101,10 +101,62 @@ jobs:
           PYTHONIOENCODING: "utf-8"
         run: poetry run behave tests/features/
 
+  # ── Build the stand-alone jArchi installer on each OS (feature 021) ───────
+  #
+  # PyInstaller freezes scripts/jarchi/install.py with the jArchi scripts inside.
+  # Each build is then run end to end on its runner: it creates an environment,
+  # installs this checkout into it and copies the scripts.
+  jarchi-installer:
+    name: jArchi installer (${{ matrix.os }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install "pyinstaller==6.22.3"
+
+      - name: Build the installer
+        run: python scripts/build_jarchi_installer.py --smoke
+
+      - name: Run the built installer end to end
+        shell: bash
+        run: |
+          asset=$(ls "$GITHUB_WORKSPACE"/dist/pyArchimate-jArchi-installer-*)
+          cd "$RUNNER_TEMP"
+          case "$asset" in
+            *.zip) unzip -q "$asset"; exe=./pyarchimate-jarchi-installer ;;
+            *.tar.gz) tar xzf "$asset"; exe=./pyarchimate-jarchi-installer ;;
+            *.exe) exe="$asset" ;;
+          esac
+          "$exe" --yes --venv "$RUNNER_TEMP/venv" --scripts-dir "$RUNNER_TEMP/scripts" --package "$GITHUB_WORKSPACE"
+          grep -q '^var PYTHON = ".*venv' "$RUNNER_TEMP/scripts/pyArchimate/pyarchimate-settings.js"
+          test -f "$RUNNER_TEMP/scripts/pyArchimate/lib/bridge.js"
+
+      - name: Keep the installer for the release
+        uses: actions/upload-artifact@v7
+        with:
+          name: jarchi-installer-${{ matrix.os }}
+          path: dist/pyArchimate-jArchi-installer-*
+          if-no-files-found: error
+
   # ── Build & publish to PyPI ───────────────────────────────────────────────
   publish:
     name: Build and publish to PyPI
-    needs: test
+    needs: [test, jarchi-installer]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -136,3 +188,32 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  # ── GitHub release with the jArchi installers ─────────────────────────────
+  github-release:
+    name: Attach the jArchi installers to the GitHub release
+    needs: [publish, jarchi-installer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # create the release and upload its files
+
+    steps:
+      - name: Get the installers
+        uses: actions/download-artifact@v7
+        with:
+          pattern: jarchi-installer-*
+          merge-multiple: true
+          path: assets
+
+      - name: Create the release, or add the files to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -l assets
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" assets/* --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi

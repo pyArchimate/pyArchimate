@@ -742,7 +742,8 @@ class SVGExportService:
             self._render_grouping(g, x, y, w, h, node)
             return g
 
-        if element_type == "Group":
+        # "Container" is Archi's visual group (DiagramModelGroup): no concept, so no type.
+        if element_type == "Group" or getattr(node, "cat", None) == "Container":
             color = _resolve_fill_color(node) or "#d9d9d9"
             ET.SubElement(
                 g,

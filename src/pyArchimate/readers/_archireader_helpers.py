@@ -4,6 +4,7 @@ from typing import Any
 
 try:
     from ..enums import AccessType, ArchiType
+    from ..helpers.diagram import decode_bendpoint, reference_point
     from ..helpers.logging import log
     from ..helpers.parsing import parse_bool
     from ..view import Node, Point, View
@@ -20,6 +21,7 @@ except ImportError:
         log,
         parse_bool,
     )
+    from pyArchimate.helpers.diagram import decode_bendpoint, reference_point
 
 
 def _handle_diagram_object(parent: Any, child: Any) -> Any:
@@ -116,44 +118,10 @@ def get_node(tag: Any, parent: Any, xsi: str) -> None:
         get_node(child, node, xsi)
 
 
-def _resolve_bp_coords(bp: Any, source_node: Any, target_node: Any) -> tuple[float, float]:
-    # In Archi's format startX/startY are offsets from the SOURCE centre;
-    # endX/endY are offsets from the TARGET centre.  Both encode the same
-    # physical point for round-trip stability when nodes move.
-    # When an attribute is absent the implied offset is 0, i.e. the bendpoint
-    # sits at the node centre on that axis.
-    # Priority: endX/endY take precedence over startX/startY when both present.
-    has_start_x = bp.get("startX") is not None
-    has_start_y = bp.get("startY") is not None
-    has_end_x = bp.get("endX") is not None
-    has_end_y = bp.get("endY") is not None
-
-    # Offsets are relative to Archi's reference point: the integer centre x + w // 2
-    # (draw2d Rectangle.getCenter), not the exact centre (feature 018).
-    sx, sy = _reference_point(source_node)
-    tx, ty = _reference_point(target_node)
-    if has_end_x:
-        x = int(bp.get("endX")) + tx
-    elif has_start_x:
-        x = int(bp.get("startX")) + sx
-    else:
-        x = int(sx)  # offset = 0 → at source centre
-
-    if has_end_y:
-        y = int(bp.get("endY")) + ty
-    elif has_start_y:
-        y = int(bp.get("startY")) + sy
-    else:
-        y = int(sy)  # offset = 0 → at source centre
-    return x, y
-
-
-def _reference_point(node: Any) -> tuple[float, float]:
-    """Archi's bendpoint reference: integer node centre when available, else (cx, cy)."""
-    ref = getattr(node, "archi_reference_point", None)
-    if isinstance(ref, tuple):
-        return float(ref[0]), float(ref[1])
-    return float(node.cx), float(node.cy)
+# Bendpoint geometry lives in helpers.diagram (shared with archiWriter and the jArchi bridge,
+# feature 021); the private names are kept for existing callers and tests.
+_resolve_bp_coords = decode_bendpoint
+_reference_point = reference_point
 
 
 def _parse_connection(sc: Any, parent: View) -> None:
