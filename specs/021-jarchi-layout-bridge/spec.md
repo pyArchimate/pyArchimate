@@ -2,7 +2,7 @@
 
 **Feature Branch**: `021-jarchi-layout-bridge`
 **Created**: 2026-12-06
-**Status**: Draft
+**Status**: Implemented (v2.5.0, 2026-12-07; manual acceptance in Archi on macOS only)
 **Input**: User description: "I want as a user of Archi tool be able to use the auto-layout and
 auto-routing functions of pyArchimate from a .ajs script"
 
@@ -237,6 +237,8 @@ grid sizes and check that node gaps differ accordingly.
   *Status (2026-12-06)*: met at 100 nodes (about 3 s) and for 500-node Auto-Layout (about 39 s);
   not met for 500-node Auto-Route on scattered views (about 99 s, almost all in pyArchimate's
   `auto_route`; research R-13). Routing speed is left to a separate feature.
+  *Measured in Archi (2026-12-07, Apple M2 Max)*: 100 nodes about 3 s for both scripts;
+  500 nodes 36 s for Auto-Layout and 90 s for Auto-Route (`acceptance.md` T033).
 - **SC-006**: In 100% of the failure cases listed under Edge Cases, the model is left unchanged
   and the user sees a message naming the cause.
 - **SC-007**: One undo after any successful script run restores the view exactly to its

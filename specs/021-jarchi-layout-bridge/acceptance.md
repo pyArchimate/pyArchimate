@@ -25,11 +25,37 @@ Environment: macOS, Archi with jArchi, pyArchimate 2.4.1 (bridge protocol 1) fro
 | 3. Layout (SC-004): no overlapping siblings, nested nodes stay in their parents, notes, groups and references kept | ✅ |
 | 5. Timing (SC-005) on `perf-100-500.archimate` (views "Perf 100 nodes", 100 nodes / 150 connections, and "Perf 500 nodes", 500 / 750, generated like `tests/performance/test_bridge_performance.py`), Apple M2 Max, 32 GB, macOS 27.2.1 | Auto-Route: 100 nodes 3.1 s ✅ (target 10 s); 500 nodes 90 s ❌ over the 60 s target, under the 300 s default timeout (known, research R-13). Auto-Layout: 100 nodes 3 s ✅; 500 nodes 36 s ✅ (target 60 s). In line with the command-line runs (3.3 / 97 / 3.0 / 38 s) |
 
+## T037: several views at once (US3), 2026-12-07
+
+macOS. Selection of 3 views (one empty) and a folder: per-view summary lines as designed, and
+one Undo reverts every view that changed (SC-007) ✅
+
+## T041: failure cases (US4, SC-006), 2026-12-07
+
+macOS. `GRID_SIZE = -1`, a bad `PYTHON` path, a tiny `TIMEOUT_SECONDS`, no selection, an
+empty view, a read-only or locked model, and a connection drawn from a note or attached to
+another connection: each left the model unchanged (no new Undo entry) and showed the error
+message naming the cause ✅
+
 ## T053: fresh-install walk-through (SC-001), 2026-12-07
 
 Followed `docs/guides/jarchi-getting-started.rst` with the manual install steps, on macOS, to
-the end of Example 2: the page was clear, no fix needed. Timing: pending, to be measured with
-the installer downloaded from the release (with T059).
+the end of Example 2: the page was clear, no fix needed.
+
+Timing, 2026-12-07, with the stand-alone installer from the v2.5.0 release
+(`pyArchimate-jArchi-installer-macos-universal2.zip`), macOS: **90 s** from download to
+installed scripts ✅ (SC-001 target: under 10 minutes).
+
+## T059: stand-alone installer from the release, 2026-12-07
+
+macOS, `pyArchimate-jArchi-installer-macos-universal2.zip` downloaded from the v2.5.0 GitHub
+release in a browser.
+
+| Step | Result |
+|---|---|
+| First launch blocked by macOS (unsigned); *System Settings → Privacy & Security → Open Anyway* | ✅ as described on the getting-started page |
+| Install into the Archi scripts folder (environment, scripts, `PYTHON` set) | ✅ 90 s from download (T053) |
+| Refresh the Scripts Manager, run Example 1 (Auto-Route on "1 – Tidy my connections") | ✅ |
 
 ## Platforms, 2026-12-07
 
