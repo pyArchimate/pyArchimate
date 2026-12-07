@@ -333,7 +333,7 @@ def test_main_frozen_without_python_explains(tmp_path: Path) -> None:
 
     assert code == 1
     assert "no Python 3.11 to 3.14 found" in lines[-1]
-    assert "python.org" in lines[-1]
+    assert "https://www.python.org/downloads/" in lines[-1]
 
 
 def test_main_base_python_option_wins(tmp_path: Path) -> None:
