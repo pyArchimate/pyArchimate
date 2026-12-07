@@ -170,6 +170,7 @@ def write_reproducible(model: Any, path: Path) -> None:
     xml = re.sub(r'<folder name="([^"]+)" id="[^"]+" type="([^"]+)"', _fixed_folder_id, xml)
     entry = zipfile.ZipInfo("model.xml", date_time=(2026, 1, 1, 0, 0, 0))
     entry.compress_type = zipfile.ZIP_DEFLATED
+    entry.create_system = 3  # the zip header records the OS; fix it so Windows writes the same bytes
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr(entry, xml)
 
