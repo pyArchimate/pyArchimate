@@ -1,3 +1,13 @@
+## v2.5.0 (2026-12-07)
+
+### Feat
+
+- **bridge**: run auto-layout and auto-route from Archi (feature 021) (#214)
+
+### Fix
+
+- **tests**: make the feature 021 tests pass on Windows and without a root install (#215)
+
 ## v2.4.1 (2026-12-04)
 
 ### Refactor
