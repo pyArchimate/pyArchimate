@@ -296,6 +296,18 @@ is unchanged.
 - `auto_route` uses multi-pass conflict resolution; escalating crossing penalties re-route connections that pass through node bounding boxes or cross each other twice
 - Connection routing: obstacle map inflates each node by `node_clearance` (default 25 px), then an A* search (Manhattan distance plus unavoidable turns, ties broken on larger cost) finds an orthogonal path with few turns
 
+### Archi Integration (jArchi Bridge)
+
+- Archi users run pyArchimate's layout and routing from inside Archi through two jArchi scripts (`scripts/jarchi/`): **pyArchimate Auto-Route** (re-route connections, nodes never move) and **pyArchimate Auto-Layout** (re-position nodes, then route)
+- Works on the selected views (or on every view in a selected folder); the whole run is **one Undo step**; the model is left unchanged on any error, with a message naming the cause
+- Results are identical to calling `auto_route` / `apply_layout` directly on the same view
+- Settings in `pyarchimate-settings.js`: `PYTHON` (interpreter path; empty = search `python3`, `py -3`, `python`), `TIMEOUT_SECONDS` (default 300), `GRID_SIZE`, `LAYER_DIRECTION`, `ROUTING`, `KEEP_TEMP_FILES`, `ASK_BEFORE_RUN`
+- Installer: stand-alone executables for macOS (universal2), Windows and Linux attached to each GitHub release (since v2.5.0), or `scripts/jarchi/install.py`; creates a virtual environment, installs `pyArchimate>=2.5`, copies the scripts into Archi's scripts folder and sets `PYTHON`; needs Python 3.11–3.14
+- Bridge command (JSON over files, protocol version 1): `python -m pyArchimate.bridge run|version` or the `pyarchimate-bridge` entry point; exit codes 0 (ok), 2 (request error), 3 (internal error), 64 (usage)
+- Python API: `from pyArchimate.bridge import run_request, PROTOCOL_VERSION`; `run_request(data)` takes a request dict (`protocol`, `operation` = `"route"` or `"layout"`, `settings`, `views`) and returns a response dict with one result per view (`updated`, `unchanged`, `skipped` or `failed`)
+- No network access in the bridge; the interpreter path comes from the user's settings, never from the model
+- Guides: `docs/guides/jarchi-getting-started.rst` (install + two worked examples), `docs/guides/jarchi.rst` (reference)
+
 ### SVG Export
 
 - `view.to_svg(filepath=None, show_stereotypes=False)` — render a view to a self-contained SVG string; optionally write to file
@@ -352,6 +364,7 @@ Extract relationships and dependencies; build custom analytics or reports on arc
 - Layout automation available but no GUI-based constraint editor; algorithmic layout via `auto_layout()` (layer-ordered grid) and `auto_route()` (A* obstacle-avoiding orthogonal routing), or the combined `apply_layout()` convenience function
 - Requires understanding of ArchiMate concepts
 - SVG export available via `view.to_svg()`; full interactive editing still requires external tools (e.g., Archi)
+- Archi integration (jArchi bridge) tested by hand in Archi on macOS only; the scripts block Archi's window while they run (500-node Auto-Route takes about 90 s)
 - Not fully conformant to the complete ArchiMate 3.x specification (see Non-Conformances below; major gaps closed in v1.3.0)
 
 ---
