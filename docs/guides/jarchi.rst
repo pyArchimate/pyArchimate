@@ -34,16 +34,67 @@ Requirements
 ------------
 
 - Archi 5.8 or later, with the jArchi scripting plug-in 1.12 or later.
-- Python 3.11 to 3.14 with pyArchimate 2.5.0 or later installed. A dedicated virtual
-  environment is recommended; see :doc:`jarchi-getting-started`.
+- Python 3.11 to 3.14 with pyArchimate 2.5.0 or later installed, in a dedicated virtual
+  environment: the installer below creates it.
 - macOS, Windows or Linux.
 
 Installing the scripts
 ----------------------
 
-Copy the folder ``scripts/jarchi`` of the pyArchimate repository into Archi's scripts
-folder (shown in *Preferences → Scripting*), then refresh the *Scripts Manager*. The folder
-holds:
+An installer does the whole installation. It comes in two forms that behave the same:
+
+- a stand-alone program attached to each `GitHub release
+  <https://github.com/pyArchimate/pyArchimate/releases/latest>`_:
+  ``pyArchimate-jArchi-installer-macos-….zip``, ``…-windows-x86_64.exe`` and
+  ``…-linux-x86_64.tar.gz``. It is built from the script below with PyInstaller
+  (``scripts/build_jarchi_installer.py``) and is not signed, so macOS and Windows ask for
+  confirmation the first time (see :doc:`jarchi-getting-started`);
+- the script ``scripts/jarchi/install.py`` of the repository, run with any Python 3:
+
+  .. code-block:: console
+
+     $ python3 scripts/jarchi/install.py
+
+Both need a Python 3.11 to 3.14 on the machine: pyArchimate runs in it. The installer asks
+for each choice, showing the default in brackets (*Enter* keeps it):
+
+- the Python environment to create, or reuse, for pyArchimate (default
+  ``~/.venvs/pyarchimate``); it installs or upgrades pyArchimate there with ``pip`` and
+  checks that ``python -m pyArchimate.bridge version`` answers with protocol 1;
+- when the environment does not exist yet, the Python that creates it: the one running the
+  script if it is 3.11 to 3.14, else the newest such Python found (``py -3.x`` on Windows,
+  ``python3.x`` and the python.org and Homebrew locations on macOS);
+- Archi's scripts folder: the one set in jArchi's preferences, read from Archi's data
+  folder, else jArchi's default ``~/Documents/Archi/scripts``.
+
+It then copies the scripts into the sub-folder ``pyArchimate`` and writes the full path of
+the environment's Python into ``PYTHON`` in ``pyarchimate-settings.js``. An existing
+settings file is kept: only its ``PYTHON`` line changes, so running the installer again
+updates pyArchimate and the scripts without losing your settings. The installer refuses to
+write into a ``pyArchimate`` folder that is a link (for example to a git checkout).
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Option
+     - Meaning
+   * - ``--yes``
+     - Use the defaults, or the folders given below, without asking.
+   * - ``--venv DIR``
+     - The Python environment to create or reuse.
+   * - ``--python PATH``
+     - Use this Python, which already has pyArchimate, instead of an environment.
+   * - ``--base-python PATH``
+     - The Python 3.11 to 3.14 that creates the environment.
+   * - ``--scripts-dir DIR``
+     - Archi's scripts folder.
+   * - ``--package SPEC``
+     - What ``pip`` installs (default ``pyArchimate>=2.5``); a local folder or a wheel
+       also works.
+
+To install by hand, see :ref:`the manual steps <jarchi-install-by-hand>` of the
+getting-started page. The folder ``scripts/jarchi`` holds:
 
 .. list-table::
    :widths: 35 65
@@ -59,9 +110,8 @@ holds:
      - Your settings: the only file you edit.
    * - ``lib/bridge.js``
      - Shared code used by both scripts.
-
-When you update pyArchimate, copy the new folder again but keep your
-``pyarchimate-settings.js``.
+   * - ``install.py``
+     - The installer; it is not copied into Archi.
 
 Settings
 --------
@@ -173,8 +223,9 @@ Troubleshooting
    * - Message
      - What to do
    * - *pyArchimate could not be started. Tried: …*
-     - Set ``PYTHON`` to the full path of the Python that has pyArchimate installed. Print
-       it with ``<python> -c "import sys; print(sys.executable)"``.
+     - Run the installer again, or set ``PYTHON`` to the full path of the Python that has
+       pyArchimate installed. Print it with
+       ``<python> -c "import sys; print(sys.executable)"``.
    * - *pyArchimate X found (bridge protocol …); protocol 1 (pyArchimate >= 2.5.0) is
        required*
      - Run the ``pip install -U pyArchimate`` command shown in the message.

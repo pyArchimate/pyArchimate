@@ -165,3 +165,10 @@ def test_page_bridge_commands_run() -> None:
     for argv in commands:
         done = subprocess.run(argv, capture_output=True, text=True, cwd=ROOT, check=False)
         assert done.returncode == 0, (argv, done.stderr)
+
+
+def test_page_installer_commands_point_to_the_installer() -> None:
+    text = _page()
+    paths = re.findall(r"(scripts[/\\]jarchi[/\\]install\.py)", text)
+    assert len(paths) >= 2, "the page should show the installer command for macOS/Linux and Windows"
+    assert (ROOT / "scripts" / "jarchi" / "install.py").is_file()

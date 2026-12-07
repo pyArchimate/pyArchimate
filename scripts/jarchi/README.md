@@ -12,7 +12,24 @@ Both change only positions, sizes and connection paths, and one *Edit → Undo* 
 
 ## Install
 
-1. Install Python 3.11–3.14, then pyArchimate 2.5.0 or later in its own environment:
+With Python 3.11–3.14 installed, run the installer: download the stand-alone
+`pyArchimate-jArchi-installer-*` file for your system from the
+[latest release](https://github.com/pyArchimate/pyArchimate/releases/latest), or run the
+script from the repository (or its unzipped ZIP download):
+
+```console
+python3 scripts/jarchi/install.py
+```
+
+It creates a Python environment with pyArchimate (default `~/.venvs/pyarchimate`), copies
+the scripts into Archi's scripts folder (default: the one set in *Preferences → Scripting*,
+else `~/Documents/Archi/scripts`) under `pyArchimate/`, and sets `PYTHON` in
+`pyarchimate-settings.js`. It asks before using each default; `--yes` accepts them all.
+Run it again to update: your settings are kept. Then refresh the *Scripts Manager*.
+
+To install by hand:
+
+1. Install pyArchimate 2.5.0 or later in its own environment:
 
    ```console
    python3 -m venv ~/.venvs/pyarchimate
@@ -20,8 +37,7 @@ Both change only positions, sizes and connection paths, and one *Edit → Undo* 
    ~/.venvs/pyarchimate/bin/python -m pyArchimate.bridge version
    ```
 
-2. Copy this folder into Archi's scripts folder (*Preferences → Scripting*) and name the
-   copy `pyArchimate`.
+2. Copy this folder into Archi's scripts folder and name the copy `pyArchimate`.
 3. In `pyarchimate-settings.js`, set `PYTHON` to the full path of that Python, for example
    `var PYTHON = "/Users/me/.venvs/pyarchimate/bin/python";`.
 4. Refresh the *Scripts Manager*.
@@ -40,6 +56,7 @@ failed.
 | `pyArchimate Auto-Layout.ajs` | Lays out the boxes, then routes |
 | `pyarchimate-settings.js` | Your settings: the only file to edit |
 | `lib/bridge.js` | Shared code |
+| `install.py` | Installer (not copied into Archi) |
 
 ## Learn more
 

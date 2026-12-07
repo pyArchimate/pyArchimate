@@ -4,8 +4,8 @@ Getting Started in Archi (jArchi)
 .. note::
 
    ℹ️ **For Archi users.** No Python knowledge is needed. In about 10 minutes you will
-   tidy the connections of a view and rearrange a whole view, from inside Archi, with two
-   scripts that use pyArchimate.
+   install everything with one command, then tidy the connections of a view and rearrange
+   a whole view, from inside Archi, with two scripts that use pyArchimate.
 
 .. contents:: On this page
    :local:
@@ -64,77 +64,146 @@ Check what you have
 
    If the command is not found, or prints a version lower than 3.11, install Python from
    `python.org <https://www.python.org/downloads/>`_. On Windows, tick *Add python.exe to
-   PATH* in the installer.
+   PATH* in Python's installer.
 
    .. note::
 
       On macOS, ``python3`` may be Apple's own Python 3.9, which is too old. Install
       Python from python.org, then use ``python3.12`` (or the version you installed)
-      instead of ``python3`` in the next step.
+      instead of ``python3``. The installer skips a Python that is too old and looks for a
+      newer one.
 
-Install pyArchimate
--------------------
+Install pyArchimate and the scripts
+-----------------------------------
 
-These commands create a private Python environment for pyArchimate in your home folder, so
-nothing else on your computer is affected. Copy and paste the block for your system, one
-line at a time.
+An installer does everything: it creates a private Python environment for pyArchimate in
+your home folder (nothing else on your computer is affected), installs pyArchimate in it,
+copies the two scripts into Archi's scripts folder and tells them where pyArchimate is. It
+uses the Python you checked above, so install that first.
 
-**macOS and Linux**
+1. Download the installer for your system from the `latest pyArchimate release
+   <https://github.com/pyArchimate/pyArchimate/releases/latest>`_ (section *Assets*):
 
-.. code-block:: console
+   .. list-table::
+      :widths: 25 75
+      :header-rows: 0
 
-   $ python3 -m venv ~/.venvs/pyarchimate
-   $ ~/.venvs/pyarchimate/bin/python -m pip install "pyArchimate>=2.5"
-   $ ~/.venvs/pyarchimate/bin/python -m pyArchimate.bridge version
+      * - macOS
+        - ``pyArchimate-jArchi-installer-macos-….zip``
+      * - Windows
+        - ``pyArchimate-jArchi-installer-windows-x86_64.exe``
+      * - Linux
+        - ``pyArchimate-jArchi-installer-linux-x86_64.tar.gz``
 
-**Windows** (Command Prompt)
+2. Close Archi, then start the installer:
 
-.. code-block:: console
+   - **macOS**: double-click the ``.zip`` file to unzip it, then double-click
+     ``pyarchimate-jarchi-installer``: it opens in a *Terminal* window. The installer is
+     not signed by Apple, so the first time macOS refuses to open it. Open
+     *System Settings → Privacy & Security*, click *Open Anyway* next to the message about
+     ``pyarchimate-jarchi-installer``, and double-click it again.
+   - **Windows**: double-click the ``.exe`` file. If *Windows protected your PC* appears
+     (the installer is not signed), click *More info*, then *Run anyway*.
+   - **Linux**: in a terminal, run
+     ``tar xzf pyArchimate-jArchi-installer-linux-x86_64.tar.gz`` and then
+     ``./pyarchimate-jarchi-installer``.
 
-   > py -3 -m venv %USERPROFILE%\.venvs\pyarchimate
-   > %USERPROFILE%\.venvs\pyarchimate\Scripts\python.exe -m pip install "pyArchimate>=2.5"
-   > %USERPROFILE%\.venvs\pyarchimate\Scripts\python.exe -m pyArchimate.bridge version
+   .. tip::
 
-The last command checks the installation. It prints one line like this one (your version
-number may be higher):
+      Prefer not to run a downloaded program? The installer is also a Python script in the
+      repository. On the `pyArchimate repository
+      <https://github.com/pyArchimate/pyArchimate>`_, click *Code → Download ZIP*, unzip
+      it, and run it with the Python you checked above. It asks the same questions.
 
-.. code-block:: text
+      - macOS and Linux: ``python3 ~/Downloads/pyArchimate-master/scripts/jarchi/install.py``
+      - Windows: ``py -3 %USERPROFILE%\Downloads\pyArchimate-master\scripts\jarchi\install.py``
 
-   {"pyarchimate_version": "2.5.0", "protocol": 1, "operations": ["route", "layout"]}
+3. The installer asks a few questions and shows the usual answer in brackets. Press
+   *Enter* to keep it, or type another folder:
 
-You now need the **full path of this Python**, for the next step. Print it with:
+   .. code-block:: text
 
-- macOS and Linux: ``~/.venvs/pyarchimate/bin/python -c "import sys; print(sys.executable)"``
-- Windows: ``%USERPROFILE%\.venvs\pyarchimate\Scripts\python.exe -c "import sys; print(sys.executable)"``
+      1/3 pyArchimate
+      Folder for pyArchimate's Python environment?
+        [/Users/me/.venvs/pyarchimate]:
+      Python 3.11 to 3.14 to create the environment with?
+        [/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12]:
+        Creating the environment /Users/me/.venvs/pyarchimate with /Library/Frameworks/...
+        Installing pyArchimate>=2.5 (this can take a minute)
+        pyArchimate 2.5.0 works with /Users/me/.venvs/pyarchimate/bin/python
+      2/3 Scripts
+      Archi's scripts folder (Preferences > Scripting)?
+        [/Users/me/Documents/Archi/scripts]:
+        Scripts installed in /Users/me/Documents/Archi/scripts/pyArchimate
+      3/3 Settings
+        PYTHON set in /Users/me/Documents/Archi/scripts/pyArchimate/pyarchimate-settings.js
+      Done. In Archi, open the Scripts Manager (Window > Scripts Manager) and click Refresh: ...
 
-It looks like ``/Users/me/.venvs/pyarchimate/bin/python`` (macOS),
-``/home/me/.venvs/pyarchimate/bin/python`` (Linux) or
-``C:\Users\me\.venvs\pyarchimate\Scripts\python.exe`` (Windows). Copy it.
+   The Python suggested is the newest Python 3.11 to 3.14 the installer found. The scripts
+   folder suggested is the one set in Archi under *Preferences → Scripting* (macOS:
+   *Archi → Settings → Scripting*). If you changed it there, check that the installer shows
+   the same folder.
+4. Start Archi, open the *Scripts Manager* (*Window → Scripts Manager*) and click
+   *Refresh*. The folder *pyArchimate* shows two scripts: **pyArchimate Auto-Layout** and
+   **pyArchimate Auto-Route**.
 
-Install the two scripts
------------------------
+   .. image:: ../_static/jarchi/06-scripts-manager.png
+      :alt: The Scripts Manager with the pyArchimate folder and its two scripts
 
-1. Get the scripts: on the `pyArchimate repository
-   <https://github.com/pyArchimate/pyArchimate>`_, click *Code → Download ZIP*, unzip it,
-   and find the folder ``scripts/jarchi``.
-2. Find Archi's scripts folder: in Archi, open *Preferences* (macOS: *Archi → Settings*;
-   Windows and Linux: *Edit → Preferences*), then *Scripting*. The *Scripts folder* field
-   shows where it is.
-3. Copy the whole ``jarchi`` folder into that scripts folder, and rename the copy
-   ``pyArchimate``.
-4. In the copied folder, open ``pyarchimate-settings.js`` with a text editor and paste
-   the path from the previous section between the quotes of the ``PYTHON`` line:
+To update later, download the installer of the new release and run it again: it upgrades
+pyArchimate and the scripts, and keeps your settings.
+
+.. _jarchi-install-by-hand:
+
+Install by hand
+~~~~~~~~~~~~~~~
+
+If you prefer to do each step yourself, or the installer stopped with an error:
+
+1. Create the environment and install pyArchimate. Copy and paste the block for your
+   system, one line at a time.
+
+   **macOS and Linux**
+
+   .. code-block:: console
+
+      $ python3 -m venv ~/.venvs/pyarchimate
+      $ ~/.venvs/pyarchimate/bin/python -m pip install "pyArchimate>=2.5"
+      $ ~/.venvs/pyarchimate/bin/python -m pyArchimate.bridge version
+
+   **Windows** (Command Prompt)
+
+   .. code-block:: console
+
+      > py -3 -m venv %USERPROFILE%\.venvs\pyarchimate
+      > %USERPROFILE%\.venvs\pyarchimate\Scripts\python.exe -m pip install "pyArchimate>=2.5"
+      > %USERPROFILE%\.venvs\pyarchimate\Scripts\python.exe -m pyArchimate.bridge version
+
+   The last command checks the installation. It prints one line like this one (your
+   version number may be higher):
+
+   .. code-block:: text
+
+      {"pyarchimate_version": "2.5.0", "protocol": 1, "operations": ["route", "layout"]}
+
+2. Copy the folder ``scripts/jarchi`` of the unzipped files into Archi's scripts folder
+   (shown in *Preferences → Scripting*), and rename the copy ``pyArchimate``. You can
+   leave out ``install.py``.
+3. In the copied folder, open ``pyarchimate-settings.js`` with a text editor and write the
+   full path of the environment's Python between the quotes of the ``PYTHON`` line:
 
    - macOS: ``var PYTHON = "/Users/me/.venvs/pyarchimate/bin/python";``
    - Linux: ``var PYTHON = "/home/me/.venvs/pyarchimate/bin/python";``
    - Windows: ``var PYTHON = "C:\\Users\\me\\.venvs\\pyarchimate\\Scripts\\python.exe";``
 
-   On Windows, write every backslash twice, as shown. Save the file.
-5. In Archi, open the *Scripts Manager* (*Window → Scripts Manager*) and click *Refresh*.
-   The folder *pyArchimate* shows two scripts: **pyArchimate Auto-Layout** and
-   **pyArchimate Auto-Route**.
+   On Windows, write every backslash twice, as shown. Save the file. The installer writes
+   the same line for you:
 
-.. Screenshots of the Scripts Manager and of the settings file are added by task T046.
+   .. image:: ../_static/jarchi/07-settings-file.png
+      :alt: pyarchimate-settings.js open in a text editor, with the PYTHON line set
+      :width: 80%
+
+4. Refresh the *Scripts Manager*, as in step 4 above.
 
 Example 1 – tidy the connections of a view
 ------------------------------------------
@@ -147,13 +216,15 @@ Example 1 – tidy the connections of a view
    behind boxes.
 3. Click an empty area of the view, so that the view itself is selected.
 4. In the *Scripts Manager*, double-click **pyArchimate Auto-Route**.
-5. After a second, a dialog summarises the run, and the *Scripts* console shows:
+5. After a second, a dialog summarises the run:
 
-   .. code-block:: text
+   .. image:: ../_static/jarchi/09-route-summary.png
+      :alt: Dialog "pyArchimate Auto-Route: 1 updated, 0 unchanged, 0 skipped, 0 failed"
 
-      pyArchimate 2.5.0: route on 1 view(s)...
-      1 – Tidy my connections: updated (0 nodes, 19 connections)
-      pyArchimate: 1 updated, 0 unchanged, 0 skipped, 0 failed (0.3 s)
+   and the *Scripts Console* shows the details, one line per view:
+
+   .. image:: ../_static/jarchi/08-route-console.png
+      :alt: "1 – Tidy my connections: updated (0 nodes, 19 connections)" in the Scripts Console
 
    "0 nodes" means that no box moved; all 19 connections were redrawn.
 6. Compare the view with the *After Auto-Route* image at the top of this page.
@@ -218,13 +289,19 @@ If something goes wrong
    * - Message
      - What to do
    * - *pyArchimate could not be started* (Python not found)
-     - Check the ``PYTHON`` line in ``pyarchimate-settings.js``: it must be the full path
-       printed in `Install pyArchimate`_. Archi does not see the ``PATH`` of your
-       terminal, so a short name such as ``python3`` often fails.
+     - Run the installer again (see `Install pyArchimate and the scripts`_): it writes the
+       full path of pyArchimate's Python in ``pyarchimate-settings.js``. Archi does not see
+       the ``PATH`` of your terminal, so a short name such as ``python3`` often fails.
+   * - The installer says *no Python 3.11 to 3.14 found*
+     - Install Python from python.org (see `Check what you have`_), then run the installer
+       again.
+   * - The installer stops with *Error: …*
+     - The message says which step failed. Fix it and run the installer again, or follow
+       `Install by hand`_.
    * - *pyArchimate 2.4.1 found (bridge protocol …); protocol 1 (pyArchimate >= 2.5.0) is
        required*
-     - Your pyArchimate is too old. Run the command shown in the message, which updates
-       it (``… -m pip install -U pyArchimate``).
+     - Your pyArchimate is too old. Run the installer again, or the command shown in the
+       message (``… -m pip install -U pyArchimate``).
    * - *pyArchimate did not finish in 300 s. Nothing was changed.*
      - Very large views take longer: a view of 500 boxes can need about 100 s. Raise
        ``TIMEOUT_SECONDS`` or process fewer views per run.
