@@ -215,3 +215,25 @@ def test_explicit_settings_are_tracked_but_do_not_affect_equality():
 
 def test_explicit_is_not_a_settable_key():
     assert _error(_request(settings={"explicit": ["x"]})).code == p.INVALID_SETTING
+
+
+# --------------------------------------------------------------------------- feature 022
+
+
+def test_crossing_ordering_defaults_on():
+    req = p.BridgeRequest.from_dict(_request())
+    assert req.settings.to_layout_config().crossing_ordering is True
+
+
+def test_crossing_ordering_false_reaches_layout_config():
+    req = p.BridgeRequest.from_dict(_request(settings={"crossing_ordering": False}))
+    assert req.settings.to_layout_config().crossing_ordering is False
+    assert "crossing_ordering" in req.settings.explicit
+
+
+@pytest.mark.parametrize("value", ["no", 1, 0, None])
+def test_crossing_ordering_must_be_boolean(value):
+    err = _error(_request(settings={"crossing_ordering": value}))
+    assert err.code == p.INVALID_SETTING
+    assert err.message == "Invalid setting crossing_ordering: must be true or false"
+    assert err.details == {"setting": "crossing_ordering"}

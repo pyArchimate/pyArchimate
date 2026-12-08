@@ -10,12 +10,13 @@ from typing import Any
 
 from .core import LayoutConfig, LayoutResult, NodeMove, RoutingConfig, RoutingInvariantError
 from .format import FormatService
-from .layout_engine import apply_node_positions, assign_grid_cells
+from .layout_engine import apply_node_positions, assign_grid_cells, node_id
 from .routing.crossing_guard import CrossingGuard, RouteSnapshot
 from .routing.double_crossings import untangle_double_crossings
 from .routing.edge_fans import separate_close_segments, strip_edge_points, untangle_edge_fans, with_edge_points
 from .routing.fallback import orthogonal_fallback
 from .routing.obstacle_map import ObstacleMap
+from .routing.overlapping_ends import separate_overlapping_ends
 from .routing.segment_separation import (
     RectGrid,
     SegmentGrid,
@@ -38,12 +39,32 @@ from .routing.validation import (
     RoutingReport,
     crossing_summary,
     diagonal_segments,
+    edge_range,
     hairpin_points,
     self_crossing_points,
     uturn_points,
     validate_routing,
 )
 from .utils.geometry import Point, Rectangle, compute_corner_clearance
+
+
+def _degrees_and_edges(view: Any, active_ids: set[str]) -> tuple[dict[str, int], list[tuple[str, str]]]:
+    """Connection degree of every node (high-degree isolation) and the edges between active nodes.
+
+    Edges feed the crossing-aware ordering (feature 022): self-connections and connections to
+    nodes that are not repositioned (excluded, nested, or attached to a connection) are left out.
+    """
+    degrees: dict[str, int] = {}
+    edges: list[tuple[str, str]] = []
+    for conn in getattr(view, "conns", []):
+        ends = [getattr(conn, attr, None) for attr in ("_source", "_target")]
+        for nid in ends:
+            if nid:
+                degrees[str(nid)] = degrees.get(str(nid), 0) + 1
+        src, tgt = (str(e) if e else "" for e in ends)
+        if src != tgt and src in active_ids and tgt in active_ids:
+            edges.append((src, tgt))
+    return degrees, edges
 
 
 def auto_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
@@ -81,19 +102,14 @@ def auto_layout(view: Any, config: LayoutConfig | None = None) -> LayoutResult:
         excluded = {str(e) for e in config.excluded_element_ids}
         active_nodes = [n for n in nodes if str(getattr(n, "uuid", None) or getattr(n, "id", id(n))) not in excluded]
 
-        # Compute node degrees (connection count) for high-degree isolation heuristic.
-        node_degrees: dict[str, int] = {}
-        for conn in getattr(view, "conns", []):
-            for attr in ("_source", "_target"):
-                nid = getattr(conn, attr, None)
-                if nid:
-                    node_degrees[str(nid)] = node_degrees.get(str(nid), 0) + 1
-
+        node_degrees, edges = _degrees_and_edges(view, {node_id(n) for n in active_nodes})
         cell_assignments = assign_grid_cells(
             active_nodes,
             layer_direction=config.layer_direction,
             node_degrees=node_degrees,
             high_degree_threshold=config.high_degree_threshold,
+            edges=edges,
+            passes=config.ordering_passes if config.crossing_ordering else 0,
         )
         apply_node_positions(view, cell_assignments, config.grid_size, config.margin)
 
@@ -705,7 +721,9 @@ def _reduce_crossings(
     2. ``untangle_double_crossings`` - move one segment (or two) of a route that crosses
        another route twice, unless the loop between the crossings encloses a node (US2);
     3. ``separate_close_segments`` - push apart interior parallel segments closer than
-       ``min_segment_gap``, which earlier stages can leave behind on reordered input.
+       ``min_segment_gap``, which earlier stages can leave behind on reordered input;
+    4. ``separate_overlapping_ends`` - slide a route end along its node edge when its first run
+       lies on the same line as another route (facing anchors across a narrow gap; feature 022).
 
     The guard's reference is the snapshot taken before stage 6 of ``auto_route`` (same stubs
     added), so the length / bend budget is measured against the pre-019 routes.
@@ -716,7 +734,9 @@ def _reduce_crossings(
     guard = CrossingGuard(RouteSnapshot.from_routes(snap_routes, snapshot.routes), obstacles, ends, config)
     untangled = untangle_edge_fans(extended, ends, guard)
     untangled = untangle_double_crossings(untangled, ends, obstacles, guard, config.min_segment_gap)
-    return strip_edge_points(separate_close_segments(untangled, guard, config.min_segment_gap), added)
+    untangled = separate_close_segments(untangled, guard, config.min_segment_gap)
+    untangled = separate_overlapping_ends(untangled, ends, guard, config.min_segment_gap, edge_range(config))
+    return strip_edge_points(untangled, added)
 
 
 def _exit_edge(node: Any, other_node: Any) -> str:

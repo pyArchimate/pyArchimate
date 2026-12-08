@@ -204,6 +204,7 @@ class Settings:
     layer_direction: str = "vertical"
     grid_size: float = 80.0
     margin: float = 20.0
+    crossing_ordering: bool = True  # feature 022: order nodes inside each layer to cut crossings
     default_size: tuple[int, int] = DEFAULT_SIZE
     routing: Mapping[str, Any] = field(default_factory=dict)
     explicit: frozenset[str] = field(default=frozenset(), compare=False)
@@ -227,6 +228,10 @@ class Settings:
         if key in _LAYOUT_SETTINGS:
             _check_layout_setting(key, item)
             return item
+        if key == "crossing_ordering":
+            if not isinstance(item, bool):
+                raise _invalid(key, "must be true or false")
+            return item
         if key == "default_size":
             return _default_size(item)
         if key == "routing":
@@ -241,7 +246,11 @@ class Settings:
 
     def to_layout_config(self) -> LayoutConfig:
         return LayoutConfig(
-            spacing=self.spacing, layer_direction=self.layer_direction, grid_size=self.grid_size, margin=self.margin
+            spacing=self.spacing,
+            layer_direction=self.layer_direction,
+            grid_size=self.grid_size,
+            margin=self.margin,
+            crossing_ordering=self.crossing_ordering,
         )
 
     def to_routing_config(self) -> RoutingConfig:

@@ -80,7 +80,7 @@ def _tutorial(kw: dict[str, Any]) -> tuple[str, float]:
 
     with contextlib.redirect_stdout(io.StringIO()):
         _model, view = tut.build_messy_model()[:2]
-        tut.run_auto_layout(view)
+        tut.run_auto_layout(view, crossing_ordering=False)  # feature 022: routing baseline uses the pre-022 layout
         cfg = dataclasses.replace(tut.routing_config(), **kw)
         start = time.perf_counter()
         auto_route(view, cfg)
@@ -96,7 +96,7 @@ def fingerprint(kw: dict[str, Any]) -> tuple[dict[str, str], float]:
             _model, view = build()
             with contextlib.redirect_stdout(io.StringIO()):
                 if pipeline == "layout+route":
-                    auto_layout(view, LayoutConfig())
+                    auto_layout(view, LayoutConfig(crossing_ordering=False))  # pre-022 layout (feature 022)
                 start = time.perf_counter()
                 auto_route(view, RoutingConfig(allow_node_move=False, **kw))
                 total_ms += (time.perf_counter() - start) * 1000

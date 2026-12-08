@@ -160,3 +160,32 @@ class TestSummaryInvariants:
     def test_empty_input(self) -> None:
         s = classify_crossings([], {})
         assert (s.total, s.straight_line_reference, s.excess, s.records) == (0, 0, 0, ())
+
+
+# ---------------------------------------------------------------------------
+# Feature 022 (US5): route-shape fields on CrossingSummary (T031)
+# ---------------------------------------------------------------------------
+
+
+def test_summary_positional_construction_keeps_defaults() -> None:
+    from src.pyArchimate.view.layout.routing.crossings import CrossingSummary
+
+    s = CrossingSummary(0, 0, 0, 0, 0, 0, 0, ())
+    assert (s.bends, s.length, s.overlaps) == (0, 0.0, 0)
+
+
+def test_summary_format_ends_with_route_shape() -> None:
+    from src.pyArchimate.view.layout.routing.crossings import CrossingSummary
+
+    s = CrossingSummary(3, 1, 2, 0, 0, 0, 0, (), bends=7, length=1234.6, overlaps=2)
+    assert s.format().endswith("| bends=7 length=1235 overlaps=2")
+
+
+def test_sum_summaries_adds_route_shape() -> None:
+    from src.pyArchimate.view.layout.routing.crossings import CrossingSummary
+    from src.pyArchimate.view.layout.routing.validation import _sum_summaries
+
+    a = CrossingSummary(1, 1, 0, 0, 0, 0, 0, (), bends=2, length=100.0, overlaps=1)
+    b = CrossingSummary(2, 1, 1, 0, 0, 0, 0, (), bends=3, length=50.5, overlaps=0)
+    total = _sum_summaries([a, b])
+    assert (total.bends, total.length, total.overlaps) == (5, 150.5, 1)

@@ -97,6 +97,9 @@ topics:
   - path: docs/features/layout.rst
   - path: src/pyArchimate/view/layout/core.py
   - path: src/pyArchimate/view/layout/layout_engine.py
+  - path: src/pyArchimate/view/layout/ordering.py
+  - path: specs/022-crossing-aware-ordering/spec.md
+  - path: specs/022-crossing-aware-ordering/research.md
 - name: routing
   title: Connection Routing
   description: How auto_route draws orthogonal connections, verifies them and reduces crossings.

@@ -548,10 +548,10 @@ class TestCrossingSummaryOnReport:
     def test_format_ends_with_crossings_line(self) -> None:
         _, view = _cross_model()
         last = validate_routing(view).format().splitlines()[-1]
-        assert (
-            last
-            == "  crossings: total=1 straight-line=1 excess=0 | double pairs=0 (avoidable 0) | near-edge=0 (avoidable 0)"
+        assert last.startswith(
+            "  crossings: total=1 straight-line=1 excess=0 | double pairs=0 (avoidable 0) | near-edge=0 (avoidable 0)"
         )
+        assert re.search(r"\| bends=\d+ length=\d+ overlaps=0$", last)
 
     def test_crossing_summary_helper(self) -> None:
         from src.pyArchimate.view.layout import crossing_summary
@@ -593,3 +593,40 @@ class TestResolvePoints:
         # unknown target: the source end aims at the origin, the target end is the source centre
         assert points[0] == v._anchor(src, Point(0, 0), "chopbox")
         assert points[-1] == Point(50, 25)
+
+
+# ---------------------------------------------------------------------------
+# Feature 022 (US5): route-shape metrics on the report (T032)
+# ---------------------------------------------------------------------------
+
+
+class TestRouteShapeOnReport:
+    def test_view_metrics_match_resolved_points(self) -> None:
+        from src.pyArchimate.view.layout.routing.route_metrics import route_shape
+
+        _, view = _routed_model()
+        rep = validate_routing(view)
+        assert rep.crossings is not None
+        expected = route_shape([list(c.points) for c in rep.connections])
+        assert (rep.crossings.bends, rep.crossings.length, rep.crossings.overlaps) == expected
+        assert rep.crossings.bends == 2
+
+    @pytest.mark.parametrize("ext", [".archimate", ".xml", ".svg"])
+    def test_file_metrics_match_view(self, tmp_path, ext: str) -> None:
+        model, view = _routed_model()
+        path = tmp_path / f"r{ext}"
+        if ext == ".svg":
+            view.to_svg(str(path))
+        else:
+            model.write(str(path))
+        f, v = validate_routing(path).crossings, validate_routing(view).crossings
+        assert f is not None
+        assert v is not None
+        assert (f.bends, f.overlaps) == (v.bends, v.overlaps)
+        assert abs(f.length - v.length) <= 2.0
+
+    def test_metrics_never_fail_a_report(self) -> None:
+        _, view = _cross_model()
+        rep = validate_routing(view)
+        assert rep.ok
+        assert rep.failed == 0

@@ -1,6 +1,7 @@
 """Tests for auto_layout function (T021-T032)."""
 
 import time
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -205,6 +206,29 @@ class TestPerformance:
         assert result.success is True
         assert elapsed < 2.0, f"auto_layout took {elapsed:.2f}s for 500 nodes (limit 2s)"
 
+    def test_500_nodes_1000_connections_layout_under_2s(self) -> None:
+        """Feature 022 (T021): crossing-aware ordering keeps a large layout under 2 s.
+
+        Four layer types (several bands to reorder), 1 000 connections between bands, default
+        settings (8 passes). Best of 3 trials, coverage tracing paused, as in test_auto_route.
+        """
+        from tests.unit.view.layout.test_auto_route import _coverage_paused
+
+        types = ["BusinessActor", "ApplicationComponent", "Node", "BusinessProcess"]
+        nodes = [mock_node(f"n{i}", types[i % 4]) for i in range(500)]
+        conns = [mock_connection(f"c{i}", f"n{i % 500}", f"n{(i + 7) % 500}") for i in range(1000)]
+        timings = []
+        for _ in range(3):
+            view = make_view(nodes, conns)
+            with _coverage_paused():
+                start = time.perf_counter()
+                result = auto_layout(view)
+                timings.append(time.perf_counter() - start)
+            assert result.success is True
+            if timings[-1] < 2.0:
+                break
+        assert min(timings) < 2.0, f"auto_layout took {[round(t, 2) for t in timings]} s (limit 2 s)"
+
 
 # ---------------------------------------------------------------------------
 # P2-T10 — Default grid_size snapping (default changed 240 → 80 after feature 018)
@@ -345,3 +369,91 @@ class TestOversizedNodes:
         view = SimpleNamespace(nodes=nodes)
         apply_node_positions(view, {f"n{i}": (i, i % 2) for i in range(4)}, 240.0, 40.0)
         assert [(n.x, n.y) for n in nodes] == [(40, 40), (280, 280), (520, 40), (760, 280)]
+
+
+# ---------------------------------------------------------------------------
+# Feature 022 — crossing-aware ordering settings (T004, T009)
+# ---------------------------------------------------------------------------
+
+
+class TestOrderingConfig:
+    def test_defaults(self) -> None:
+        config = LayoutConfig()
+        assert config.crossing_ordering is True
+        assert config.ordering_passes == 8
+
+    @pytest.mark.parametrize("passes", [0, 51, -1, True, 2.5, "8"])
+    def test_invalid_passes_rejected(self, passes: object) -> None:
+        with pytest.raises(ValueError, match="ordering_passes must be an integer from 1 to 50"):
+            LayoutConfig(ordering_passes=passes)  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize("passes", [1, 50])
+    def test_pass_bounds_accepted(self, passes: int) -> None:
+        assert LayoutConfig(ordering_passes=passes).ordering_passes == passes
+
+    @pytest.mark.parametrize("flag", ["yes", 1, None])
+    def test_invalid_switch_rejected(self, flag: object) -> None:
+        with pytest.raises(ValueError, match="crossing_ordering must be True or False"):
+            LayoutConfig(crossing_ordering=flag)  # type: ignore[arg-type]
+
+
+class TestOrderingSwitch:
+    def _view(self) -> MagicMock:
+        nodes = [mock_node("b1", "BusinessActor"), mock_node("a1", "ApplicationComponent")]
+        return make_view(nodes, [mock_connection("c1", "b1", "a1")])
+
+    def test_off_passes_zero_passes(self) -> None:
+        from unittest.mock import patch
+
+        import src.pyArchimate.view.layout as layout_pkg
+
+        with patch.object(layout_pkg, "assign_grid_cells", wraps=layout_pkg.assign_grid_cells) as spy:
+            assert auto_layout(self._view(), LayoutConfig(crossing_ordering=False)).success
+        assert spy.call_args.kwargs["passes"] == 0
+
+    def test_on_passes_configured_passes_and_edges(self) -> None:
+        from unittest.mock import patch
+
+        import src.pyArchimate.view.layout as layout_pkg
+
+        with patch.object(layout_pkg, "assign_grid_cells", wraps=layout_pkg.assign_grid_cells) as spy:
+            assert auto_layout(self._view(), LayoutConfig(ordering_passes=3)).success
+        assert spy.call_args.kwargs["passes"] == 3
+        assert spy.call_args.kwargs["edges"] == [("b1", "a1")]
+
+
+class TestOrderingEffect:
+    """Feature 022 (T014): ordering lowers straight-line and routed crossings on a real view."""
+
+    @staticmethod
+    def _reversed_view():  # noqa: ANN205 - returns (model, view)
+        from src.pyArchimate import ArchiType, Model
+
+        model = Model("reversed")
+        view = model.add(ArchiType.View, "V")
+        tops = [model.add(ArchiType.BusinessActor, f"A{i}") for i in range(1, 5)]
+        bottoms = [model.add(ArchiType.ApplicationComponent, f"B{i}") for i in range(1, 5)]
+        nodes = {e.uuid: view.add(e, x=0, y=0, w=120, h=55) for e in tops + list(reversed(bottoms))}
+        for a, b in zip(tops, bottoms, strict=True):
+            rel = model.add_relationship(source=a, target=b, rel_type="Association")
+            view.add_connection(ref=rel, source=nodes[a.uuid], target=nodes[b.uuid])
+        return model, view
+
+    def _run(self, ordering: bool) -> tuple[int, int, list[tuple[Any, Any]]]:
+        from src.pyArchimate.view.layout import RoutingConfig, auto_route, crossing_summary
+
+        _model, view = self._reversed_view()
+        assert auto_layout(view, LayoutConfig(crossing_ordering=ordering)).success
+        sizes = [(n.w, n.h) for n in view.nodes]
+        straight = crossing_summary(view).straight_line_reference
+        config = RoutingConfig(allow_node_move=False)
+        assert auto_route(view, config).success
+        return straight, crossing_summary(view, config=config).total, sizes
+
+    def test_ordering_lowers_straight_line_and_routed_crossings(self) -> None:
+        off_straight, off_routed, off_sizes = self._run(False)
+        on_straight, on_routed, on_sizes = self._run(True)
+        assert off_straight == 6
+        assert on_straight < off_straight
+        assert on_routed < off_routed
+        assert on_sizes == off_sizes == [(120, 55)] * 8

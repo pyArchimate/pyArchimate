@@ -51,7 +51,7 @@ class CrossingRecord:
 
 @dataclass(frozen=True)
 class CrossingSummary:
-    """Crossing metrics of one view (informational; never fails a validation)."""
+    """Crossing and route-shape metrics of one view (informational; never fails a validation)."""
 
     total: int
     straight_line_reference: int
@@ -61,6 +61,9 @@ class CrossingSummary:
     near_edge: int
     near_edge_avoidable: int
     records: tuple[CrossingRecord, ...]
+    bends: int = 0  # feature 022: route-shape metrics (informational)
+    length: float = 0.0
+    overlaps: int = 0
 
     def format(self) -> str:
         """One-line human-readable summary."""
@@ -68,6 +71,7 @@ class CrossingSummary:
             f"crossings: total={self.total} straight-line={self.straight_line_reference} excess={self.excess}"
             f" | double pairs={self.double_pairs} (avoidable {self.double_pairs_avoidable})"
             f" | near-edge={self.near_edge} (avoidable {self.near_edge_avoidable})"
+            f" | bends={self.bends} length={self.length:.0f} overlaps={self.overlaps}"
         )
 
 

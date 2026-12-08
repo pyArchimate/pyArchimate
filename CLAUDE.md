@@ -1,6 +1,6 @@
 # pyArchimate Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-12-06
+Auto-generated from all feature plans. Last updated: 2026-12-08
 
 ## Active Technologies
 - Python 3.12 + Poetry, lxml, ruff, pyright, mypy, pytest, behave, pysonar (002-sonarqube-remediation)
@@ -23,6 +23,8 @@ Auto-generated from all feature plans. Last updated: 2026-12-06
 - N/A (no file format change) (020-deprecate-layout-options)
 - Python 3.12 (`>=3.11,<3.15`) + stdlib `json`, `argparse`; existing `pyArchimate.view.layout`; JavaScript (GraalJS, jArchi >= 1.12) for `scripts/jarchi/` (021-jarchi-layout-bridge)
 - N/A (temp request/response JSON files only; no file format change) (021-jarchi-layout-bridge)
+- Python 3.12 (`>=3.11,<3.15`) + stdlib only; existing `pyArchimate.view.layout` (layout engine, routing crossings/validation) and `pyArchimate.bridge`; JavaScript (GraalJS, jArchi >= 1.12) for one setting in `scripts/jarchi/` (022-crossing-aware-ordering)
+- N/A (no file format change; one JSON fixture with the layout position fingerprint) (022-crossing-aware-ordering)
 
 - **Language & Package Manager**: Python 3.11+ with Poetry
 - **XML Processing**: lxml (for .archimate and OpenGroup exchange format parsing)
@@ -61,9 +63,9 @@ specs/                   # Feature specifications
 ```
 
 ## Recent Changes
+- 022-crossing-aware-ordering: crossing-aware node ordering in `auto_layout` (`LayoutConfig.crossing_ordering`, `ordering_passes`), route-shape metrics in `CrossingSummary`, bridge setting `crossing_ordering`
 - 021-jarchi-layout-bridge: Added `pyArchimate.bridge` (JSON protocol v1, `python -m pyArchimate.bridge`) + jArchi scripts in `scripts/jarchi/`
 - 020-deprecate-layout-options: Added Python 3.12 (`>=3.11,<3.15`) + stdlib `warnings`, `dataclasses`; existing `pyArchimate.view.layout`
-- 019-reduce-routing-crossings: Added Python 3.12 (`>=3.11,<3.15`) + lxml (existing, file validation only), stdlib `heapq`, `hashlib` (fingerprint); existing `pyArchimate.view.layout` routing stack
 
 <!-- MANUAL ADDITIONS START -->
 
@@ -91,5 +93,5 @@ these project-specific pairings matter enough to call out explicitly:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at `specs/021-jarchi-layout-bridge/plan.md`.
+at `specs/022-crossing-aware-ordering/plan.md`.
 <!-- SPECKIT END -->

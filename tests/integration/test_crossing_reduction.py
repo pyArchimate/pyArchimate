@@ -106,7 +106,8 @@ def _corpus_run() -> _CorpusRun:
                     _model, view = build()
                     with contextlib.redirect_stdout(io.StringIO()):
                         if pipeline == "layout+route":
-                            auto_layout(view, LayoutConfig())
+                            # 019 gates measure routing on the pre-022 layout (feature 022 adds ordering)
+                            auto_layout(view, LayoutConfig(crossing_ordering=False))
                         check_seconds = 0.0
                         start = time.perf_counter()
                         auto_route(view, config)
@@ -161,10 +162,15 @@ def test_tutorial_has_no_double_or_near_edge_crossing() -> None:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    summary = module.measure_tutorial(True)
-    assert summary.double_pairs == 0
-    assert summary.near_edge == 0
-    assert summary.total < module.measure_tutorial(False).total
+    import tutorial_auto_layout_routing as tut  # pyright: ignore[reportMissingImports]  # examples/ on sys.path
+
+    # 019 gates measure routing on the pre-022 layout (feature 022 adds crossing-aware ordering).
+    pre_022 = functools.partial(tut.run_auto_layout, crossing_ordering=False)
+    with mock.patch.object(tut, "run_auto_layout", pre_022):
+        summary = module.measure_tutorial(True)
+        assert summary.double_pairs == 0
+        assert summary.near_edge == 0
+        assert summary.total < module.measure_tutorial(False).total
 
 
 # ---------------------------------------------------------------------------

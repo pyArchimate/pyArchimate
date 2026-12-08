@@ -148,6 +148,8 @@ LayoutConfig parameters:
         grid_size=80,                      # auto_layout cell size in pixels
         layer_direction="vertical",        # or "horizontal" (Business on the left)
         high_degree_threshold=5,           # nodes with >= 5 connections get their own sub-row
+        crossing_ordering=True,            # order nodes inside each layer to cut crossings
+        ordering_passes=8,                 # ordering sweeps, 1 to 50
         margin=20,                         # offset of the grid / canvas margin in pixels
         excluded_element_ids=[],           # Element IDs to exclude from repositioning
         spacing=50,                        # algorithm classes only: element spacing in pixels
@@ -155,6 +157,29 @@ LayoutConfig parameters:
         layer_priority="mandatory",        # algorithm classes: or "soft"
         node_size_constraints={},          # Optional min/max size constraints
     )
+
+Crossing-aware ordering
+-----------------------
+
+``auto_layout`` keeps the ArchiMate layer bands, and inside each band it orders the nodes so
+that connected nodes line up and fewer connections cross (``crossing_ordering=True``, the
+default since 2.6.0). Each pass sweeps the bands top-down, then bottom-up on the next pass,
+and sorts every band by the mean position of each node's neighbours; a band that wraps over
+several rows is also tried row by row, the rows acting as sub-layers. The order with the
+fewest crossings of the centre-to-centre lines (plus a small penalty for each line that runs
+through another node) wins; the input order is always a candidate,
+so on that score the result is never worse than the input. The output is deterministic.
+
+On the routing test corpus (55 views, 1 595 connections) the ordering cuts the crossings
+after routing by 47 % and the straight-line crossings by 57 %, with no routing rule broken.
+A few views can still get worse after routing (2 of 55). Set ``crossing_ordering=False`` to
+get the layout of 2.5 and earlier, position for position; ``ordering_passes`` (1 to 50,
+default 8) trades layout time for fewer crossings.
+
+.. code-block:: python
+
+    auto_layout(view)                                          # ordering on
+    auto_layout(view, LayoutConfig(crossing_ordering=False))   # input order, as before
 
 Deprecated options
 ------------------
@@ -383,14 +408,17 @@ Crossing metrics
 routes: the total, the straight-line reference (crossings of the centre-to-centre lines), the
 excess over it, double-crossing pairs and crossings near a shared node, each split into
 avoidable and unavoidable (unavoidable when the loop formed by the two routes encloses another
-node). These numbers are informational and never fail a connection.
+node). The same summary reports the route shape: the number of bends, the total length and
+the number of exact overlaps (segments of two connections on the same line). These numbers
+are informational and never fail a connection.
 
 .. code-block:: python
 
    from pyArchimate.view.layout import crossing_summary
 
    print(crossing_summary(view).format())
-   # crossings: total=10 straight-line=2 excess=8 | double pairs=0 (avoidable 0) | near-edge=0 (avoidable 0)
+   # crossings: total=14 straight-line=1 excess=13 | double pairs=0 (avoidable 0) | near-edge=2 (avoidable 2)
+   #  | bends=70 length=8880 overlaps=0
 
 Routing guarantees and limits
 -----------------------------

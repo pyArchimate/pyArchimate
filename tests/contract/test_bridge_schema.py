@@ -49,3 +49,17 @@ def test_request_fixture_conforms(path):
 @pytest.mark.parametrize("path", RESPONSES, ids=lambda p: p.name)
 def test_response_fixture_conforms(path):
     _validator("response").validate(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _layout_request(settings: dict) -> dict:
+    raw = json.loads(
+        (ROOT / "tests" / "fixtures" / "bridge" / "nested_layout.request.json").read_text(encoding="utf-8")
+    )
+    raw["settings"] = {**raw.get("settings", {}), **settings}
+    return raw
+
+
+def test_crossing_ordering_setting_in_schema():  # feature 022
+    validator = _validator("request")
+    validator.validate(_layout_request({"crossing_ordering": False}))
+    assert not validator.is_valid(_layout_request({"crossing_ordering": "no"}))
