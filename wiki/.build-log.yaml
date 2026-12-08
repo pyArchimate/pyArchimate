@@ -1,15 +1,15 @@
-generated: '2026-12-07'
+generated: '2026-12-08'
 generator: claude-opus-5-5
 topics:
   routing:
     title: Connection Routing
     page: wiki/routing.md
-    built: '2026-12-07'
+    built: '2026-12-08'
     sources:
       files:
         docs/features/layout.rst:
-          sha256: a7cf1283ce307603cc0a6341afbb194f2e4b3189c42a04c6fc34c8c14d0dadb9
-          lines: 429
+          sha256: c92b4a91de7cc0aadccb1391fdad77ae1c0dfb4ef3e1c058e216d882ff584809
+          lines: 457
         specs/013-layout-routing-refactor/data-model.md:
           sha256: f5da829370c13882b35b6404b619735e1815a8e155b7d566c3016d9a87fd54ea
           lines: 185
@@ -56,20 +56,20 @@ topics:
           sha256: 602cbb64b5baaf18e4b29b3679563efd60dd6419e4b0b0b0d69bb5b356ac93db
           lines: 183
         src/pyArchimate/view/layout/__init__.py:
-          sha256: de26e7ff4884d02a44eb707a32c73f8aae69f3155aa5e93a0c71614b21e4af09
-          lines: 2494
+          sha256: 764cb33f6610d353b8e0ce37da3f12fafe9a641e704cab528978d937d0d0d119
+          lines: 2514
         src/pyArchimate/view/layout/core.py:
-          sha256: 4d307317b9fe999768b93d86ff69eff961d6cc8a2c6ea2b7be62abd8e13b46a0
-          lines: 218
+          sha256: ffacf00accaa0d3fb530b0f6926a2efa183dd009d0eae1f87747bd172b417777
+          lines: 238
         src/pyArchimate/view/layout/routing/__init__.py:
           sha256: e4dcad96bde11b1f3d5923a9b5cd3eb82e35faaaf390a9945f34372619139614
           lines: 3
         src/pyArchimate/view/layout/routing/crossing_guard.py:
-          sha256: a5fb047a43b5bda54c76c80e6a9f9b3e637886673a7a91196df463f19fc61996
-          lines: 575
+          sha256: 0dd5f181143770da256a595fb83c2f2ffd1715bdcefe18dc9f7dbbb35b3d3880
+          lines: 565
         src/pyArchimate/view/layout/routing/crossings.py:
-          sha256: 646bdb79aa83303eb6632b481619f3f1f40bea30bfdb39ba09b28ff306e59edf
-          lines: 375
+          sha256: ddf74ed04f46c09bb8b09a8168382cfbb02affd1ebba8af5ac56b9c66fe00861
+          lines: 379
         src/pyArchimate/view/layout/routing/double_crossings.py:
           sha256: b8fb9d3423ff2abaff70e47b3ff2ba6de8286fcbd25d125bb70226e59cbb6b12
           lines: 251
@@ -91,27 +91,33 @@ topics:
         src/pyArchimate/view/layout/routing/orthogonal.py:
           sha256: 6e8dfbd0ebc3319161b2111cc7d4dccc0d2f326e017825e7a841dba958e0f1bf
           lines: 230
+        src/pyArchimate/view/layout/routing/overlapping_ends.py:
+          sha256: fc69c0adc2c13a1f0e1d9e55663a65adafd213d8b6227bbff98d6fdcb8a80dad
+          lines: 167
+        src/pyArchimate/view/layout/routing/route_metrics.py:
+          sha256: 860faf9f3036c943104e592b4fc4ea40eaa953646b814e257230c33b1a0c9757
+          lines: 46
         src/pyArchimate/view/layout/routing/segment_separation.py:
           sha256: fb71daae2807e03f604dbad73c055808e4dfc8221c33e085bed727c8d82feb61
           lines: 1246
         src/pyArchimate/view/layout/routing/validation.py:
-          sha256: a1d1b1541c48a42f156bd0685414f901a7f9bda7d1600bc77f124834861b4827
-          lines: 819
+          sha256: 48d9ac67139d7b0f5f220331bd2538e638712f0ca40a4a644bc5d6d9bb65bce1
+          lines: 833
       urls: {}
   overview:
     title: Project Overview
     page: wiki/overview.md
-    built: '2026-12-07'
+    built: '2026-12-08'
     sources:
       files:
         AI.md:
-          sha256: 263a276af76fa509e1c9f75e2288ec4e6d1b730ecb0030203c1fe3c0d449e48c
-          lines: 820
+          sha256: 74676e28ab5e7ef53174df4ef4b11c35cf4604c5e3fc2574feae6cba9eaffb31
+          lines: 823
         CHANGELOG.md:
-          sha256: 5ce7dd1e30cbfd68d76457c67145131c40c9f410abc19b0414d3571bbd1c82cc
-          lines: 652
+          sha256: ce7f7157278dcc6e29d56c0891781119ade759a27f29f47b037438608cd47a04
+          lines: 659
         README.md:
-          sha256: 2baad0e189ecfaf73725124328576c9492db40a78022074c5aead4bc1fda66e9
+          sha256: d3e705f7297f5926fd6f05e0160782460d1ca6e0fc08daa091c79f8a4fe7c3d2
           lines: 131
         docs/architecture.rst:
           sha256: e3afd234fa36af3f4cfd9077d2ed21d69ea61d5aa9ec8dadfd77215029de2816
@@ -369,12 +375,12 @@ topics:
   layout:
     title: View Auto-Layout
     page: wiki/layout.md
-    built: '2026-12-04'
+    built: '2026-12-08'
     sources:
       files:
         docs/features/layout.rst:
-          sha256: a7cf1283ce307603cc0a6341afbb194f2e4b3189c42a04c6fc34c8c14d0dadb9
-          lines: 429
+          sha256: c92b4a91de7cc0aadccb1391fdad77ae1c0dfb4ef3e1c058e216d882ff584809
+          lines: 457
         specs/011-view-auto-layout/ARCHITECTURE.md:
           sha256: e3a3d89be54a11f1c2e519ef4b2e88156800f182f4fcf91f8d40e9a79b8e7309
           lines: 373
@@ -402,12 +408,21 @@ topics:
         specs/011-view-auto-layout/spec.md:
           sha256: 9b32e7dbed58c7b0b72765a132a9b5078764302003930880fd75ecc46a8ab71d
           lines: 167
+        specs/022-crossing-aware-ordering/research.md:
+          sha256: 80a88c2051dea0832961b02dd8a428cef2a3fece13743333b8d284ed3b3f8315
+          lines: 181
+        specs/022-crossing-aware-ordering/spec.md:
+          sha256: 4d06b2f34e611879643c5421aa51b981d22da8bf17accbc233bd2c4fa35fb209
+          lines: 186
         src/pyArchimate/view/layout/core.py:
-          sha256: 4d307317b9fe999768b93d86ff69eff961d6cc8a2c6ea2b7be62abd8e13b46a0
-          lines: 218
+          sha256: ffacf00accaa0d3fb530b0f6926a2efa183dd009d0eae1f87747bd172b417777
+          lines: 238
         src/pyArchimate/view/layout/layout_engine.py:
-          sha256: ca2a92c798469ef3824f13c70bcc897989488100d36726a6117b3387388f333f
-          lines: 223
+          sha256: e11185a7d4e971fc9e8851edf8cf773608eb815e1ee10f2aa49dcdafd1e92b5f
+          lines: 253
+        src/pyArchimate/view/layout/ordering.py:
+          sha256: 54e0dd89f299b69662ec1596a224273d4dc57017c5f6ad18c11d4e27e9af3b6b
+          lines: 279
       urls: {}
   svg-export-styling:
     title: SVG Export and Visual Styling

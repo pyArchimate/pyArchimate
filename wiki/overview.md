@@ -1,6 +1,6 @@
 ---
 title: Project Overview
-generated: 2026-12-07
+generated: 2026-12-08
 generator: claude-opus-5-5
 sources:
 - AI.md
@@ -110,11 +110,16 @@ only depend downwards, and a hook checks this (see [Code Quality and Tooling](co
   (feature 020); SonarCloud fixes in the routing verifier; faster crossing-reduction checks.
 - **v2.4.1** (2026-12-04): routing refactors for the remaining SonarCloud
   findings, no behaviour change.
-- **v2.5.0** (current, 2026-12-07): auto-layout and auto-route run from inside Archi
+- **v2.5.0** (2026-12-07): auto-layout and auto-route run from inside Archi
   through jArchi scripts and a JSON bridge (feature 021), with stand-alone installers
   attached to the GitHub release.
+- **v2.5.1** (current, 2026-12-07): the bridge reads its request on stdin only;
+  `generate_ai_docs` updates `AI.md` without losing content.
 
-(`CHANGELOG.md`; `pyproject.toml` `version = "2.5.0"`.) `README.md` no longer labels
+(`CHANGELOG.md`; `pyproject.toml` `version = "2.5.1"`.) Not yet released: `auto_layout` orders
+the nodes inside each ArchiMate layer so fewer connections cross (`LayoutConfig.crossing_ordering`,
+on by default; also a jArchi setting), and the routing report adds bends, length and overlaps
+(`README.md` §Auto-Layout, Auto-Route and Auto-Format; `AI.md` §LayoutConfig; see [View Auto-Layout](layout.md)). `README.md` no longer labels
 auto-layout and auto-route as BETA, and the two `LayoutConfig` options are deprecated
 because `apply_layout` ignores them (`AI.md` §LayoutConfig; see
 [View Auto-Layout](layout.md)).
