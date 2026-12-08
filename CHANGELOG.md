@@ -1,3 +1,9 @@
+## v2.6.0 (2026-12-08)
+
+### Feat
+
+- **routing**: crossing-aware node ordering in auto_layout (feature 022) (#233)
+
 ## v2.5.1 (2026-12-07)
 
 ### Fix
