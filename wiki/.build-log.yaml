@@ -8,7 +8,7 @@ topics:
     sources:
       files:
         docs/features/layout.rst:
-          sha256: c92b4a91de7cc0aadccb1391fdad77ae1c0dfb4ef3e1c058e216d882ff584809
+          sha256: 5961d37cb24d95c488738b03474524e642a999b51ce41659619f737d6a4c20dd
           lines: 457
         specs/013-layout-routing-refactor/data-model.md:
           sha256: f5da829370c13882b35b6404b619735e1815a8e155b7d566c3016d9a87fd54ea
@@ -59,8 +59,8 @@ topics:
           sha256: 764cb33f6610d353b8e0ce37da3f12fafe9a641e704cab528978d937d0d0d119
           lines: 2514
         src/pyArchimate/view/layout/core.py:
-          sha256: ffacf00accaa0d3fb530b0f6926a2efa183dd009d0eae1f87747bd172b417777
-          lines: 238
+          sha256: 8bac852af02da1363b8d78751e748f3312c7d15d2a1f0687ce3009690673fc0e
+          lines: 240
         src/pyArchimate/view/layout/routing/__init__.py:
           sha256: e4dcad96bde11b1f3d5923a9b5cd3eb82e35faaaf390a9945f34372619139614
           lines: 3
@@ -111,7 +111,7 @@ topics:
     sources:
       files:
         AI.md:
-          sha256: 74676e28ab5e7ef53174df4ef4b11c35cf4604c5e3fc2574feae6cba9eaffb31
+          sha256: 4e0532a36df6135852201ac95c103bcd9cffca45ef4edd4a51dd42e2d0a7c2bc
           lines: 823
         CHANGELOG.md:
           sha256: ce7f7157278dcc6e29d56c0891781119ade759a27f29f47b037438608cd47a04
@@ -379,7 +379,7 @@ topics:
     sources:
       files:
         docs/features/layout.rst:
-          sha256: c92b4a91de7cc0aadccb1391fdad77ae1c0dfb4ef3e1c058e216d882ff584809
+          sha256: 5961d37cb24d95c488738b03474524e642a999b51ce41659619f737d6a4c20dd
           lines: 457
         specs/011-view-auto-layout/ARCHITECTURE.md:
           sha256: e3a3d89be54a11f1c2e519ef4b2e88156800f182f4fcf91f8d40e9a79b8e7309
@@ -412,11 +412,11 @@ topics:
           sha256: 80a88c2051dea0832961b02dd8a428cef2a3fece13743333b8d284ed3b3f8315
           lines: 181
         specs/022-crossing-aware-ordering/spec.md:
-          sha256: 4d06b2f34e611879643c5421aa51b981d22da8bf17accbc233bd2c4fa35fb209
+          sha256: 74b74fff95bb14f95eb08a9f8c1a6d9d04fe9fbebb2714b5033578c28ea3d8fd
           lines: 186
         src/pyArchimate/view/layout/core.py:
-          sha256: ffacf00accaa0d3fb530b0f6926a2efa183dd009d0eae1f87747bd172b417777
-          lines: 238
+          sha256: 8bac852af02da1363b8d78751e748f3312c7d15d2a1f0687ce3009690673fc0e
+          lines: 240
         src/pyArchimate/view/layout/layout_engine.py:
           sha256: e11185a7d4e971fc9e8851edf8cf773608eb815e1ee10f2aa49dcdafd1e92b5f
           lines: 253

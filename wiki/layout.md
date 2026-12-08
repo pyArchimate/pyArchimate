@@ -43,7 +43,7 @@ wrapper (`specs/013-layout-routing-refactor/research.md` §R-001).
 All functions return a `LayoutResult` with `success`, counts, `layout_time_ms`,
 `quality_metrics`, `warnings` and `error_message`. Errors go into the result instead of being
 raised; only invalid configuration raises `ValueError` (`docs/features/layout.rst` §Error
-Handling; `src/pyArchimate/view/layout/core.py:217-230`).
+Handling; `src/pyArchimate/view/layout/core.py:219-232`).
 
 ## Layer order
 
@@ -70,7 +70,7 @@ Constraints).
    horizontal ones (`src/pyArchimate/view/layout/layout_engine.py:94-205`).
 4. A node with at least `high_degree_threshold` (default 5) connections gets its own
    sub-row, with one empty cell on each side, so its connections have room to route
-   (`src/pyArchimate/view/layout/core.py:51-92`).
+   (`src/pyArchimate/view/layout/core.py:51-94`).
 5. A node larger than one cell widens its column or row to a whole number of cells
    (`src/pyArchimate/view/layout/layout_engine.py:207`).
 
@@ -148,7 +148,7 @@ be called repeatedly to step back through several operations
 
 ## Configuration
 
-`LayoutConfig` (`src/pyArchimate/view/layout/core.py:51-160`):
+`LayoutConfig` (`src/pyArchimate/view/layout/core.py:51-162`):
 
 | Field | Default | Used by |
 |---|---|---|
@@ -160,7 +160,7 @@ be called repeatedly to step back through several operations
 | `layer_priority` | `"mandatory"` | algorithm classes; `"soft"` relaxes layer order |
 | `high_degree_threshold` | 5 | `auto_layout` |
 | `crossing_ordering` | `True` | `auto_layout`: order nodes inside each band (must be a bool) |
-| `ordering_passes` | 8 | `auto_layout`: sweeps per chain, integer 1-50 (`src/pyArchimate/view/layout/core.py:16-18`, `128-133`) |
+| `ordering_passes` | 8 | `auto_layout`: sweeps per chain, integer 1-50 (`src/pyArchimate/view/layout/core.py:16-18`, `130-135`) |
 | `excluded_element_ids` | `[]` | elements left in place |
 | `node_size_constraints` | `{}` | min/max width and height |
 | `routing_style` | `None` | **deprecated** (see below); ignored, routing is always orthogonal |
@@ -171,7 +171,7 @@ be called repeatedly to step back through several operations
 2.4.0 and are removed in 3.0.0. They default to `None` (not set). Setting either one, to any
 valid value including the old default, emits one `DeprecationWarning` attributed to the
 caller's line; invalid values still raise the same `ValueError`. A value the caller sets reads
-back unchanged (`src/pyArchimate/view/layout/core.py:10-23`, `135-146`;
+back unchanged (`src/pyArchimate/view/layout/core.py:10-23`, `137-148`;
 `docs/features/layout.rst` §Deprecated options). The test suite turns this warning into an
 error so the library never sets the options itself (`pyproject.toml`
 `[tool.pytest.ini_options]`).

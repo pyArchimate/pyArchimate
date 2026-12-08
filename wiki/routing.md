@@ -82,7 +82,7 @@ The router grew in three features:
 
 ## Configuration
 
-`RoutingConfig` (`src/pyArchimate/view/layout/core.py:165-215`):
+`RoutingConfig` (`src/pyArchimate/view/layout/core.py:167-217`):
 
 | Field | Default | Meaning |
 |---|---|---|
