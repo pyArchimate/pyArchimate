@@ -24,6 +24,10 @@ var GRID_SIZE = 80;
 // Auto-Layout: "vertical" puts the Business layer at the top, "horizontal" puts it on the left.
 var LAYER_DIRECTION = "vertical";
 
+// Auto-Layout: order nodes inside each layer so fewer connections cross (default true).
+// Set to false to keep the order in which elements come from the view.
+var CROSSING_ORDERING = true;
+
 // Advanced routing options, e.g. { node_clearance: 25, reduce_crossings: true }.
 // Allowed keys: node_clearance, min_segment_gap, min_turn_segment, reduce_crossings, crossing_penalty.
 var ROUTING = {};

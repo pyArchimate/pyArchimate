@@ -35,6 +35,9 @@ function pyaValidateSettings(s) {
     if (s.LAYER_DIRECTION !== "vertical" && s.LAYER_DIRECTION !== "horizontal") {
         errors.push("LAYER_DIRECTION must be \"vertical\" or \"horizontal\" (got " + s.LAYER_DIRECTION + ").");
     }
+    if (typeof s.CROSSING_ORDERING !== "boolean") {
+        errors.push("CROSSING_ORDERING must be true or false (got " + s.CROSSING_ORDERING + ").");
+    }
     if (typeof s.ROUTING !== "object" || s.ROUTING === null) {
         errors.push("ROUTING must be an object such as { node_clearance: 25 }.");
     } else {
@@ -60,7 +63,11 @@ function pyaPythonCandidates(python, isWindows) {
 
 /** Request settings from the user settings. */
 function pyaRequestSettings(s, defaultSize) {
-    var settings = { grid_size: s.GRID_SIZE, layer_direction: s.LAYER_DIRECTION };
+    var settings = {
+        grid_size: s.GRID_SIZE,
+        layer_direction: s.LAYER_DIRECTION,
+        crossing_ordering: s.CROSSING_ORDERING
+    };
     if (Object.keys(s.ROUTING).length > 0) {
         settings.routing = s.ROUTING;
     }
@@ -396,6 +403,7 @@ function pyaCurrentSettings() {
         TIMEOUT_SECONDS: typeof TIMEOUT_SECONDS === "undefined" ? 300 : TIMEOUT_SECONDS,
         GRID_SIZE: typeof GRID_SIZE === "undefined" ? 80 : GRID_SIZE,
         LAYER_DIRECTION: typeof LAYER_DIRECTION === "undefined" ? "vertical" : LAYER_DIRECTION,
+        CROSSING_ORDERING: typeof CROSSING_ORDERING === "undefined" ? true : CROSSING_ORDERING,
         ROUTING: typeof ROUTING === "undefined" ? {} : ROUTING,
         KEEP_TEMP_FILES: typeof KEEP_TEMP_FILES === "undefined" ? false : KEEP_TEMP_FILES,
         ASK_BEFORE_RUN: typeof ASK_BEFORE_RUN === "undefined" ? false : ASK_BEFORE_RUN

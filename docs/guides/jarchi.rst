@@ -143,6 +143,11 @@ All settings are in ``pyarchimate-settings.js``, which is read each time a scrip
      - ``"vertical"``
      - Auto-Layout: ``"vertical"`` puts the Business layer at the top, ``"horizontal"``
        on the left.
+   * - ``CROSSING_ORDERING``
+     - ``true``
+     - Auto-Layout: order the boxes inside each layer so that connected boxes line up and
+       fewer connections cross. ``false`` keeps the order in which the elements come from
+       the view (the layout of pyArchimate 2.5 and earlier).
    * - ``ROUTING``
      - ``{}``
      - Advanced routing options, for example ``{ node_clearance: 25 }``. Allowed keys:

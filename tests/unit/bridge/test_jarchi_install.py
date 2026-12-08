@@ -373,3 +373,14 @@ def test_make_ask_uses_default_without_terminal(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr("builtins.input", lambda _prompt: "  other ")
     assert install.make_ask(False)("Q?", "dflt") == "other"
     assert install.make_ask(True)("Q?", "dflt") == "dflt"
+
+
+def test_crossing_ordering_setting_in_template_and_defaulted_by_lib(tmp_path: Path) -> None:
+    """Feature 022: a fresh install offers CROSSING_ORDERING; an older settings file without it
+    keeps working because lib/bridge.js defaults the missing variable to true."""
+    target = tmp_path / "pyArchimate"
+    install.install_scripts(JARCHI, target, Path("/usr/bin/python3"))
+    assert "var CROSSING_ORDERING = true;" in (target / install.SETTINGS_FILE).read_text(encoding="utf-8")
+    lib = (JARCHI / "lib" / "bridge.js").read_text(encoding="utf-8")
+    assert 'CROSSING_ORDERING: typeof CROSSING_ORDERING === "undefined" ? true : CROSSING_ORDERING' in lib
+    assert "crossing_ordering: s.CROSSING_ORDERING" in lib

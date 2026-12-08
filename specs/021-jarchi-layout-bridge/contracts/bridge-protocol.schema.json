@@ -74,6 +74,9 @@
           "type": "number",
           "minimum": 0
         },
+        "crossing_ordering": {
+          "type": "boolean"
+        },
         "routing": {
           "type": "object",
           "properties": {
