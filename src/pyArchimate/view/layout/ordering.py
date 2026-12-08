@@ -189,7 +189,7 @@ def order_bands(
     neighbours = _neighbours(kept)
     axis = 0 if layer_direction == "vertical" else 1
     best = score(best_cells, kept)
-    chains = (ALONG, ROWS, ROWS_IN_TURN) if any(len(band) > max_cols for band in bands) else (ALONG,)
+    chains = (ALONG, ROWS, ROWS_IN_TURN) if any(_rows(b, best_cells, axis) > 1 for b in bands) else (ALONG,)
     for wrapped in chains:
         order, cells = bands, place(bands)
         for sweep in range(passes):
@@ -220,7 +220,10 @@ def _sweep(
     indices = range(len(new)) if downward else range(len(new) - 1, -1, -1)
     for i in indices:
         band = new[i]
-        if wrapped != ALONG and len(band) > max_cols:
+        rows = _rows(band, cells, axis) if wrapped != ALONG else 1
+        if rows > 1:
+            # Rows of max_cols even when padding leaves fewer per placed row: splitting by the
+            # placed row count measured worse (corpus 2 679 vs 2 620 crossings, research R-11).
             ranked = _rank_wrapped(band, neighbours, cells, axis, max_cols, sequential=wrapped == ROWS_IN_TURN)
         else:
             ranked = wrap_order(_rank(band, neighbours, cells, axis), max_cols)
@@ -228,6 +231,15 @@ def _sweep(
             new[i] = ranked
             cells = place(new)
     return new, cells
+
+
+def _rows(band: list[Any], cells: Cells, axis: int) -> int:
+    """Number of rows (columns in horizontal direction) the band occupies in ``cells``.
+
+    Counted from the placement, not from ``len(band) > max_cols``: in the vertical direction
+    high-degree nodes take padding cells, so a band of ``max_cols`` nodes or fewer can wrap.
+    """
+    return len({cells[node_id(n)][1 - axis] for n in band})
 
 
 def _neighbours(edges: Sequence[tuple[str, str]]) -> dict[str, list[str]]:
@@ -240,23 +252,23 @@ def _neighbours(edges: Sequence[tuple[str, str]]) -> dict[str, list[str]]:
 
 
 def _rank_wrapped(
-    band: list[Any], neighbours: dict[str, list[str]], cells: Cells, axis: int, max_cols: int, sequential: bool = True
+    band: list[Any], neighbours: dict[str, list[str]], cells: Cells, axis: int, per_row: int, sequential: bool = True
 ) -> list[Any]:
     """Placement order of a band that wraps over several rows: the rows act as sub-layers.
 
-    Nodes are split into rows of ``max_cols`` by the barycenter of their neighbours across the
+    Nodes are split into rows of ``per_row`` by the barycenter of their neighbours across the
     rows. The rows are then sorted one after the other by the barycenter along the row, each
     from the provisional positions given to the rows already sorted (sorting them all from the
-    old positions would flip connected rows together). The band is filled ``max_cols`` per row,
-    so the result is the placement order as is.
+    old positions would flip connected rows together). The band is filled row by row, so
+    the result is the placement order as is.
     """
     cross = 1 - axis
     by_row = _rank(band, neighbours, cells, cross)
     first_row = min(cells[node_id(n)][cross] for n in band)
     current = dict(cells)
     out: list[Any] = []
-    for r, start in enumerate(range(0, len(by_row), max_cols)):
-        row = _rank(by_row[start : start + max_cols], neighbours, current if sequential else cells, axis)
+    for r, start in enumerate(range(0, len(by_row), per_row)):
+        row = _rank(by_row[start : start + per_row], neighbours, current if sequential else cells, axis)
         for k, node in enumerate(row):
             pos = [0, 0]
             pos[axis], pos[cross] = k, first_row + r

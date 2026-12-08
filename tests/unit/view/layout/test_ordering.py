@@ -223,7 +223,7 @@ def test_rank_wrapped_splits_rows_by_cross_axis_then_sorts_each_row() -> None:
         "td": (4, -5),
     }
     neighbours = {"a": ["ta"], "b": ["tb"], "c": ["tc"], "d": ["td"]}
-    ranked = _rank_wrapped(band, neighbours, cells, axis=0, max_cols=2)
+    ranked = _rank_wrapped(band, neighbours, cells, axis=0, per_row=2)
     # c, d pulled to the top row (targets above), a, b to the bottom; each row sorted by x
     assert [n.uuid for n in ranked] == ["d", "c", "b", "a"]
 
@@ -261,3 +261,25 @@ def test_hits_parallel_line_outside_the_box() -> None:
 
     assert not _hits((0.5, 0.05), (2.5, 0.05), 1, 0)  # horizontal, inside the cell's free margin
     assert _hits((0.5, 0.5), (2.5, 0.5), 1, 0)
+
+
+def test_band_wrapped_by_high_degree_padding_gets_row_chains(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A band of max_cols nodes or fewer still wraps when high-degree nodes take padding cells;
+    wrap detection must look at the placed rows, not at the node count."""
+    from src.pyArchimate.view.layout import ordering
+
+    nodes = [_node(f"n{i}", APPLICATION) for i in range(4)]
+    edges = [("n0", "n3"), ("n1", "n2"), ("n0", "n1"), ("n2", "n3")]
+    degrees = {"n0": 9, "n3": 9}  # two isolated nodes: 4 nodes need 2 rows of 4 columns
+    seen: list[int] = []
+    real = ordering._sweep
+
+    def spy(*args, **kwargs):  # type: ignore[no-untyped-def]
+        seen.append(args[7] if len(args) > 7 else kwargs.get("wrapped", ordering.ALONG))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(ordering, "_sweep", spy)
+    cells = assign_grid_cells(nodes, "vertical", max_cols=4, node_degrees=degrees, edges=edges, passes=2)
+    assert len({row for _, row in cells.values()}) > 1, "the band wraps"
+    assert ordering.ROWS in seen
+    assert ordering.ROWS_IN_TURN in seen
