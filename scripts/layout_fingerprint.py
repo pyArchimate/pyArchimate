@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import hashlib
 import io
 import json
@@ -32,11 +33,31 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "examples"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-from routing_fingerprint import _cases, _parse_kw  # noqa: E402
+from routing_fingerprint import _cases  # noqa: E402
 
 from src.pyArchimate.view.layout import LayoutConfig, auto_layout  # noqa: E402
 
 DIRECTIONS = ("vertical", "horizontal")
+
+
+def _parse_kw(items: list[str]) -> dict[str, Any]:
+    """Parse ``key=value`` pairs, keeping only keys that exist on LayoutConfig.
+
+    Unknown keys are skipped so the script runs on code that predates an option (baseline capture).
+    """
+    known = {f.name for f in dataclasses.fields(LayoutConfig)}
+    out: dict[str, Any] = {}
+    for item in items:
+        key, _, raw = item.partition("=")
+        if key not in known:
+            continue
+        low = raw.lower()
+        if low in ("true", "yes", "false", "no"):
+            out[key] = low in ("true", "yes")
+        else:
+            number = float(raw)
+            out[key] = int(number) if number.is_integer() and "." not in raw else number
+    return out
 
 
 def _digest(view: Any) -> str:
