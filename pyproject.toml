@@ -30,7 +30,7 @@ from = "src"
 dev = [
     "commitizen>=4.20.1,<5.0.0",
     "snakeviz>=2.2.2,<3.0.0",
-    "locust (>=2.46.0,<3.0.0)",
+    "locust (>=2.48.0,<3.0.0)",
     "ipykernel (>=7.3.0,<8.0.0)",
     "vulture (>=2.16,<3.0)",
     "pre-commit>=4.6.1,<5.0.0",
@@ -62,7 +62,7 @@ lint = [
     "pymarkdownlnt>=0.9.42",
     "lxml-stubs (>=0.5.1,<0.6.0)",
     "setuptools (>=84.0.0,<85.0.0)",
-    "types-setuptools (>=84.2.0.20261122,<85.0.0.0)",
+    "types-setuptools (>=84.2.0.20261204,<85.0.0.0)",
 ]
 
 docs = [
