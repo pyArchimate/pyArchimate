@@ -49,6 +49,11 @@ package "pyArchimate" {
         assign_grid_cells()
         get_layer_priority()
       }
+      class "ordering.py" as OrderingMod {
+        order_bands()
+        count_crossings()
+        wrap_order()
+      }
       package "algorithms" {
         class "force_directed.py" as FDAlgo {
           class ForceDirectedLayout
@@ -105,6 +110,14 @@ package "pyArchimate" {
         class "crossing_guard.py" as CrossGuardMod {
           class RouteSnapshot
           class CrossingGuard
+        }
+        class "overlapping_ends.py" as OverlapEndsMod {
+          separate_overlapping_ends()
+        }
+        class "route_metrics.py" as RouteMetricsMod {
+          route_length()
+          route_bends()
+          route_shape()
         }
         class "fallback.py" as FallbackMod {
           {public API}
@@ -225,5 +238,10 @@ RelationshipMod --> Enums : uses
 ViewInit --> Enums : uses
 
 ViewInit --> LayoutPkg : delegates layout and SVG export
+
+LayoutEngine --> OrderingMod : crossing-aware band ordering
+OverlapEndsMod --> CrossGuardMod : guarded changes
+CrossGuardMod --> RouteMetricsMod : length / bend budget
+ValidationMod --> RouteMetricsMod : route-shape metrics
 
 @enduml
