@@ -22,18 +22,17 @@ Inputs: spec.md (clarified 2026-12-08), issue #229 and its probe comment, the pr
 
 ## R-02 Ordering method
 
-- **Decision**: Barycenter sweeps, as in the probe. Each pass reorders every band by the mean
+- **Decision**: Barycenter passes, as in the probe (not alternating top-down / bottom-up
+  sweeps: FR-001 was aligned with this on 2026-12-08). Each pass reorders every band by the mean
   main-axis cell coordinate (x in vertical direction, y in horizontal) of the node's neighbours
   in the current placement; ties and nodes without placed neighbours keep their own coordinate,
   then their index (stable). After each pass the whole placement is re-run and scored (R-03). The
   best-scoring placement wins; the input order is candidate 0 and wins ties (FR-002). Default
   8 passes (probe: 3 → −14 %, 8 → −22 %, 20 → −24 % total but excess 676).
-- **Neighbour set**: all neighbours in any band, including the same band (the probe did so and
-  measured the −22 %). The spec edge case "same-band connections do not pull" is met in effect:
-  a same-band neighbour pulls toward its own current position, which the score then judges. To
-  keep the spec and code aligned, the implementation excludes same-band neighbours from the
-  barycenter only if the corpus result is at least as good; otherwise the spec edge case is
-  amended. Decided during implementation (task T0xx), measured with the 022 script.
+- **Neighbour set**: open until task T019. The probe counted neighbours in every band,
+  including the node's own band, and measured −22 %. T019 runs the corpus with that rule and
+  with other-band neighbours only, keeps the lower total, and records the choice here and in the
+  spec edge case (FR-001 leaves it open on purpose).
 - **Early stop**: stop when a pass yields the same order as the previous one (converged); saves
   time on small views and does not change the result.
 - **Refinements** (median instead of mean, adjacent-swap pass): optional experiments, kept only if

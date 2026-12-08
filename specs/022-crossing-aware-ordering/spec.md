@@ -121,11 +121,11 @@ A developer improving layout or routing sees bend count, total connection length
 
 - A band with one node, or with no connection to other nodes, keeps its input order (nothing to gain).
 - A view with no connections at all is laid out exactly as before.
-- Connections between two nodes of the same band count for crossings but do not pull either node's position; connections to excluded nodes (not repositioned) are ignored.
+- Connections between two nodes of the same band always count for crossings. Whether they also pull a node's position is settled by measurement on the corpus (task T019) and recorded here and in research R-02. Connections to excluded nodes (not repositioned) are ignored.
 - Self-connections and connections attached to another connection are ignored by the ordering.
 - High-degree nodes keep their isolation gap (feature 011, RQ-06); the gap moves with the node.
 - Oversized nodes (groups wider than a grid cell) keep their widened column or row (feature 018).
-- When several orders give the same score, the one closest to the input order wins, so results stay stable and deterministic.
+- When several orders give the same score, the earliest candidate wins (the input order first, then the passes in order), so results stay stable and deterministic.
 - When no new order beats the input order, the input order is kept: the ordering never makes the straight-line reference worse.
 - Nested child nodes inside a group are not reordered by this feature (auto-layout places top-level view nodes only).
 
@@ -133,21 +133,21 @@ A developer improving layout or routing sees bend count, total connection length
 
 ### Functional Requirements
 
-- **FR-001**: Auto-layout MUST reorder the nodes inside each layer band so that each node is placed near the average position of the nodes it is connected to in the other bands, over several alternating passes (top-down then bottom-up).
+- **FR-001**: Auto-layout MUST reorder the nodes inside each layer band so that each node is placed near the average position of the nodes it is connected to, over several passes; each pass reorders every band from the placement left by the previous pass. Whether neighbours in the node's own band count is settled by task T019 (see Edge Cases).
 - **FR-002**: Among the orders produced by the passes and the input order, auto-layout MUST keep the one with the fewest straight-line crossings between node centres; ties go to the earliest order (the input order first).
 - **FR-003**: Layer bands MUST stay in ArchiMate layer order; reordering only changes positions inside a band, never which band a node belongs to.
 - **FR-004**: For a band that wraps onto several rows (columns in horizontal direction), the order MUST be laid out so that a node's rank follows the main axis of the band across the wrapped rows.
 - **FR-005**: The ordering MUST work in both layer directions (vertical and horizontal).
 - **FR-006**: The ordering MUST be on by default and MUST be switchable off in the layout settings. With it off, every node position MUST be identical to the layout before this feature (develop `c080dc2`) for the same view and settings.
-- **FR-007**: The number of ordering passes MUST be a layout setting, default 8, validated to a sensible range; an invalid value MUST be rejected when the settings are created.
+- **FR-007**: The number of ordering passes MUST be a layout setting, default 8, an integer from 1 to 50; an invalid value MUST be rejected when the settings are created.
 - **FR-008**: The ordering MUST be deterministic: the same view and settings always give the same positions.
 - **FR-009**: All feature-018 requirements MUST remain satisfied on the acceptance corpus under layout + route (zero violations in memory and after round-trip), and the feature-019 crossing-reduction behaviour of routing is unchanged.
 - **FR-010**: Existing layout guarantees MUST hold: only node x and y change (never width or height), excluded nodes are not moved, high-degree isolation and oversized-node tracks are kept.
 - **FR-011**: The order MUST be chosen on straight-line crossings only, with no extra routing pass. Views that get worse after routing are accepted; the corpus measurement MUST report per view whether routed crossings got better, stayed equal or got worse.
-- **FR-013**: The routing validation report MUST give, per view, three route-shape metrics next to the crossing counts: the number of bends (interior bend points, summed over connections), the total connection length (sum of segment lengths, in pixels) and the number of overlapping segment pairs (two segments of different connections on the same line that share a positive length). It MUST do so for views and for `.archimate`, `.xml` and `.svg` inputs, the same way crossing counts are reported today.
+- **FR-012**: Everything that uses auto-layout (`apply_layout`, the `layout` operation of the jArchi bridge) MUST get the ordering by default, with no separate code path. The jArchi bridge MUST accept the on/off switch as an optional layout setting (additive to protocol v1: requests without it behave as default).
+- **FR-013**: The routing validation report MUST give, per view, three route-shape metrics next to the crossing counts: the number of bends (direction changes along each route, collinear and duplicate points ignored, summed over connections), the total connection length (sum of segment lengths, in pixels) and the number of overlapping segment pairs (two segments of different connections on the same line that share a positive length). It MUST do so for views and for `.archimate`, `.xml` and `.svg` inputs, the same way crossing counts are reported today.
 - **FR-014**: The route-shape metrics MUST be informational: they never fail a connection and never change routing output.
 - **FR-015**: The corpus measurement MUST report the three route-shape metrics for the layout + route pipeline with the ordering on and off.
-- **FR-012**: Everything that uses auto-layout (`apply_layout`, the `layout` operation of the jArchi bridge) MUST get the ordering by default, with no separate code path. The jArchi bridge MUST accept the on/off switch as an optional layout setting (additive to protocol v1: requests without it behave as default).
 
 ### Key Entities
 
