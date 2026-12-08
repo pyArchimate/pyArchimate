@@ -22,7 +22,12 @@ import pytest
 from src.pyArchimate.view.layout import RoutingConfig, validate_routing
 
 TUTORIAL = Path(__file__).resolve().parents[2] / "examples" / "tutorial_auto_layout_routing.py"
-TUTORIAL_CONFIG = RoutingConfig(corner_clearance_pct=0.20, corner_clearance_min=10.0, node_clearance=0)
+# Same spacing rules the tutorial routes with (examples/tutorial_auto_layout_routing.py::routing_config,
+# which the tutorial also validates with): the hairpin check uses min_segment_gap, so validating
+# with the 20 px default would flag 10-20 px jogs the tutorial's own 10 px setting allows.
+TUTORIAL_CONFIG = RoutingConfig(
+    corner_clearance_pct=0.20, corner_clearance_min=10.0, node_clearance=0, min_segment_gap=10.0
+)
 ROUTE_BUDGET_MS = 200.0  # constitution IV / FR-008
 TIMING_RUNS = 5
 

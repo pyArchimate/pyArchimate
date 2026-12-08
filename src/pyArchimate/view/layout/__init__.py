@@ -16,6 +16,7 @@ from .routing.double_crossings import untangle_double_crossings
 from .routing.edge_fans import separate_close_segments, strip_edge_points, untangle_edge_fans, with_edge_points
 from .routing.fallback import orthogonal_fallback
 from .routing.obstacle_map import ObstacleMap
+from .routing.overlapping_ends import separate_overlapping_ends
 from .routing.segment_separation import (
     RectGrid,
     SegmentGrid,
@@ -38,6 +39,7 @@ from .routing.validation import (
     RoutingReport,
     crossing_summary,
     diagonal_segments,
+    edge_range,
     hairpin_points,
     self_crossing_points,
     uturn_points,
@@ -705,7 +707,9 @@ def _reduce_crossings(
     2. ``untangle_double_crossings`` - move one segment (or two) of a route that crosses
        another route twice, unless the loop between the crossings encloses a node (US2);
     3. ``separate_close_segments`` - push apart interior parallel segments closer than
-       ``min_segment_gap``, which earlier stages can leave behind on reordered input.
+       ``min_segment_gap``, which earlier stages can leave behind on reordered input;
+    4. ``separate_overlapping_ends`` - slide a route end along its node edge when its first run
+       lies on the same line as another route (facing anchors across a narrow gap; feature 022).
 
     The guard's reference is the snapshot taken before stage 6 of ``auto_route`` (same stubs
     added), so the length / bend budget is measured against the pre-019 routes.
@@ -716,7 +720,9 @@ def _reduce_crossings(
     guard = CrossingGuard(RouteSnapshot.from_routes(snap_routes, snapshot.routes), obstacles, ends, config)
     untangled = untangle_edge_fans(extended, ends, guard)
     untangled = untangle_double_crossings(untangled, ends, obstacles, guard, config.min_segment_gap)
-    return strip_edge_points(separate_close_segments(untangled, guard, config.min_segment_gap), added)
+    untangled = separate_close_segments(untangled, guard, config.min_segment_gap)
+    untangled = separate_overlapping_ends(untangled, ends, guard, config.min_segment_gap, edge_range(config))
+    return strip_edge_points(untangled, added)
 
 
 def _exit_edge(node: Any, other_node: Any) -> str:
