@@ -1,6 +1,7 @@
 """Tests for auto_layout function (T021-T032)."""
 
 import time
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -438,7 +439,7 @@ class TestOrderingEffect:
             view.add_connection(ref=rel, source=nodes[a.uuid], target=nodes[b.uuid])
         return model, view
 
-    def _run(self, ordering: bool) -> tuple[int, int, list[tuple[float, float]]]:
+    def _run(self, ordering: bool) -> tuple[int, int, list[tuple[Any, Any]]]:
         from src.pyArchimate.view.layout import RoutingConfig, auto_route, crossing_summary
 
         _model, view = self._reversed_view()
