@@ -168,6 +168,12 @@ module beside `layout_engine.py`; metrics a new module beside `crossing_guard.py
   random-48 +2). Tutorial 14 (straight-line 1, 0 double pairs). Validation with metrics vs
   stubbed: ratio 1.06–1.075 (best of 5) after fusing the bends/length loop (1.07–1.10 before).
 
+- **R-11** (2026-12-08, after ecommerce review): wrapped bands also ranked row by row (two more
+  chains) and an obstruction term in the score. Corpus on: total **2 617 (−47 %)**,
+  straight-line **1 930 (−56 %)**, excess 687, double pairs 153, near-edge 66, bends 5 160,
+  length 888 736, overlaps 56, 0 / 1 595 violations, layout 0.17 s, route 10.3 s; per view
+  50 better, 3 equal, 2 worse (random-12 +4, random-48 +2); tutorial 14; validation ratio
+  1.086; 500 / 1 000 layout 1.63-1.66 s. Full suite 3 210 passed.
 - **T047** (optional): not attempted; the 8-pass mean barycenter meets every SC with margin.
 
 **Post-implementation Constitution re-check (2026-12-08)**: PASS. New modules

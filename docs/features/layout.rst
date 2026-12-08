@@ -164,12 +164,14 @@ Crossing-aware ordering
 ``auto_layout`` keeps the ArchiMate layer bands, and inside each band it orders the nodes so
 that connected nodes line up and fewer connections cross (``crossing_ordering=True``, the
 default since 2.6.0). Each pass sweeps the bands top-down, then bottom-up on the next pass,
-and sorts every band by the mean position of each node's neighbours. The order with the
-fewest crossings of the centre-to-centre lines wins; the input order is always a candidate,
+and sorts every band by the mean position of each node's neighbours; a band that wraps over
+several rows is also tried row by row, the rows acting as sub-layers. The order with the
+fewest crossings of the centre-to-centre lines (plus a small penalty for each line that runs
+through another node) wins; the input order is always a candidate,
 so on that count the result is never worse than the input. The output is deterministic.
 
 On the routing test corpus (55 views, 1 595 connections) the ordering cuts the crossings
-after routing by 42 % and the straight-line crossings by 50 %, with no routing rule broken.
+after routing by 47 % and the straight-line crossings by 56 %, with no routing rule broken.
 A few views can still get worse after routing (2 of 55). Set ``crossing_ordering=False`` to
 get the layout of 2.5 and earlier, position for position; ``ordering_passes`` (1 to 50,
 default 8) trades layout time for fewer crossings.

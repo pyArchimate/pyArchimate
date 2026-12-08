@@ -163,15 +163,15 @@ A developer improving layout or routing sees bend count, total connection length
 
 ### Measurable Outcomes
 
-- **SC-001**: Total crossings on the 50 random + 5 ecommerce views, layout + route, drop from 4 960 to at most 4 216 (at least 15 % lower). **Measured**: ✅ 2 888 (−42 %).
-- **SC-002**: The straight-line reference on the same corpus drops by at least 15 % (4 436 → at most 3 770). **Measured**: ✅ 2 211 (−50 %).
+- **SC-001**: Total crossings on the 50 random + 5 ecommerce views, layout + route, drop from 4 960 to at most 4 216 (at least 15 % lower). **Measured**: ✅ 2 617 (−47 %).
+- **SC-002**: The straight-line reference on the same corpus drops by at least 15 % (4 436 → at most 3 770). **Measured**: ✅ 1 930 (−56 %).
 - **SC-003**: Zero feature-018 violations on the acceptance corpus, in memory and after `.archimate`/`.xml` round-trip. **Measured**: ✅ 0 / 1 595 in memory and after round-trip (018 corpus suite).
-- **SC-004**: Corpus layout + route time is no worse than the baseline (14.1 s, with a 10 % tolerance for machine noise); the tutorial stays within its 200 ms routing budget; the 500-node / 1 000-connection benchmark stays within its existing budget. **Measured**: ✅ layout 0.07 s + route 11.0 s vs 14.8 s off; tutorial routing within 200 ms; 500/1 000 layout 0.57 s.
+- **SC-004**: Corpus layout + route time is no worse than the baseline (14.1 s, with a 10 % tolerance for machine noise); the tutorial stays within its 200 ms routing budget; the 500-node / 1 000-connection benchmark stays within its existing budget. **Measured**: ✅ layout 0.17 s + route 10.3 s vs 14.4 s off; tutorial routing within 200 ms; 500/1 000 layout ≤ 1.7 s.
 - **SC-005**: With the ordering off, every corpus view and the tutorial get exactly the baseline node positions. **Measured**: ✅ 112 fingerprint cases identical.
 - **SC-006**: The tutorial's straight-line reference is no higher than the baseline (2) and it keeps 0 double-crossing pairs; its routed crossings are reported (relaxed on 2026-12-08 from "at most 10", see Clarifications: 14 reached, straight-line 1). **Measured**: ✅ straight-line 1, 0 double pairs; routed 14 reported.
-- **SC-007**: The corpus measurement reports, for every view, whether routed crossings got better, equal or worse, and the number of views that got worse. **Measured**: ✅ `measure_ordering.py --per-view`: 48 better, 5 equal, 2 worse.
-- **SC-008**: Bend count, total length and overlapping segment pairs are reported for the corpus with the ordering on and off; their values on a hand-built reference view match the expected numbers exactly. **Measured**: ✅ off: bends 5 966, length 1 129 014, overlaps 133; on: 5 294, 916 267, 69; reference view exact.
-- **SC-009**: Adding the route-shape metrics does not change any routed connection, and validating the whole corpus takes no more than 10 % longer than before. **Measured**: ✅ routes unchanged (metrics read-only); validation ratio 1.06–1.075.
+- **SC-007**: The corpus measurement reports, for every view, whether routed crossings got better, equal or worse, and the number of views that got worse. **Measured**: ✅ `measure_ordering.py --per-view`: 50 better, 3 equal, 2 worse.
+- **SC-008**: Bend count, total length and overlapping segment pairs are reported for the corpus with the ordering on and off; their values on a hand-built reference view match the expected numbers exactly. **Measured**: ✅ off: bends 5 966, length 1 129 014, overlaps 133; on: 5 160, 888 736, 56; reference view exact.
+- **SC-009**: Adding the route-shape metrics does not change any routed connection, and validating the whole corpus takes no more than 10 % longer than before. **Measured**: ✅ routes unchanged (metrics read-only); validation ratio 1.06–1.09.
 
 ## Assumptions
 

@@ -152,6 +152,28 @@ Inputs: spec.md (clarified 2026-12-08), issue #229 and its probe comment, the pr
   `min_segment_gap=20` while the tutorial routes (and validates) with 10; a 17 px jog the
   tutorial's setting allows was flagged as a hairpin. The test now uses the tutorial's 10 px.
 
+## R-11 Wrapped bands ranked row by row (added after review of ecommerce view 1)
+
+- **Finding**: ecommerce view 1 (Application Cooperation) is one layer of 34 nodes wrapped over 5
+  rows, with all connections inside the band. Ranking along the row then `wrap_order` mixes the
+  rows; every sweep scored worse than the input (59 vs 70-172), so the view kept its input
+  order (61 routed crossings).
+- **Decision** (user, 2026-12-08: try it): for bands longer than `max_cols`, two more chains of
+  sweeps rank such a band row by row (`_rank_wrapped`): nodes split into rows by the
+  barycenter across the rows, then each row sorted along the row, either all rows from the old
+  positions (`ROWS`) or one row after the other from the rows just placed (`ROWS_IN_TURN`).
+  The best placement of the three chains wins. The score adds 0.25 × obstructions (lines
+  through another node's cell, inset 0.15): straight-line crossings alone picked dense layouts
+  that routing could not realise (view 1: straight-line 58 → 7 but routed 61 → 59).
+- **Measured** (corpus total, layout + route): along only 2 888; + ROWS (no penalty) 2 749;
+  + penalty 0.25: 2 703 (0.1 the same; 1.0: 2 727 but tutorial 14 → 19); + ROWS_IN_TURN
+  alone 2 647 but ecommerce 0 / 1 worse; all three chains **2 617**, ecommerce 41 / 21 / 7 /
+  29 / 10, tutorial 14. Shorter row chains (4, 3 sweeps) or stopping after 2-4 stale sweeps
+  lost 50-250 crossings and were rejected.
+- **Cost**: `count_crossings` now tests on integer cells inline and prunes the sweep once per
+  row; random 500 nodes / 1 000 connections: 1.63 s (vertical), 1.66 s (horizontal), within
+  the 2 s budget (0.57 s before R-11).
+
 ## R-09 Documentation
 
 - `docs/features/layout.rst` (new settings, behaviour, metrics), `docs/guides/jarchi.rst` and
