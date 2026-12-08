@@ -383,4 +383,4 @@ def test_crossing_ordering_setting_in_template_and_defaulted_by_lib(tmp_path: Pa
     assert "var CROSSING_ORDERING = true;" in (target / install.SETTINGS_FILE).read_text(encoding="utf-8")
     lib = (JARCHI / "lib" / "bridge.js").read_text(encoding="utf-8")
     assert 'CROSSING_ORDERING: typeof CROSSING_ORDERING === "undefined" ? true : CROSSING_ORDERING' in lib
-    assert "crossing_ordering: s.CROSSING_ORDERING" in lib
+    assert "settings.crossing_ordering = false;" in lib

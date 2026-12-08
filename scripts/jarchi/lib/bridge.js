@@ -63,11 +63,12 @@ function pyaPythonCandidates(python, isWindows) {
 
 /** Request settings from the user settings. */
 function pyaRequestSettings(s, defaultSize) {
-    var settings = {
-        grid_size: s.GRID_SIZE,
-        layer_direction: s.LAYER_DIRECTION,
-        crossing_ordering: s.CROSSING_ORDERING
-    };
+    var settings = { grid_size: s.GRID_SIZE, layer_direction: s.LAYER_DIRECTION };
+    // Only sent when it differs from the Python default (true): pyArchimate 2.5.x speaks the
+    // same protocol but rejects the unknown setting, so the default must not be sent.
+    if (s.CROSSING_ORDERING === false) {
+        settings.crossing_ordering = false;
+    }
     if (Object.keys(s.ROUTING).length > 0) {
         settings.routing = s.ROUTING;
     }
