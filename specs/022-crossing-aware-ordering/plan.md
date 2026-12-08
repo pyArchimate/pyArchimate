@@ -140,6 +140,42 @@ module beside `layout_engine.py`; metrics a new module beside `crossing_guard.py
 8. **Polish**: optional refinements (median, adjacent swap) only if measured better; docs,
    AI.md/README, CLAUDE.md context; quality gates; `pr-preflight`.
 
+## Progress
+
+- **T001** (2026-12-08): `scripts/layout_fingerprint.py` added; baseline positions frozen in
+  `tests/integration/data/layout_baseline_022.json` (55 corpus views + tutorial × 2 directions
+  = 112 cases), reproducible across processes. `examples/tutorial_auto_layout_routing.py`
+  `run_auto_layout(view, **overrides)` now takes extra `LayoutConfig` fields.
+- **T003** (2026-12-08, ordering off = today's code): layout + route total 4 960, straight-line
+  4 436, excess 524, double pairs 247 (179 avoidable), near-edge 76 (74 avoidable), 0 / 1 595
+  violations, route time 13.9 s, wall 14.3 s; tutorial 10 (straight-line 2). Matches the spec
+  baseline table.
+
+- **US2, US1** (2026-12-08): off switch identical to the T001 fingerprint (112 cases); 019
+  routing fingerprint (`reduce_crossings=False`) still 0 mismatches.
+- **T019** (2026-12-08): sweeps replace the probe's simultaneous passes (see research R-02).
+  8 passes: all-band neighbours total 2 888 / straight-line 2 211; other-band only 3 211 /
+  2 251. 3 passes 3 294, 20 passes 2 742. Kept: all bands, 8 passes.
+- **T021**: 500 nodes / 1 000 connections `auto_layout` 0.57 s (vertical), 0.48 s
+  (horizontal): no pass cap needed.
+- **Tutorial** (clarified 2026-12-08): 10 → 14 routed, straight-line 2 → 1; SC-006 relaxed.
+  Router fix R-10 for the facing-stub overlap it exposed.
+- **T029 / T036** (2026-12-08, final code): ordering off — total 4 959, straight-line 4 436,
+  excess 523, bends 5 966, length 1 129 014, overlaps 133, 0 violations, route 14.8 s;
+  ordering on — total **2 888 (−42 %)**, straight-line **2 211 (−50 %)**, excess 677, double
+  pairs 162, near-edge 65, bends 5 294, length 916 267, overlaps 69, 0 / 1 595 violations,
+  layout 0.07 s, route 11.0 s. Per view: 48 better, 5 equal, 2 worse (random-12 +4,
+  random-48 +2). Tutorial 14 (straight-line 1, 0 double pairs). Validation with metrics vs
+  stubbed: ratio 1.06–1.075 (best of 5) after fusing the bends/length loop (1.07–1.10 before).
+
+- **T047** (optional): not attempted; the 8-pass mean barycenter meets every SC with margin.
+
+**Post-implementation Constitution re-check (2026-12-08)**: PASS. New modules
+`ordering.py`, `route_metrics.py`, `overlapping_ends.py` at 100 % coverage; ruff, pyright
+(0 errors) and mypy clean; full suite 3 177 passed; off switch and 019 fingerprints
+identical; one addition beyond the plan (FR-016 router stage, research R-10), recorded in
+the spec clarifications.
+
 ## Complexity Tracking
 
 No constitution deviation.

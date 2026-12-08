@@ -22,17 +22,20 @@ Inputs: spec.md (clarified 2026-12-08), issue #229 and its probe comment, the pr
 
 ## R-02 Ordering method
 
-- **Decision**: Barycenter passes, as in the probe (not alternating top-down / bottom-up
-  sweeps: FR-001 was aligned with this on 2026-12-08). Each pass reorders every band by the mean
-  main-axis cell coordinate (x in vertical direction, y in horizontal) of the node's neighbours
-  in the current placement; ties and nodes without placed neighbours keep their own coordinate,
-  then their index (stable). After each pass the whole placement is re-run and scored (R-03). The
-  best-scoring placement wins; the input order is candidate 0 and wins ties (FR-002). Default
-  8 passes (probe: 3 → −14 %, 8 → −22 %, 20 → −24 % total but excess 676).
-- **Neighbour set**: open until task T019. The probe counted neighbours in every band,
-  including the node's own band, and measured −22 %. T019 runs the corpus with that rule and
-  with other-band neighbours only, keeps the lower total, and records the choice here and in the
-  spec edge case (FR-001 leaves it open on purpose).
+- **Decision** (revised during implementation, 2026-12-08): alternating barycenter **sweeps**.
+  A pass walks the bands top-down (the next pass bottom-up) and reorders one band at a time by
+  the mean main-axis cell coordinate (x in vertical direction, y in horizontal) of the node's
+  neighbours, re-placing all bands after each changed band so the next band sees the new
+  positions. Sort key `(barycenter or own coordinate, own coordinate, input index)`. After each
+  pass the placement is scored (R-03); the best wins, the input order is candidate 0 and wins
+  ties (FR-002). Default 8 passes.
+  - *Why not the probe's method*: the probe reordered every band at once from the previous
+    placement. On two reversed layers both layers flip together on every pass and never meet
+    (`test_reversed_two_layers_untangled` failed with it). Sweeps fix that and do much better
+    on the corpus: total 2 888 vs the probe's 3 845.
+- **Neighbour set** (decided by T019): neighbours in every band, the node's own band included.
+  Corpus, 8 passes: 2 888 total (all bands) vs 3 211 (other bands only). Pass counts, all bands:
+  3 → 3 294, 8 → 2 888, 20 → 2 742; the default stays 8 (spec FR-007).
 - **Early stop**: stop when a pass yields the same order as the previous one (converged); saves
   time on small views and does not change the result.
 - **Refinements** (median instead of mean, adjacent-swap pass): optional experiments, kept only if
@@ -127,6 +130,27 @@ Inputs: spec.md (clarified 2026-12-08), issue #229 and its probe comment, the pr
   `routing_corpus.py`), SC-005 (off = baseline positions: a node-position fingerprint frozen
   from develop `c080dc2` in `tests/integration/data/layout_baseline_022.json`), SC-006 (tutorial
   ≤ 10). Time gates (SC-004) are `@pytest.mark.slow`.
+
+## R-10 Facing anchor stubs that overlap (added during implementation)
+
+- **Finding**: on the new tutorial layout (60 px grid) the route Order DB → DB Server leaves the
+  right edge of Order DB at y = 263 and Order Manager → Order DB leaves the left edge of Order
+  Manager at the same height: both run along y = 263 in the 60 px gap (3 px exact overlap).
+  `displace_collinear_segments` never moves a route's anchor, so nothing undid it. The router
+  has the weakness in general (133 exact overlaps on the corpus with ordering off).
+- **Decision** (user, 2026-12-08: fix the router): new stage `separate_overlapping_ends`
+  (`routing/overlapping_ends.py`), run last in `_reduce_crossings` (so only with
+  `reduce_crossings`; 019 off-switch identity kept). For an overlap on the terminal run of a
+  route (edge point, stub and following points on the same line, up to the first turn), slide
+  the run along the node edge: first onto the line of its first turn (removes the jog), then by
+  ±1..3 × `min_segment_gap`. A candidate must stay in the edge range, remove overlaps of that
+  route (counted locally through the segment buckets of `segment_separation`) and pass the
+  shared `CrossingGuard` with `max_net=0`. Each route end is tried once (linear work).
+- **Result**: tutorial overlap removed; corpus exact overlaps 133 → 69 with ordering on; the
+  500-node / 1 000-connection routing test unchanged (~18 s).
+- **Tutorial test config**: `test_tutorial_routing_validation.py` validated with the default
+  `min_segment_gap=20` while the tutorial routes (and validates) with 10; a 17 px jog the
+  tutorial's setting allows was flagged as a hairpin. The test now uses the tutorial's 10 px.
 
 ## R-09 Documentation
 

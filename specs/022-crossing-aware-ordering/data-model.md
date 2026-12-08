@@ -18,7 +18,7 @@ Not public API. One run per `assign_grid_cells` call with `passes > 0` and at le
 - **Input**: nodes grouped into bands (ArchiMate layer priority, ascending), edges `(source_id, target_id)` between active nodes (self-loops and edges to unknown ids dropped), `layer_direction`, `max_cols`, degrees, threshold, `passes`.
 - **Candidate**: a full order (concatenation of band orders) → placement via the unchanged band fillers → cells `{id: (col, row)}`.
 - **Score**: straight-line crossings between cell centres, pairs sharing a node skipped.
-- **Lifecycle**: candidate 0 = input order → pass 1..n (barycenter per band, wrap transform) → stop early on convergence → return the cells of the lowest score; ties keep the earliest candidate. Deterministic: stable sorts, ids as tie-break, no randomness, no dict-order dependence beyond input order.
+- **Lifecycle**: candidate 0 = input order → sweep 1..n (top-down on odd sweeps, bottom-up on even ones; each band in turn reordered by the barycenter of its neighbours, own band included, from the positions left by the bands before it; wrap transform) → stop early when the score is 0 or a sweep changes nothing → return the cells of the lowest score; ties keep the earliest candidate. Deterministic: stable sorts, ids as tie-break, no randomness, no dict-order dependence beyond input order.
 
 ## CrossingSummary (`view/layout/routing/crossings.py`) — changed
 

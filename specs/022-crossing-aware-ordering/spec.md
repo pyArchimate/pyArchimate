@@ -2,7 +2,7 @@
 
 **Feature Branch**: `022-crossing-aware-ordering`
 **Created**: 2026-12-08
-**Status**: Draft
+**Status**: Implemented (2026-12-08)
 **Input**: User description: "issue #229" — *feat(layout): reduce forced crossings with crossing-aware node ordering; routing near its ceiling*. Routing adds only 6–12 % crossings over the straight-line reference; most crossings are forced by where nodes are placed. Auto-layout groups nodes by ArchiMate layer but keeps their input order inside each layer. Order the nodes inside each layer so that connected nodes line up (option A of the issue), with a switch to turn it off. The go/no-go probe (issue comment, 2026-12-08) measured −22 % total crossings for layout + route with 8 passes, 0 feature-018 violations and no time cost.
 
 ## Definitions
@@ -34,6 +34,8 @@ Probe per-view result: 34 views better, 13 equal, 8 worse (worst: random-03 112 
 
 - Q: How should views that get worse after routing be handled? → A: Accept them. The order is chosen on straight-line crossings only, with no extra routing pass; the corpus total is the gate, and the views that get worse are reported.
 - Q: Are the route-quality metrics of issue #229 step 3 (bends, length, overlaps) in scope? → A: Yes, in feature 022: added to the crossing summary of the routing validation report and measured on the corpus.
+- Q: (During implementation) The tutorial goes from 10 to 14 routed crossings with the ordering on, although its straight-line crossings drop from 2 to 1; routing every candidate order shows the input order routes to 10 and the best straight-line order to 14. Keep SC-006 (tutorial ≤ 10)? → A: No. Relax it, consistent with Q1: the tutorial is one of the views that get worse; its numbers are reported and it keeps 0 double-crossing pairs.
+- Q: (During implementation) On the new tutorial layout (60 px grid) two facing anchor stubs (right edge of one node, left edge of its neighbour, same height) run 3 px along the same line: an exact overlap that the tutorial test `test_no_overlapping_parallel_segments` forbids. Fix the router, pin the test to the old layout, or opt the tutorial out? → A: Fix the router (FR-016).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -121,7 +123,7 @@ A developer improving layout or routing sees bend count, total connection length
 
 - A band with one node, or with no connection to other nodes, keeps its input order (nothing to gain).
 - A view with no connections at all is laid out exactly as before.
-- Connections between two nodes of the same band always count for crossings. Whether they also pull a node's position is settled by measurement on the corpus (task T019) and recorded here and in research R-02. Connections to excluded nodes (not repositioned) are ignored.
+- Connections between two nodes of the same band always count for crossings. They also pull a node's position: measured on the corpus (T019, 8 passes), counting them gives 2 888 total crossings against 3 211 without them. Connections to excluded nodes (not repositioned) are ignored.
 - Self-connections and connections attached to another connection are ignored by the ordering.
 - High-degree nodes keep their isolation gap (feature 011, RQ-06); the gap moves with the node.
 - Oversized nodes (groups wider than a grid cell) keep their widened column or row (feature 018).
@@ -133,7 +135,7 @@ A developer improving layout or routing sees bend count, total connection length
 
 ### Functional Requirements
 
-- **FR-001**: Auto-layout MUST reorder the nodes inside each layer band so that each node is placed near the average position of the nodes it is connected to, over several passes; each pass reorders every band from the placement left by the previous pass. Whether neighbours in the node's own band count is settled by task T019 (see Edge Cases).
+- **FR-001**: Auto-layout MUST reorder the nodes inside each layer band so that each node is placed near the average position of the nodes it is connected to, over several alternating passes: a pass sweeps the bands top-down (the next one bottom-up) and reorders one band at a time from the positions left by the bands already reordered. Neighbours in the node's own band count too (see Edge Cases).
 - **FR-002**: Among the orders produced by the passes and the input order, auto-layout MUST keep the one with the fewest straight-line crossings between node centres; ties go to the earliest order (the input order first).
 - **FR-003**: Layer bands MUST stay in ArchiMate layer order; reordering only changes positions inside a band, never which band a node belongs to.
 - **FR-004**: For a band that wraps onto several rows (columns in horizontal direction), the order MUST be laid out so that a node's rank follows the main axis of the band across the wrapped rows.
@@ -145,6 +147,7 @@ A developer improving layout or routing sees bend count, total connection length
 - **FR-010**: Existing layout guarantees MUST hold: only node x and y change (never width or height), excluded nodes are not moved, high-degree isolation and oversized-node tracks are kept.
 - **FR-011**: The order MUST be chosen on straight-line crossings only, with no extra routing pass. Views that get worse after routing are accepted; the corpus measurement MUST report per view whether routed crossings got better, stayed equal or got worse.
 - **FR-012**: Everything that uses auto-layout (`apply_layout`, the `layout` operation of the jArchi bridge) MUST get the ordering by default, with no separate code path. The jArchi bridge MUST accept the on/off switch as an optional layout setting (additive to protocol v1: requests without it behave as default).
+- **FR-016**: When crossing reduction is on, routing MUST slide a route end along its node edge when the first run of that route lies on the same line as another route (exact collinear overlap), if a position inside the allowed edge range removes the overlap without adding a crossing or breaking any feature-018/019 rule. With crossing reduction off, routing output is unchanged (019 off-switch identity).
 - **FR-013**: The routing validation report MUST give, per view, three route-shape metrics next to the crossing counts: the number of bends (direction changes along each route, collinear and duplicate points ignored, summed over connections), the total connection length (sum of segment lengths, in pixels) and the number of overlapping segment pairs (two segments of different connections on the same line that share a positive length). It MUST do so for views and for `.archimate`, `.xml` and `.svg` inputs, the same way crossing counts are reported today.
 - **FR-014**: The route-shape metrics MUST be informational: they never fail a connection and never change routing output.
 - **FR-015**: The corpus measurement MUST report the three route-shape metrics for the layout + route pipeline with the ordering on and off.
@@ -160,15 +163,15 @@ A developer improving layout or routing sees bend count, total connection length
 
 ### Measurable Outcomes
 
-- **SC-001**: Total crossings on the 50 random + 5 ecommerce views, layout + route, drop from 4 960 to at most 4 216 (at least 15 % lower).
-- **SC-002**: The straight-line reference on the same corpus drops by at least 15 % (4 436 → at most 3 770).
-- **SC-003**: Zero feature-018 violations on the acceptance corpus, in memory and after `.archimate`/`.xml` round-trip.
-- **SC-004**: Corpus layout + route time is no worse than the baseline (14.1 s, with a 10 % tolerance for machine noise); the tutorial stays within its 200 ms routing budget; the 500-node / 1 000-connection benchmark stays within its existing budget.
-- **SC-005**: With the ordering off, every corpus view and the tutorial get exactly the baseline node positions.
-- **SC-006**: The tutorial has no more crossings than the baseline (10).
-- **SC-007**: The corpus measurement reports, for every view, whether routed crossings got better, equal or worse, and the number of views that got worse.
-- **SC-008**: Bend count, total length and overlapping segment pairs are reported for the corpus with the ordering on and off; their values on a hand-built reference view match the expected numbers exactly.
-- **SC-009**: Adding the route-shape metrics does not change any routed connection, and validating the whole corpus takes no more than 10 % longer than before.
+- **SC-001**: Total crossings on the 50 random + 5 ecommerce views, layout + route, drop from 4 960 to at most 4 216 (at least 15 % lower). **Measured**: ✅ 2 888 (−42 %).
+- **SC-002**: The straight-line reference on the same corpus drops by at least 15 % (4 436 → at most 3 770). **Measured**: ✅ 2 211 (−50 %).
+- **SC-003**: Zero feature-018 violations on the acceptance corpus, in memory and after `.archimate`/`.xml` round-trip. **Measured**: ✅ 0 / 1 595 in memory and after round-trip (018 corpus suite).
+- **SC-004**: Corpus layout + route time is no worse than the baseline (14.1 s, with a 10 % tolerance for machine noise); the tutorial stays within its 200 ms routing budget; the 500-node / 1 000-connection benchmark stays within its existing budget. **Measured**: ✅ layout 0.07 s + route 11.0 s vs 14.8 s off; tutorial routing within 200 ms; 500/1 000 layout 0.57 s.
+- **SC-005**: With the ordering off, every corpus view and the tutorial get exactly the baseline node positions. **Measured**: ✅ 112 fingerprint cases identical.
+- **SC-006**: The tutorial's straight-line reference is no higher than the baseline (2) and it keeps 0 double-crossing pairs; its routed crossings are reported (relaxed on 2026-12-08 from "at most 10", see Clarifications: 14 reached, straight-line 1). **Measured**: ✅ straight-line 1, 0 double pairs; routed 14 reported.
+- **SC-007**: The corpus measurement reports, for every view, whether routed crossings got better, equal or worse, and the number of views that got worse. **Measured**: ✅ `measure_ordering.py --per-view`: 48 better, 5 equal, 2 worse.
+- **SC-008**: Bend count, total length and overlapping segment pairs are reported for the corpus with the ordering on and off; their values on a hand-built reference view match the expected numbers exactly. **Measured**: ✅ off: bends 5 966, length 1 129 014, overlaps 133; on: 5 294, 916 267, 69; reference view exact.
+- **SC-009**: Adding the route-shape metrics does not change any routed connection, and validating the whole corpus takes no more than 10 % longer than before. **Measured**: ✅ routes unchanged (metrics read-only); validation ratio 1.06–1.075.
 
 ## Assumptions
 
