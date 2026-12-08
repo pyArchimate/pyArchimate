@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from typing import Any
 
 from .routing.layer_constraints import ArchiMateLayer
@@ -60,7 +61,7 @@ def _assign_vertical_band(
     col = 0
     band_max_row = current_row
     for node in layer_nodes:
-        nid = getattr(node, "uuid", None) or getattr(node, "id", None) or str(id(node))
+        nid = node_id(node)
         is_high = _degrees.get(nid, 0) >= high_degree_threshold
         col, current_row, row = _place_node_vertical(nid, is_high, col, current_row, occupied, assignments, max_cols)
         band_max_row = max(band_max_row, row)
@@ -78,7 +79,7 @@ def _assign_horizontal_band(
     row = 0
     band_max_col = current_col
     for node in layer_nodes:
-        nid = getattr(node, "uuid", None) or getattr(node, "id", None) or str(id(node))
+        nid = node_id(node)
         cell = _next_free_cell_col_major(current_col, row, occupied, max_cols)
         assignments[nid] = cell
         occupied.add(cell)
@@ -96,6 +97,8 @@ def assign_grid_cells(
     max_cols: int = 8,
     node_degrees: dict[str, int] | None = None,
     high_degree_threshold: int = 5,
+    edges: Sequence[tuple[str, str]] | None = None,
+    passes: int = 0,
 ) -> dict[str, tuple[int, int]]:
     """Assign each node a (col, row) grid cell with collision-free row-major placement.
 
@@ -109,32 +112,59 @@ def assign_grid_cells(
         max_cols: Maximum nodes per row within a layer band.
         node_degrees: Dict mapping node UUID to connection degree. None = no isolation.
         high_degree_threshold: Min degree to qualify for row isolation (default 5).
+        edges: ``(source_uuid, target_uuid)`` pairs between the nodes, used by the ordering.
+        passes: Crossing-aware ordering passes inside each band (feature 022). 0 (default), or no
+            edges, keeps the input order: the placement before feature 022, exactly.
 
     Returns:
         Dict mapping node UUID to (col, row) cell coordinate.
     """
-    _degrees = node_degrees or {}
+    bands = _group_bands(nodes)
 
-    # Group nodes by layer priority
+    def place(band_orders: list[list[Any]]) -> dict[str, tuple[int, int]]:
+        return _place_bands(band_orders, layer_direction, max_cols, node_degrees or {}, high_degree_threshold)
+
+    if passes <= 0 or not edges:
+        return place(bands)
+    from .ordering import order_bands  # local import: ordering builds on this module's placement
+
+    return order_bands(bands, edges, layer_direction, max_cols, place, passes)
+
+
+def node_id(node: Any) -> str:
+    """Identifier used for grid assignments: uuid, else id, else the object identity."""
+    return getattr(node, "uuid", None) or getattr(node, "id", None) or str(id(node))
+
+
+def _group_bands(nodes: list[Any]) -> list[list[Any]]:
+    """Nodes grouped by layer priority (ascending), input order kept inside each band."""
     groups: dict[int, list[Any]] = {}
     for node in nodes:
         prio = get_layer_priority(getattr(node, "type", "") or "")
         groups.setdefault(prio, []).append(node)
+    return [groups[prio] for prio in sorted(groups)]
 
+
+def _place_bands(
+    bands: list[list[Any]],
+    layer_direction: str,
+    max_cols: int,
+    degrees: dict[str, int],
+    high_degree_threshold: int,
+) -> dict[str, tuple[int, int]]:
+    """Place the bands, in the given order, one after the other."""
     assignments: dict[str, tuple[int, int]] = {}
     occupied: set[tuple[int, int]] = set()
-
     if layer_direction == "vertical":
         current_row = 0
-        for prio in sorted(groups.keys()):
+        for band in bands:
             current_row = _assign_vertical_band(
-                groups[prio], current_row, occupied, assignments, max_cols, _degrees, high_degree_threshold
+                band, current_row, occupied, assignments, max_cols, degrees, high_degree_threshold
             )
     else:
         current_col = 0
-        for prio in sorted(groups.keys()):
-            current_col = _assign_horizontal_band(groups[prio], current_col, occupied, assignments, max_cols)
-
+        for band in bands:
+            current_col = _assign_horizontal_band(band, current_col, occupied, assignments, max_cols)
     return assignments
 
 
@@ -190,7 +220,7 @@ def apply_node_positions(
     """
     placed = []
     for node in view.nodes:
-        nid = getattr(node, "uuid", None) or getattr(node, "id", None) or str(id(node))
+        nid = node_id(node)
         cell = cell_assignments.get(nid)
         if cell is not None:
             placed.append((node, cell))

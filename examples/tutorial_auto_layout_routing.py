@@ -188,7 +188,7 @@ def export_svg(view, path: Path, label: str) -> None:
 # ===========================================================================
 
 
-def run_auto_layout(view) -> None:
+def run_auto_layout(view, **overrides) -> None:
     """Arrange nodes by ArchiMate layer on a coarse grid.
 
     auto_layout groups nodes by their ArchiMate layer and places them in
@@ -197,13 +197,15 @@ def run_auto_layout(view) -> None:
     collisions are resolved by advancing to the next free cell in row-major order.
     High-degree nodes (≥5 connections) are isolated to their own sub-row.
 
-    Connection waypoints are NOT touched (SC-010).
+    Connection waypoints are NOT touched (SC-010). ``overrides`` are extra LayoutConfig fields,
+    e.g. ``crossing_ordering=False`` to keep the input order inside each layer.
     """
-    config = LayoutConfig(
-        grid_size=60.0,  # tutorial choice (library default: 80); oversized nodes widen their track
-        margin=40.0,  # canvas border
-        layer_direction="vertical",  # Business on top
-    )
+    settings = {
+        "grid_size": 60.0,  # tutorial choice (library default: 80); oversized nodes widen their track
+        "margin": 40.0,  # canvas border
+        "layer_direction": "vertical",  # Business on top
+    }
+    config = LayoutConfig(**(settings | overrides))
     result = auto_layout(view, config)
     _print_result("auto_layout", result)
 

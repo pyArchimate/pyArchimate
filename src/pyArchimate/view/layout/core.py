@@ -13,6 +13,10 @@ _ALGORITHM_DEPRECATED = (
     "pyArchimate 3.0.0. To use another layout, call ForceDirectedLayout or "
     "HierarchicalLayout from pyArchimate.view.layout.algorithms directly."
 )
+# Feature 022: crossing-aware node ordering inside each layer band (LayoutConfig.ordering_passes).
+DEFAULT_ORDERING_PASSES = 8
+MAX_ORDERING_PASSES = 50
+
 _ROUTING_STYLE_DEPRECATED = (
     "LayoutConfig.routing_style is deprecated and ignored: routing is always orthogonal. "
     "It will be removed in pyArchimate 3.0.0. Remove the argument."
@@ -60,6 +64,12 @@ class LayoutConfig:
     - layer_direction: "vertical" (Business top) or "horizontal" (Business left)
     - high_degree_threshold: Nodes with connection degree >= this value get isolated to their own
       sub-row (padded 1 cell on each side) to reduce routing bottlenecks (default 5)
+    - crossing_ordering: When True (default), reorder the nodes inside each layer band so that
+      connected nodes line up and fewer connections cross (feature 022). The order with the fewest
+      straight-line crossings between node centres wins, the input order included, so it is never
+      worse on that measure. False keeps the input order: the layout before feature 022, exactly.
+    - ordering_passes: Number of reordering passes when crossing_ordering is True (default 8,
+      an integer from 1 to 50). More passes can lower crossings further at a small time cost.
 
     .. deprecated:: 2.4.0
        ``algorithm`` and ``routing_style`` have no effect: ``apply_layout`` always runs the
@@ -80,6 +90,8 @@ class LayoutConfig:
     grid_size: float = 80.0
     layer_direction: str = "vertical"
     high_degree_threshold: int = 5
+    crossing_ordering: bool = True
+    ordering_passes: int = DEFAULT_ORDERING_PASSES
 
     def _validate_spacing_and_margin(self) -> None:
         if self.spacing <= 0:
@@ -113,6 +125,13 @@ class LayoutConfig:
         if min_w > max_w or min_h > max_h:
             raise ValueError("node_size_constraints min cannot exceed max")
 
+    def _validate_ordering(self) -> None:
+        if not isinstance(self.crossing_ordering, bool):
+            raise ValueError("crossing_ordering must be True or False")
+        passes = self.ordering_passes
+        if isinstance(passes, bool) or not isinstance(passes, int) or not 1 <= passes <= MAX_ORDERING_PASSES:
+            raise ValueError(f"ordering_passes must be an integer from 1 to {MAX_ORDERING_PASSES}")
+
     def _validate_deprecated_options(self) -> None:
         if self.algorithm is not None and self.algorithm not in ("force_directed", "hierarchical"):
             raise ValueError(f"Unknown algorithm: {self.algorithm}")
@@ -136,6 +155,7 @@ class LayoutConfig:
         if self.layer_direction not in ("vertical", "horizontal"):
             raise ValueError(f"Invalid layer_direction: {self.layer_direction} (must be 'vertical' or 'horizontal')")
         self._validate_node_size_constraints()
+        self._validate_ordering()
         if not isinstance(self.excluded_element_ids, list):
             raise ValueError("excluded_element_ids must be a list")
         self._warn_deprecated_options()
