@@ -78,7 +78,7 @@ model.write("laid_out.archimate")
 
 ### Features
 
-- **Grid layout in ArchiMate layer order**: `auto_layout` places nodes on a coarse grid, Business → Application → Technology
+- **Grid layout in ArchiMate layer order**: `auto_layout` places nodes on a coarse grid, Business → Application → Technology, and orders the nodes inside each layer so fewer connections cross (`crossing_ordering`)
 - **Orthogonal connection routing**: `auto_route` draws obstacle-avoiding routes, spreads connection ends along node edges, reduces crossings, and keeps routes Archi-faithful; `validate_routing` checks them
 - **Standalone layout classes**: force-directed and hierarchical layouts in `pyArchimate.view.layout.algorithms`, called directly (`apply_layout` always uses the grid layout)
 - **SVG export**: Self-contained SVG with all 30+ ArchiMate element types and standard colors

@@ -707,6 +707,8 @@ All fields are optional; defaults shown below.
 | `layer_priority` | `"mandatory"` | `"mandatory"` (enforce ArchiMate layers) or `"soft"`; used by the algorithm classes (`auto_layout` always uses layer bands) |
 | `layer_direction` | `"vertical"` | `"vertical"` (Business top → Technology bottom) or `"horizontal"` (Business left → Technology right) |
 | `high_degree_threshold` | `5` | Nodes with ≥ this many connections get their own sub-row (isolation padding) to reduce routing bottlenecks |
+| `crossing_ordering` | `True` | `auto_layout` orders nodes inside each layer band by neighbour barycenter (alternating sweeps) and keeps the order with the fewest straight-line crossings, input order included (never worse on that count; deterministic). `False` = pre-2.6 layout, position for position. Must be a bool (`ValueError`) |
+| `ordering_passes` | `8` | Ordering sweeps, integer 1–50 (`ValueError` otherwise); ignored when `crossing_ordering=False` |
 | `excluded_element_ids` | `[]` | Element IDs excluded from repositioning |
 | `node_size_constraints` | `{}` | Dict with `min_width`, `max_width`, `min_height`, `max_height` |
 
@@ -762,6 +764,7 @@ A CLI wrapper is available at `scripts/validate_routing.py` (`--anchor-model` op
 | `double_pairs` / `double_pairs_avoidable` | Route pairs crossing each other twice or more; avoidable when the loop between two consecutive crossings encloses no node other than the routes' own end nodes |
 | `near_edge` / `near_edge_avoidable` | Crossings between two routes sharing an end node, near that node; avoidable when the loop back to the node encloses no other node |
 | `records` | One `CrossingRecord` (`conn_a`, `conn_b`, `points`, `kind`, `avoidable`) per double pair or near-edge crossing |
+| `bends` / `length` / `overlaps` | Route shape (feature 022, defaults `0` / `0.0` / `0`, after `records` so positional construction still works): direction changes, total Manhattan length, exact collinear overlaps between different routes |
 
 ### LayoutResult (dataclass)
 
