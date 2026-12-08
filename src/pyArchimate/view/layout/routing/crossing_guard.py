@@ -33,6 +33,7 @@ from ..utils.geometry import Point, Rectangle
 from .crossings import _ROUND as _XY_ROUND
 from .crossings import _TOL as _XY_TOL
 from .crossings import crossing_points
+from .route_metrics import route_bends, route_length  # re-exported (moved in feature 022)
 from .segment_separation import (
     RectGrid,
     _hairpin_at,
@@ -277,17 +278,6 @@ class _RouteIndex:
                 continue
             out.setdefault(k, []).append((route[s], route[s + 1]))
         return out
-
-
-def route_length(route: Sequence[Point]) -> float:
-    """Manhattan length of an orthogonal route."""
-    return sum(abs(q.x - p.x) + abs(q.y - p.y) for p, q in zip(route, route[1:], strict=False))
-
-
-def route_bends(route: Sequence[Point]) -> int:
-    """Number of direction changes (zero-length segments ignored)."""
-    dirs = [(q.x - p.x == 0, q.y - p.y == 0) for p, q in zip(route, route[1:], strict=False) if p != q]
-    return sum(1 for a, b in zip(dirs, dirs[1:], strict=False) if a != b)
 
 
 @dataclass(frozen=True)

@@ -23,6 +23,7 @@ parsed directly with lxml/zipfile.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import os
 import zipfile
@@ -36,6 +37,7 @@ from lxml import etree
 from ..core import RoutingConfig
 from ..utils.geometry import Point, Rectangle
 from .crossings import EMPTY_SUMMARY, CrossingRecord, CrossingSummary, RouteInfo, classify_crossings
+from .route_metrics import route_shape
 
 MIN_EDGE_FRACTION = 0.05
 ORTHO_TOL = 0.5
@@ -760,8 +762,14 @@ def _crossings(geo: _Geometry, reports: tuple[ConnectionReport, ...]) -> Crossin
     by_view: dict[str, list[RouteInfo]] = {}
     for conn, rep in zip(geo.conns, reports, strict=True):
         by_view.setdefault(conn.view, []).append(RouteInfo(conn.conn_id, conn.source, conn.target, rep.points))
-    summaries = [classify_crossings(routes, boxes) for _, routes in sorted(by_view.items())]
+    summaries = [_view_summary(routes, boxes) for _, routes in sorted(by_view.items())]
     return _sum_summaries(summaries)
+
+
+def _view_summary(routes: list[RouteInfo], boxes: dict[str, Rectangle]) -> CrossingSummary:
+    """Crossing metrics plus route-shape metrics (bends, length, overlaps; feature 022) of one view."""
+    bends, length, overlaps = route_shape([r.points for r in routes])
+    return dataclasses.replace(classify_crossings(routes, boxes), bends=bends, length=length, overlaps=overlaps)
 
 
 def _sum_summaries(summaries: list[CrossingSummary]) -> CrossingSummary:
@@ -778,6 +786,9 @@ def _sum_summaries(summaries: list[CrossingSummary]) -> CrossingSummary:
         near_edge=sum(s.near_edge for s in summaries),
         near_edge_avoidable=sum(s.near_edge_avoidable for s in summaries),
         records=tuple(r for s in summaries for r in s.records),
+        bends=sum(s.bends for s in summaries),
+        length=sum(s.length for s in summaries),
+        overlaps=sum(s.overlaps for s in summaries),
     )
 
 
@@ -788,7 +799,10 @@ def crossing_summary(
     anchor_model: AnchorModel = "projection",
     config: RoutingConfig | None = None,
 ) -> CrossingSummary:
-    """Crossing metrics of a View or a ``.archimate`` / ``.xml`` / ``.svg`` file (feature 019).
+    """Crossing and route-shape metrics of a View or a ``.archimate`` / ``.xml`` / ``.svg`` file.
+
+    Crossings come from feature 019; bends, total length and exact collinear overlaps
+    (``bends``, ``length``, ``overlaps``) from feature 022. All are informational.
 
     Same inputs and errors as :func:`validate_routing`, whose ``crossings`` field it returns.
     """
