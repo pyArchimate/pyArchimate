@@ -171,7 +171,7 @@ through another node) wins; the input order is always a candidate,
 so on that score the result is never worse than the input. The output is deterministic.
 
 On the routing test corpus (55 views, 1 595 connections) the ordering cuts the crossings
-after routing by 47 % and the straight-line crossings by 56 %, with no routing rule broken.
+after routing by 47 % and the straight-line crossings by 57 %, with no routing rule broken.
 A few views can still get worse after routing (2 of 55). Set ``crossing_ordering=False`` to
 get the layout of 2.5 and earlier, position for position; ``ordering_passes`` (1 to 50,
 default 8) trades layout time for fewer crossings.

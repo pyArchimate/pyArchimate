@@ -163,8 +163,8 @@ A developer improving layout or routing sees bend count, total connection length
 
 ### Measurable Outcomes
 
-- **SC-001**: Total crossings on the 50 random + 5 ecommerce views, layout + route, drop from 4 960 to at most 4 216 (at least 15 % lower). **Measured**: ✅ 2 617 (−47 %).
-- **SC-002**: The straight-line reference on the same corpus drops by at least 15 % (4 436 → at most 3 770). **Measured**: ✅ 1 930 (−56 %).
+- **SC-001**: Total crossings on the 50 random + 5 ecommerce views, layout + route, drop from 4 960 to at most 4 216 (at least 15 % lower). **Measured**: ✅ 2 620 (−47 %).
+- **SC-002**: The straight-line reference on the same corpus drops by at least 15 % (4 436 → at most 3 770). **Measured**: ✅ 1 926 (−57 %).
 - **SC-003**: Zero feature-018 violations on the acceptance corpus, in memory and after `.archimate`/`.xml` round-trip. **Measured**: ✅ 0 / 1 595 in memory and after round-trip (018 corpus suite).
 - **SC-004**: Corpus layout + route time is no worse than the baseline (14.1 s, with a 10 % tolerance for machine noise); the tutorial stays within its 200 ms routing budget; the 500-node / 1 000-connection benchmark stays within its existing budget. **Measured**: ✅ layout 0.17 s + route 10.3 s vs 14.4 s off; tutorial routing within 200 ms; 500/1 000 layout ≤ 1.7 s.
 - **SC-005**: With the ordering off, every corpus view and the tutorial get exactly the baseline node positions. **Measured**: ✅ 112 fingerprint cases identical.

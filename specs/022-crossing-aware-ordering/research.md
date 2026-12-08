@@ -173,6 +173,12 @@ Inputs: spec.md (clarified 2026-12-08), issue #229 and its probe comment, the pr
 - **Cost**: `count_crossings` now tests on integer cells inline and prunes the sweep once per
   row; random 500 nodes / 1 000 connections: 1.63 s (vertical), 1.66 s (horizontal), within
   the 2 s budget (0.57 s before R-11).
+- **Wrap detection** (code-review follow-up, 2026-12-08): a band wraps when its nodes occupy
+  more than one row in the current placement, not when it has more than `max_cols` nodes — in
+  the vertical direction high-degree padding can wrap a shorter band. Rows are still split
+  `max_cols` at a time: splitting by the placed row count measured worse (2 679 vs 2 620,
+  ecommerce view 0: 53 vs 41). Corpus with the fix: 2 620 total, straight-line 1 926, 50 better
+  / 3 equal / 2 worse (2 617 before, within noise of the changed candidate set).
 
 ## R-09 Documentation
 

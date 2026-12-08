@@ -89,11 +89,13 @@ placed nodes (`src/pyArchimate/view/layout/layout_engine.py:94-131`;
   one band at a time by the barycenter of each node's neighbours (own band included), using
   the positions left by the bands already sorted. Sweeping beat sorting all bands at once,
   which oscillated (`specs/022-crossing-aware-ordering/research.md` §R-02;
-  `src/pyArchimate/view/layout/ordering.py:208-231`).
+  `src/pyArchimate/view/layout/ordering.py:208-233`).
 - **Wrapped bands.** A band longer than one row wraps; `wrap_order` hands slots out column by
-  column so rank stays along the row. When a band wraps, two more chains of sweeps rank it
+  column so rank stays along the row. A band counts as wrapped when its nodes occupy more than
+  one row of the placement, since high-degree padding can wrap a short band
+  (`src/pyArchimate/view/layout/ordering.py:236-243`). When a band wraps, two more chains of sweeps rank it
   row by row instead, the rows acting as sub-layers — all rows from the old positions, or one
-  row after the other (`src/pyArchimate/view/layout/ordering.py:151-167`, `242-266`;
+  row after the other (`src/pyArchimate/view/layout/ordering.py:151-167`, `254-278`;
   research §R-11).
 - **Score.** Every placement is scored by the straight-line crossings between cell centres
   plus 0.25 × the lines that pass through another node's cell; the best placement wins, the
@@ -103,8 +105,8 @@ placed nodes (`src/pyArchimate/view/layout/layout_engine.py:94-131`;
 `crossing_ordering=False` gives the pre-022 placement position for position; the feature
 freezes a fingerprint of 112 cases to prove it (`docs/features/layout.rst` §Crossing-aware
 ordering; `specs/022-crossing-aware-ordering/spec.md` SC-005). On the 55-view routing corpus,
-layout plus routing goes from 4 959 to 2 617 crossings (−47 %), straight-line from 4 436 to
-1 930 (−56 %), with 0 routing-rule violations; 50 views get better, 3 stay equal and 2 get
+layout plus routing goes from 4 959 to 2 620 crossings (−47 %), straight-line from 4 436 to
+1 926 (−57 %), with 0 routing-rule violations; 50 views get better, 3 stay equal and 2 get
 worse, which the spec accepts and the measurement script reports per view
 (`specs/022-crossing-aware-ordering/spec.md` SC-001, SC-002, SC-007). The tutorial goes from
 10 to 14 routed crossings while its straight-line count drops from 2 to 1 (spec

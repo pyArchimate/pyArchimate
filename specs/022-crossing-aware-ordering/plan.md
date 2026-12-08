@@ -174,6 +174,8 @@ module beside `layout_engine.py`; metrics a new module beside `crossing_guard.py
   length 888 736, overlaps 56, 0 / 1 595 violations, layout 0.17 s, route 10.3 s; per view
   50 better, 3 equal, 2 worse (random-12 +4, random-48 +2); tutorial 14; validation ratio
   1.086; 500 / 1 000 layout 1.63-1.66 s. Full suite 3 210 passed.
+- **Wrap detection** (2026-12-08, review follow-up): wrapped bands detected from the placed rows;
+  corpus 2 620 / straight-line 1 926, 50 / 3 / 2, layout 500 / 1 000 1.65 s.
 - **T047** (optional): not attempted; the 8-pass mean barycenter meets every SC with margin.
 
 **Post-implementation Constitution re-check (2026-12-08)**: PASS. New modules

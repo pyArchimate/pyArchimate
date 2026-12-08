@@ -8,7 +8,7 @@ topics:
     sources:
       files:
         docs/features/layout.rst:
-          sha256: 5961d37cb24d95c488738b03474524e642a999b51ce41659619f737d6a4c20dd
+          sha256: 2774acff41969aff807667e1b00a4ab25fc0f3f4b6fe67fd72cd3eaa51ad1e00
           lines: 457
         specs/013-layout-routing-refactor/data-model.md:
           sha256: f5da829370c13882b35b6404b619735e1815a8e155b7d566c3016d9a87fd54ea
@@ -379,7 +379,7 @@ topics:
     sources:
       files:
         docs/features/layout.rst:
-          sha256: 5961d37cb24d95c488738b03474524e642a999b51ce41659619f737d6a4c20dd
+          sha256: 2774acff41969aff807667e1b00a4ab25fc0f3f4b6fe67fd72cd3eaa51ad1e00
           lines: 457
         specs/011-view-auto-layout/ARCHITECTURE.md:
           sha256: e3a3d89be54a11f1c2e519ef4b2e88156800f182f4fcf91f8d40e9a79b8e7309
@@ -409,10 +409,10 @@ topics:
           sha256: 9b32e7dbed58c7b0b72765a132a9b5078764302003930880fd75ecc46a8ab71d
           lines: 167
         specs/022-crossing-aware-ordering/research.md:
-          sha256: 80a88c2051dea0832961b02dd8a428cef2a3fece13743333b8d284ed3b3f8315
-          lines: 181
+          sha256: 0e150ab209c5ac1e0a801f93fe30ab4a7f5bf0b3d708bc94e0be5fcc9a0ab305
+          lines: 187
         specs/022-crossing-aware-ordering/spec.md:
-          sha256: 74b74fff95bb14f95eb08a9f8c1a6d9d04fe9fbebb2714b5033578c28ea3d8fd
+          sha256: 8066e2743fc6b807624f756e2b3a767c485c12d0ebd32fdb51b1d6e5e769b937
           lines: 186
         src/pyArchimate/view/layout/core.py:
           sha256: 8bac852af02da1363b8d78751e748f3312c7d15d2a1f0687ce3009690673fc0e
@@ -421,8 +421,8 @@ topics:
           sha256: e11185a7d4e971fc9e8851edf8cf773608eb815e1ee10f2aa49dcdafd1e92b5f
           lines: 253
         src/pyArchimate/view/layout/ordering.py:
-          sha256: 54e0dd89f299b69662ec1596a224273d4dc57017c5f6ad18c11d4e27e9af3b6b
-          lines: 279
+          sha256: 255f9e96371ac3e8679f62d24dc3766ad678b70586a568959c728c7fe1820b26
+          lines: 291
       urls: {}
   svg-export-styling:
     title: SVG Export and Visual Styling

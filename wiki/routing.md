@@ -209,7 +209,7 @@ targets were relaxed to "fewer than baseline" (`specs/019-reduce-routing-crossin
 
 These figures are for the pre-022 layout. Since feature 022, `auto_layout` orders the nodes
 inside each layer so that fewer crossings are forced in the first place; layout plus routing
-on the same corpus goes from 4 959 to 2 617 crossings, 0 routing-rule violations, and routing
+on the same corpus goes from 4 959 to 2 620 crossings, 0 routing-rule violations, and routing
 itself is faster on the reordered views (10.3 s against 14.4 s). The 019 tests and
 fingerprint pin `crossing_ordering=False` so they keep measuring routing alone
 (`specs/022-crossing-aware-ordering/plan.md` §Progress; see [View Auto-Layout](layout.md)).
