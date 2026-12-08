@@ -189,3 +189,20 @@ def test_validation_time_with_metrics() -> None:  # SC-009
     mo = _measure()
     with_metrics, without = mo.validation_ratio(mo.routed_views())
     assert with_metrics <= 1.10 * without, f"{with_metrics:.2f} s with metrics vs {without:.2f} s without"
+
+
+def test_single_wrapped_layer_view_improves() -> None:
+    """ecommerce view 1 (Application Cooperation): 34 nodes in one layer, wrapped over 5 rows.
+    Ranking along the row alone found nothing better than the input order (61 routed
+    crossings); ranking the rows as sub-layers brings it to 21."""
+    from src.pyArchimate.view.layout import LayoutConfig, RoutingConfig, auto_layout, auto_route, crossing_summary
+    from tests.integration.routing_corpus import ecommerce_view
+
+    totals = {}
+    for ordering in (False, True):
+        _model, view = ecommerce_view(1)
+        with contextlib.redirect_stdout(io.StringIO()):
+            auto_layout(view, LayoutConfig(crossing_ordering=ordering))
+            auto_route(view, RoutingConfig())
+        totals[ordering] = crossing_summary(view).total
+    assert totals[True] <= 30 < totals[False]

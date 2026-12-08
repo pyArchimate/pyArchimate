@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.pyArchimate.view.layout.layout_engine import assign_grid_cells
-from src.pyArchimate.view.layout.ordering import count_crossings, wrap_order
+from src.pyArchimate.view.layout.ordering import _rank_wrapped, count_crossings, obstructions, score, wrap_order
 from src.pyArchimate.view.layout.routing.crossings import straight_line_reference
 
 BUSINESS, APPLICATION, TECHNOLOGY = "BusinessActor", "ApplicationComponent", "Node"
@@ -61,12 +61,13 @@ def test_wrapped_band_keeps_rank_across_rows() -> None:
 
 
 @pytest.mark.parametrize("seed", range(20))
-def test_never_worse_than_input_order(seed: int) -> None:
+@pytest.mark.parametrize("max_cols", [8, 3])  # 3: most bands wrap, so the row-by-row chain runs too
+def test_never_worse_than_input_order(seed: int, max_cols: int) -> None:
     nodes, edges = _random_graph(22 * 100 + seed)
     for direction in ("vertical", "horizontal"):
-        before = assign_grid_cells(nodes, direction)
-        after = assign_grid_cells(nodes, direction, edges=edges, passes=8)
-        assert _score(after, edges) <= _score(before, edges)
+        before = assign_grid_cells(nodes, direction, max_cols=max_cols)
+        after = assign_grid_cells(nodes, direction, max_cols=max_cols, edges=edges, passes=8)
+        assert score(after, edges) <= score(before, edges)
 
 
 def test_deterministic_and_independent_of_edge_order() -> None:
@@ -178,3 +179,85 @@ def test_order_bands_without_usable_edges_keeps_input() -> None:
         return {n: (i, 0) for band in orders for i, n in enumerate(band)}
 
     assert order_bands(bands, [("x", "x"), ("x", "zz")], "vertical", 8, place, 8) == {"x": (0, 0), "y": (1, 0)}
+
+
+# ---------------------------------------------------------------------------
+# Wrapped bands ranked row by row, and the obstruction term of the score
+# ---------------------------------------------------------------------------
+
+
+def test_obstruction_counts_nodes_on_the_line_only() -> None:
+    cells = {"a": (0, 0), "m": (1, 0), "b": (2, 0), "c": (0, 1), "d": (2, 2)}
+    assert obstructions(cells, [("a", "b")]) == 1  # m sits between a and b
+    assert obstructions(cells, [("a", "c")]) == 0  # neighbours: nothing in between
+    assert obstructions(cells, [("c", "d")]) == 0  # the diagonal passes cell (1, 1) area, no node there
+    assert obstructions(cells, [("a", "a"), ("a", "zz")]) == 0
+
+
+def test_obstruction_ignores_a_line_through_the_free_margin() -> None:
+    # Line from (0.5, 0.5) to (2.5, 0.95): at x = 1.5 it is at y = 0.725 -> inside m's inset box;
+    # move m one row down and the line only grazes the top margin of its cell.
+    cells = {"a": (0, 0), "b": (2, 0), "m": (1, 1)}
+    assert obstructions(cells, [("a", "b")]) == 0
+
+
+def test_score_adds_weighted_obstructions_and_aborts_on_crossings() -> None:
+    from src.pyArchimate.view.layout import ordering
+
+    cells = {"a": (0, 0), "m": (1, 0), "b": (2, 0)}
+    assert score(cells, [("a", "b")]) == ordering.OBSTRUCTION_WEIGHT
+    crossing = {"a": (0, 0), "b": (1, 1), "c": (1, 0), "d": (0, 1)}
+    assert score(crossing, [("a", "b"), ("c", "d")], best=0) == 1  # aborted: crossings alone exceed best
+
+
+def test_rank_wrapped_splits_rows_by_cross_axis_then_sorts_each_row() -> None:
+    band = [_node(n, APPLICATION) for n in "abcd"]
+    cells = {
+        "a": (0, 0),
+        "b": (1, 0),
+        "c": (0, 1),
+        "d": (1, 1),
+        "ta": (1, 5),
+        "tb": (0, 5),
+        "tc": (5, -5),
+        "td": (4, -5),
+    }
+    neighbours = {"a": ["ta"], "b": ["tb"], "c": ["tc"], "d": ["td"]}
+    ranked = _rank_wrapped(band, neighbours, cells, axis=0, max_cols=2)
+    # c, d pulled to the top row (targets above), a, b to the bottom; each row sorted by x
+    assert [n.uuid for n in ranked] == ["d", "c", "b", "a"]
+
+
+def test_band_with_inner_connections_uses_rows() -> None:
+    """One wrapped band whose connections pair nodes from different rows: ranking it row by row
+    lines each pair up (chain 2), which ranking along the row alone cannot do."""
+    nodes = [_node(f"n{i}", APPLICATION) for i in range(8)]
+    edges = [("n0", "n7"), ("n1", "n6"), ("n2", "n5"), ("n3", "n4")]  # rows n0..n3 / n4..n7, reversed
+    before = assign_grid_cells(nodes, "vertical", max_cols=4)
+    after = assign_grid_cells(nodes, "vertical", max_cols=4, edges=edges, passes=8)
+    assert count_crossings(before, edges) > 0
+    assert count_crossings(after, edges) == 0
+
+
+def test_rank_wrapped_from_old_positions_sorts_every_row_independently() -> None:
+    band = [_node(n, APPLICATION) for n in "abcd"]
+    cells = {"a": (0, 0), "b": (1, 0), "c": (0, 1), "d": (1, 1), "x": (0, 9), "y": (1, -9)}
+    neighbours = {"a": ["x"], "b": ["y"], "c": ["y"], "d": ["x"]}
+    # rows by cross-axis barycenter: b, c (pulled up) then a, d; inside a row ties keep own x order
+    assert [n.uuid for n in _rank_wrapped(band, neighbours, cells, 0, 2, sequential=False)] == ["c", "b", "a", "d"]
+
+
+def test_cells_on_line_cover_steep_and_vertical_lines() -> None:
+    from src.pyArchimate.view.layout.ordering import _cells_on_line
+
+    assert _cells_on_line(0, 0, 0, 3) == [(0, 0), (0, 1), (0, 2), (0, 3)]
+    assert _cells_on_line(2, 0, 0, 0) == [(0, 0), (1, 0), (2, 0)]
+    steep = _cells_on_line(0, 0, 1, 4)
+    assert {(0, 0), (1, 4), (0, 2), (1, 2)} <= set(steep)
+
+
+def test_hits_parallel_line_outside_the_box() -> None:
+    from src.pyArchimate.view.layout.ordering import _hits
+
+    assert not _hits((0.5, 0.05), (2.5, 0.05), 1, 0)  # horizontal, inside the cell's free margin
+    assert _hits((0.5, 0.5), (2.5, 0.5), 1, 0)

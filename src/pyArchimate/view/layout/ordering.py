@@ -5,9 +5,11 @@ to keep their input order, so crossings forced by node positions stayed (routing
 them). Here each pass sweeps the bands top-down (then bottom-up on the next pass, alternating)
 and reorders one band at a time by the barycenter of each node's neighbours (the mean main-axis
 coordinate of the nodes it is connected to), using the positions left by the bands already
-reordered. After each pass the placement is scored by straight-line crossings between cell
-centres. The best placement wins; the input
-order is candidate 0 and wins ties, so the result is never worse than the input on that score.
+reordered. A band that wraps over several rows is also tried row by row, in two more chains of
+sweeps. Each placement is scored by straight-line crossings between cell centres plus a small
+penalty for each line that passes through another node's cell. The best placement wins; the
+input order is candidate 0 and wins ties, so the result is never worse than the input on that
+score.
 """
 
 from __future__ import annotations
@@ -17,30 +19,116 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from .layout_engine import node_id
-from .routing.crossings import _proper_intersection
-from .utils.geometry import Point
 
 Cells = dict[str, tuple[int, int]]
 Placer = Callable[[list[list[Any]]], Cells]
+# Score = straight-line crossings + OBSTRUCTION_WEIGHT x lines through another node's cell. A node
+# in the way forces the route around it, which straight-line crossings alone do not see (dense
+# wrapped bands); below 1 so that one crossing still outweighs a few obstructions. 0.1 and 0.25
+# measured the same on the corpus, 1 cost the tutorial 5 crossings.
+OBSTRUCTION_WEIGHT = 0.25
+# Chains of sweeps (wrapped bands only differ): rank along the row (wrap_order), rank row by row
+# from the old positions, rank row by row each row from the rows just ranked. Each wins on some
+# views; together 2 617 corpus crossings against 2 888 for ALONG alone.
+ALONG, ROWS, ROWS_IN_TURN = 0, 1, 2
+_INSET = 0.15  # part of a cell around its node left free for routes (fraction of a cell)
+
+
+def obstructions(cells: Cells, edges: Sequence[tuple[str, str]]) -> int:
+    """Number of (edge, node) pairs where the centre-to-centre line crosses the node's cell."""
+    at = {c: n for n, c in cells.items()}
+    count = 0
+    for a, b in edges:
+        if a == b or a not in cells or b not in cells:
+            continue
+        (x0, y0), (x1, y1) = cells[a], cells[b]
+        p0 = (x0 + 0.5, y0 + 0.5)
+        p1 = (x1 + 0.5, y1 + 0.5)
+        for cx, cy in _cells_on_line(x0, y0, x1, y1):
+            other = at.get((cx, cy))
+            if other is not None and other not in (a, b) and _hits(p0, p1, cx, cy):
+                count += 1
+    return count
+
+
+def _cells_on_line(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
+    """Cells the line between the centres of cells (x0, y0) and (x1, y1) may pass through.
+
+    Column by column: within column ``cx`` the line spans the rows between its heights at the
+    column's two sides (clamped to the end points), so the work is linear in the line length.
+    """
+    if x0 > x1:
+        x0, y0, x1, y1 = x1, y1, x0, y0
+    out: list[tuple[int, int]] = []
+    for cx in range(x0, x1 + 1):
+        if x0 == x1:
+            lo, hi = sorted((y0, y1))
+        else:
+            ya = y0 + (y1 - y0) * (max(cx, x0 + 0.5) - (x0 + 0.5)) / (x1 - x0)
+            yb = y0 + (y1 - y0) * (min(cx + 1, x1 + 0.5) - (x0 + 0.5)) / (x1 - x0)
+            lo, hi = math.floor(min(ya, yb) + 0.5), math.floor(max(ya, yb) + 0.5)
+        out.extend((cx, cy) for cy in range(lo, hi + 1))
+    return out
+
+
+def _hits(p0: tuple[float, float], p1: tuple[float, float], cx: int, cy: int) -> bool:
+    """Liang-Barsky: does segment p0-p1 meet the inset box of cell (cx, cy)?"""
+    lo_x, hi_x, lo_y, hi_y = cx + _INSET, cx + 1 - _INSET, cy + _INSET, cy + 1 - _INSET
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, p0[0] - lo_x), (dx, hi_x - p0[0]), (-dy, p0[1] - lo_y), (dy, hi_y - p0[1])):
+        if p == 0:
+            if q < 0:
+                return False
+            continue
+        t = q / p
+        if p < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return False
+    return True
+
+
+def score(cells: Cells, edges: Sequence[tuple[str, str]], best: float | None = None) -> float:
+    """Placement score: straight-line crossings plus ``OBSTRUCTION_WEIGHT`` x obstructions.
+
+    With ``best``, a placement whose crossings alone already exceed it is not scored further.
+    """
+    base = count_crossings(cells, edges, None if best is None else int(best))
+    if best is not None and base > best:
+        return base
+    return base + OBSTRUCTION_WEIGHT * obstructions(cells, edges)
 
 
 def count_crossings(cells: Cells, edges: Sequence[tuple[str, str]], best: int | None = None) -> int:
     """Straight-line crossings between cell centres, pairs sharing a node skipped.
 
-    Same count as ``routing.crossings.straight_line_reference`` on the cell centres. Segments are
-    swept by their vertical extent so only pairs overlapping on both axes are tested. With
-    ``best``, counting stops as soon as the count exceeds it (the candidate has lost anyway).
+    Same count as ``routing.crossings.straight_line_reference`` on the cell centres (the
+    orientation test is translation invariant, so the integer cell coordinates are used
+    directly: exact, and fast enough to score many candidates). Segments are swept by their
+    vertical extent so only pairs overlapping on both axes are tested. With ``best``, counting
+    stops as soon as the count exceeds it (the candidate has lost anyway).
     """
-    segments = sorted(_segments(cells, edges), key=lambda s: (s[0], s[1]))
+    segments = sorted(_segments(cells, edges))
     count = 0
-    active: list[tuple[float, float, float, float, Point, Point, str, str]] = []
+    active: list[tuple[int, int, int, int, int, int, int, int, str, str]] = []
+    current_y = None
     for seg in segments:
-        y_lo, _, x_lo, x_hi, p, q, a, b = seg
-        active = [t for t in active if t[1] >= y_lo]
+        y_lo, _, x_lo, x_hi, px, py, qx, qy, a, b = seg
+        if y_lo != current_y:  # rows are integers: prune once per row, not once per segment
+            current_y = y_lo
+            active = [t for t in active if t[1] >= y_lo]
+        dx, dy = qx - px, qy - py
         for t in active:
-            if t[2] > x_hi or t[3] < x_lo or a in (t[6], t[7]) or b in (t[6], t[7]):
+            if t[2] > x_hi or t[3] < x_lo or a in (t[8], t[9]) or b in (t[8], t[9]):
                 continue
-            if _proper_intersection(p, q, t[4], t[5]):
+            rx, ry, sx, sy = t[4], t[5], t[6], t[7]
+            if (dx * (ry - py) - dy * (rx - px)) * (dx * (sy - py) - dy * (sx - px)) >= 0:
+                continue
+            ex, ey = sx - rx, sy - ry
+            if (ex * (py - ry) - ey * (px - rx)) * (ex * (qy - ry) - ey * (qx - rx)) < 0:
                 count += 1
                 if best is not None and count > best:
                     return count
@@ -50,14 +138,13 @@ def count_crossings(cells: Cells, edges: Sequence[tuple[str, str]], best: int | 
 
 def _segments(
     cells: Cells, edges: Sequence[tuple[str, str]]
-) -> list[tuple[float, float, float, float, Point, Point, str, str]]:
+) -> list[tuple[int, int, int, int, int, int, int, int, str, str]]:
     out = []
     for a, b in edges:
         if a == b or a not in cells or b not in cells:
             continue
-        p = Point(cells[a][0] + 0.5, cells[a][1] + 0.5)
-        q = Point(cells[b][0] + 0.5, cells[b][1] + 0.5)
-        out.append((min(p.y, q.y), max(p.y, q.y), min(p.x, q.x), max(p.x, q.x), p, q, a, b))
+        (px, py), (qx, qy) = cells[a], cells[b]
+        out.append((min(py, qy), max(py, qy), min(px, qx), max(px, qx), px, py, qx, qy, a, b))
     return out
 
 
@@ -87,7 +174,13 @@ def order_bands(
     place: Placer,
     passes: int,
 ) -> Cells:
-    """Cells of the best-scoring band order among the input order and ``passes`` barycenter passes."""
+    """Cells of the best-scoring band order: the input order or a sweep of one of the chains.
+
+    ``ALONG`` ranks every band along its main axis (``wrap_order`` when it wraps). When a band
+    wraps over several rows, ``ROWS`` and ``ROWS_IN_TURN`` also run: they rank such a band row
+    by row (``_rank_wrapped``), which suits bands whose connections stay inside the band. Each
+    chain runs up to ``passes`` sweeps; every placement is scored with ``score``.
+    """
     band_of = {node_id(n): i for i, band in enumerate(bands) for n in band}
     kept = [(a, b) for a, b in edges if a != b and a in band_of and b in band_of]
     best_cells = place(bands)
@@ -95,18 +188,20 @@ def order_bands(
         return best_cells
     neighbours = _neighbours(kept)
     axis = 0 if layer_direction == "vertical" else 1
-    best = count_crossings(best_cells, kept)
-    order, cells = bands, best_cells
-    for sweep in range(passes):
-        if best == 0:
-            break
-        new, cells = _sweep(order, cells, neighbours, axis, max_cols, place, downward=sweep % 2 == 0)
-        if new == order and sweep > 0:  # neither direction changes anything any more
-            break
-        order = new
-        score = count_crossings(cells, kept, best)
-        if score < best:
-            best, best_cells = score, cells
+    best = score(best_cells, kept)
+    chains = (ALONG, ROWS, ROWS_IN_TURN) if any(len(band) > max_cols for band in bands) else (ALONG,)
+    for wrapped in chains:
+        order, cells = bands, place(bands)
+        for sweep in range(passes):
+            if best == 0:
+                break
+            new, cells = _sweep(order, cells, neighbours, axis, max_cols, place, sweep % 2 == 0, wrapped)
+            if new == order and sweep > 0:  # neither direction changes anything any more
+                break
+            order = new
+            value = score(cells, kept, best)
+            if value < best:
+                best, best_cells = value, cells
     return best_cells
 
 
@@ -118,12 +213,17 @@ def _sweep(
     max_cols: int,
     place: Placer,
     downward: bool,
+    wrapped: int = ALONG,
 ) -> tuple[list[list[Any]], Cells]:
     """One pass: reorder the bands one at a time (top-down or bottom-up), each from current positions."""
     new = list(order)
     indices = range(len(new)) if downward else range(len(new) - 1, -1, -1)
     for i in indices:
-        ranked = wrap_order(_rank(new[i], neighbours, cells, axis), max_cols)
+        band = new[i]
+        if wrapped != ALONG and len(band) > max_cols:
+            ranked = _rank_wrapped(band, neighbours, cells, axis, max_cols, sequential=wrapped == ROWS_IN_TURN)
+        else:
+            ranked = wrap_order(_rank(band, neighbours, cells, axis), max_cols)
         if ranked != new[i]:
             new[i] = ranked
             cells = place(new)
@@ -136,6 +236,32 @@ def _neighbours(edges: Sequence[tuple[str, str]]) -> dict[str, list[str]]:
     for a, b in edges:
         out.setdefault(a, []).append(b)
         out.setdefault(b, []).append(a)
+    return out
+
+
+def _rank_wrapped(
+    band: list[Any], neighbours: dict[str, list[str]], cells: Cells, axis: int, max_cols: int, sequential: bool = True
+) -> list[Any]:
+    """Placement order of a band that wraps over several rows: the rows act as sub-layers.
+
+    Nodes are split into rows of ``max_cols`` by the barycenter of their neighbours across the
+    rows. The rows are then sorted one after the other by the barycenter along the row, each
+    from the provisional positions given to the rows already sorted (sorting them all from the
+    old positions would flip connected rows together). The band is filled ``max_cols`` per row,
+    so the result is the placement order as is.
+    """
+    cross = 1 - axis
+    by_row = _rank(band, neighbours, cells, cross)
+    first_row = min(cells[node_id(n)][cross] for n in band)
+    current = dict(cells)
+    out: list[Any] = []
+    for r, start in enumerate(range(0, len(by_row), max_cols)):
+        row = _rank(by_row[start : start + max_cols], neighbours, current if sequential else cells, axis)
+        for k, node in enumerate(row):
+            pos = [0, 0]
+            pos[axis], pos[cross] = k, first_row + r
+            current[node_id(node)] = (pos[0], pos[1])
+        out.extend(row)
     return out
 
 
