@@ -65,9 +65,11 @@ class LayoutConfig:
     - high_degree_threshold: Nodes with connection degree >= this value get isolated to their own
       sub-row (padded 1 cell on each side) to reduce routing bottlenecks (default 5)
     - crossing_ordering: When True (default), reorder the nodes inside each layer band so that
-      connected nodes line up and fewer connections cross (feature 022). The order with the fewest
-      straight-line crossings between node centres wins, the input order included, so it is never
-      worse on that measure. False keeps the input order: the layout before feature 022, exactly.
+      connected nodes line up and fewer connections cross (feature 022). The order with the lowest
+      score wins, the input order included, so it is never worse on that score. The score is the
+      straight-line crossings between node centres plus a small penalty for each line that passes
+      through another node, so the winner may trade one crossing for several fewer such lines.
+      False keeps the input order: the layout before feature 022, exactly.
     - ordering_passes: Number of reordering passes when crossing_ordering is True (default 8,
       an integer from 1 to 50). More passes can lower crossings further at a small time cost.
 

@@ -136,7 +136,7 @@ A developer improving layout or routing sees bend count, total connection length
 ### Functional Requirements
 
 - **FR-001**: Auto-layout MUST reorder the nodes inside each layer band so that each node is placed near the average position of the nodes it is connected to, over several alternating passes: a pass sweeps the bands top-down (the next one bottom-up) and reorders one band at a time from the positions left by the bands already reordered. Neighbours in the node's own band count too (see Edge Cases).
-- **FR-002**: Among the orders produced by the passes and the input order, auto-layout MUST keep the one with the fewest straight-line crossings between node centres; ties go to the earliest order (the input order first).
+- **FR-002**: Among the orders produced by the passes and the input order, auto-layout MUST keep the one with the lowest score; ties go to the earliest order (the input order first). The score is the straight-line crossings between node centres plus 0.25 × the centre-to-centre lines that pass through another node (revised 2026-12-08, research R-11: crossings alone favoured dense placements routing could not realise; the winner may trade one straight-line crossing for fewer such lines).
 - **FR-003**: Layer bands MUST stay in ArchiMate layer order; reordering only changes positions inside a band, never which band a node belongs to.
 - **FR-004**: For a band that wraps onto several rows (columns in horizontal direction), the order MUST be laid out so that a node's rank follows the main axis of the band across the wrapped rows.
 - **FR-005**: The ordering MUST work in both layer directions (vertical and horizontal).

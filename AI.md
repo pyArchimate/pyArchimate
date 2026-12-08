@@ -707,7 +707,7 @@ All fields are optional; defaults shown below.
 | `layer_priority` | `"mandatory"` | `"mandatory"` (enforce ArchiMate layers) or `"soft"`; used by the algorithm classes (`auto_layout` always uses layer bands) |
 | `layer_direction` | `"vertical"` | `"vertical"` (Business top → Technology bottom) or `"horizontal"` (Business left → Technology right) |
 | `high_degree_threshold` | `5` | Nodes with ≥ this many connections get their own sub-row (isolation padding) to reduce routing bottlenecks |
-| `crossing_ordering` | `True` | `auto_layout` orders nodes inside each layer band by neighbour barycenter (alternating sweeps; a band wrapping over several rows is also ranked row by row) and keeps the order with the lowest score (straight-line crossings + 0.25 × lines through another node's cell), input order included (never worse on that count; deterministic). `False` = pre-2.6 layout, position for position. Must be a bool (`ValueError`) |
+| `crossing_ordering` | `True` | `auto_layout` orders nodes inside each layer band by neighbour barycenter (alternating sweeps; a band wrapping over several rows is also ranked row by row) and keeps the order with the lowest score (straight-line crossings + 0.25 × lines through another node's cell), input order included (never worse on that score; deterministic). `False` = pre-2.6 layout, position for position. Must be a bool (`ValueError`) |
 | `ordering_passes` | `8` | Ordering sweeps, integer 1–50 (`ValueError` otherwise); ignored when `crossing_ordering=False` |
 | `excluded_element_ids` | `[]` | Element IDs excluded from repositioning |
 | `node_size_constraints` | `{}` | Dict with `min_width`, `max_width`, `min_height`, `max_height` |

@@ -168,7 +168,7 @@ and sorts every band by the mean position of each node's neighbours; a band that
 several rows is also tried row by row, the rows acting as sub-layers. The order with the
 fewest crossings of the centre-to-centre lines (plus a small penalty for each line that runs
 through another node) wins; the input order is always a candidate,
-so on that count the result is never worse than the input. The output is deterministic.
+so on that score the result is never worse than the input. The output is deterministic.
 
 On the routing test corpus (55 views, 1 595 connections) the ordering cuts the crossings
 after routing by 47 % and the straight-line crossings by 56 %, with no routing rule broken.
