@@ -47,3 +47,99 @@ ignore:
         expires: 2027-02-12T00:00:00.000Z
         created: 2026-12-12T01:17:19.061Z
 patch: {}
+# --- Snyk Code (SAST) review log -------------------------------------------
+# NOTE: the Snyk CLI does not apply .snyk-file ignores to Snyk Code findings
+# (that needs "Consistent Ignores for Snyk Code", via `snyk ignore create` or
+# the dashboard's own Ignore button, which requires org approval and is not
+# enabled here) - this block records the review decision in-repo, it does
+# not itself suppress anything on the dashboard or in `snyk code test`.
+#
+# All 11 open findings are local CLI/build tooling reading its own invoker's
+# CLI args or environment variables (the jArchi installer a user runs on
+# their own machine, the PyInstaller packaging script, and the wiki-librarian
+# maintenance scripts) - no remote attacker or privilege boundary is crossed,
+# and in several cases (the installer's target folder, the wiki tools'
+# --root) letting the caller pick an arbitrary path is the feature, not a bug.
+# Reviewed 2026-12-12; re-review by 2027-06-12.
+code_review:
+  - finding: 29021061-1ff2-43e1-97cd-268c2111fb24
+    rule: python/PT
+    path: scripts/build_jarchi_installer.py:108
+    reason: >-
+      shutil.copyfile into dist/name built from the maintainer's own
+      --dist CLI argument and the detected OS/arch asset name.
+    review_by: 2027-06-12
+  - finding: c12491bb-f29c-4d83-ad16-958379051687
+    rule: python/CommandInjection
+    path: scripts/build_jarchi_installer.py:136
+    reason: >-
+      subprocess.run(pyinstaller_command(args.work, ...)) with a list
+      argument (no shell=True); args.work is the maintainer's own CLI
+      argument when running this packaging script locally.
+    review_by: 2027-06-12
+  - finding: 527888f7-6a85-4ff9-9f9d-29752c229509
+    rule: python/PT
+    path: scripts/jarchi/install.py:119
+    reason: >-
+      Archi's own data dir, derived from the $APPDATA env var the OS sets
+      for the current user; same trust level as the user running the
+      installer.
+    review_by: 2027-06-12
+  - finding: d44e3ca1-be8b-477d-a65b-5705dc5fa767
+    rule: python/PT
+    path: scripts/jarchi/install.py:130
+    reason: >-
+      Reads jArchi's own preferences file under that data dir to find the
+      user's configured scripts folder.
+    review_by: 2027-06-12
+  - finding: 1d0e6d5b-ef38-421e-9026-debdaf92a8a6
+    rule: python/PT
+    path: scripts/jarchi/install.py:227
+    reason: >-
+      shutil.copyfile into the install target folder the user chose
+      interactively (or via --target); letting the user pick the install
+      location is the installer's job, not a vulnerability.
+    review_by: 2027-06-12
+  - finding: cecacbee-d7af-4941-8a2c-50223d82ecae
+    rule: python/PT
+    path: .claude/skills/wiki-librarian/tools/build_status.py:44
+    reason: >-
+      os.chdir via wiki_common.apply_root(--root/$WIKI_ROOT); internal
+      maintainer tooling, not exposed to untrusted callers.
+    review_by: 2027-06-12
+  - finding: ca8a27df-2b67-4ae3-affd-1b506397b771
+    rule: python/PT
+    path: .claude/skills/wiki-librarian/tools/resolve_sources.py:28
+    reason: >-
+      os.chdir via wiki_common.apply_root(--root/$WIKI_ROOT); internal
+      maintainer tooling, not exposed to untrusted callers.
+    review_by: 2027-06-12
+  - finding: 66c176f4-1729-4fff-a440-b3dc989a3429
+    rule: python/PT
+    path: .claude/skills/wiki-librarian/tools/semsearch.py:666
+    reason: >-
+      os.chdir via wiki_common.apply_root(--root/$WIKI_ROOT); internal
+      maintainer tooling, not exposed to untrusted callers.
+    review_by: 2027-06-12
+  - finding: 6600d04a-4568-424c-a68d-49a41d9517fc
+    rule: python/PT
+    path: .claude/skills/wiki-librarian/tools/verify_wiki.py:132
+    reason: >-
+      os.chdir via wiki_common.apply_root(--root/$WIKI_ROOT); internal
+      maintainer tooling, not exposed to untrusted callers.
+    review_by: 2027-06-12
+  - finding: 8bdb3912-d9ea-4fd1-a292-2767b31b227d
+    rule: python/PT
+    path: .claude/skills/wiki-librarian/tools/semsearch.py:196
+    reason: >-
+      CACHE_DIR built from an env var override; same local-tooling trust
+      level, not remote-attacker-controlled.
+    review_by: 2027-06-12
+  - finding: 069ec368-0e8e-42b6-bda3-9b8ccc83b296
+    rule: python/PT
+    path: .claude/skills/wiki-librarian/tools/wiki_common.py:72
+    reason: >-
+      apply_root() already resolves realpath() and checks isdir() before
+      chdir(); the remaining "traversal" is the tool intentionally letting
+      the caller pick its own working root.
+    review_by: 2027-06-12
