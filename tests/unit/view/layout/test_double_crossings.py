@@ -7,9 +7,10 @@ first and last segment (the terminal stubs) fixed.
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from src.pyArchimate.view.layout import RoutingConfig
+from src.pyArchimate.view.layout.routing import double_crossings as _dc_module
 from src.pyArchimate.view.layout.routing.crossing_guard import CrossingGuard, RouteSnapshot
 from src.pyArchimate.view.layout.routing.crossings import crossing_points
 from src.pyArchimate.view.layout.routing.double_crossings import (
@@ -63,6 +64,55 @@ def test_budget_zero_does_nothing() -> None:
     guard = MagicMock()
     assert untangle_double_crossings(routes, {}, [], guard, 20.0, budget=0) == routes
     guard.accept.assert_not_called()
+
+
+_B_NO_INTERIOR = [P(40, 100), P(300, 100), P(310, 100)]  # 3 points: no interior segment to swap/shift onto
+
+
+def _padded(n: int) -> list[list[P]]:
+    """Route ``A``'s double-crossing scene against a 3-point ``B``, with ``n`` extra bends on
+    A's top segment (regression for #237).
+
+    ``B`` has only its two terminal segments (``_interior`` is empty), so no swap candidate can
+    touch it, and a shift only ever moves a segment of ``A`` — never ``B`` — so it can only add
+    crossings to the pair, not remove the two the dip legs already make. No candidate that
+    involves only a bend can therefore ever pass ``_untangle_pair``'s cheap crossing-count
+    prefilter, however many bends there are.
+    """
+    bends: list[P] = []
+    x, y = 100.0, 250.0
+    for _ in range(n):
+        y = 255.0 if y == 250.0 else 250.0
+        bends.append(P(x, y))
+        x += 1.0
+        bends.append(P(x, y))
+    return [[*A[:4], *bends, *A[4:]], list(_B_NO_INTERIOR)]
+
+
+def test_many_harmless_bends_do_not_blow_up_the_work_budget() -> None:
+    """Regression for #237: a route with many bends that no single candidate move can use to
+    reduce *this pair's* crossings must not force ``_untangle_pair`` to scan every one of them.
+
+    Before the fix, neither the number of candidates scanned nor their (route-length-dependent)
+    individual cost was bounded unless a candidate passed the cheap crossing-count prefilter —
+    this is the unbounded scan behind the reported hang (stack trace landing in ``crossings.py``'s
+    ``crossing_points``/``_bbox``, called from this same prefilter). The guard is a mock that
+    always refuses, isolating the scanning cost from the guard's own (separately bounded)
+    per-call cost.
+
+    Asserts on the number of ``crossing_points`` calls rather than wall-clock time: measured
+    directly, pre-fix this scales with the bend count (23 -> 815 -> 8 015 -> 40 015 calls for
+    0 -> 100 -> 1 000 -> 5 000 bends); post-fix it stays bounded (23 -> 815 -> 53 -> 53). A
+    timing assertion would be noisy under the project's parallel (``-n auto``) test run.
+    """
+    refuse = MagicMock()
+    refuse.accept.return_value = False
+    routes = _padded(5_000)
+    counting = MagicMock(side_effect=crossing_points)
+    with patch.object(_dc_module, "crossing_points", counting):
+        out = untangle_double_crossings(routes, {}, [], refuse, 20.0, budget=20)
+    assert counting.call_count < 1000, f"{counting.call_count} crossing_points calls: the prefilter scan is not bounded"
+    assert out == routes  # nothing accepted
 
 
 class TestSimplified:

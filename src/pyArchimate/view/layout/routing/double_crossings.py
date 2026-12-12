@@ -25,6 +25,7 @@ guard-check budget, as in :mod:`.edge_fans`.
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
+from itertools import islice
 
 from ..utils.geometry import Point, Rectangle
 from .crossings import RouteInfo, _crossings_by_segment, _double_avoidable, crossing_points
@@ -32,6 +33,13 @@ from .edge_fans import _Counter, _Guard, _shifted, work_budget
 
 _TOL = 0.5  # px: axis-alignment tolerance
 _PASSES = 2  # sweeps over the tangled pairs; a later sweep sees routes changed by the earlier one
+_MAX_PREFILTER_SCANS = 4000  # candidates one pair may cheap-filter before giving up (#237); a
+# route with many bends can make swap x shift candidates grow with the square of the bend
+# count, and the guard-check budget alone does not bound that scan: only a candidate that
+# strictly lowers this pair's own crossings ever reaches it.
+_PREFILTER_POINT_BUDGET = 400_000  # each candidate costs ~route length to build and crossing-check
+# (#237): for very long routes the per-candidate cost, not just the candidate count, has to be
+# bounded, or ``_MAX_PREFILTER_SCANS`` candidates on a huge route still takes too long.
 
 
 def _is_h(a: Point, b: Point) -> bool:
@@ -235,7 +243,9 @@ def _untangle_pair(result: list[list[Point]], pair: tuple[int, int], guard: _Gua
     """
     i, j = pair
     base = len(crossing_points(result[i], result[j]))
-    for cand in _candidates(result, i, j, gap):
+    route_len = max(len(result[i]), len(result[j]), 1)
+    scan_cap = min(_MAX_PREFILTER_SCANS, max(50, _PREFILTER_POINT_BUDGET // route_len))
+    for cand in islice(_candidates(result, i, j, gap), scan_cap):
         if work.left <= 0:
             return False
         # cheap prefilter: the pair itself must cross less, else skip the costly guard
