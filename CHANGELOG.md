@@ -1,3 +1,10 @@
+## v2.6.3 (2026-12-12)
+
+### Fix
+
+- **routing**: silence SonarCloud dataclasses.replace() type-hint findings
+- **routing**: bound double-crossing untangle scan to stop a hang
+
 ## v2.6.2 (2026-12-12)
 
 ### Perf
