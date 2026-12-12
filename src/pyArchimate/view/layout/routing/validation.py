@@ -769,10 +769,13 @@ def _crossings(geo: _Geometry, reports: tuple[ConnectionReport, ...]) -> Crossin
 def _view_summary(routes: list[RouteInfo], boxes: dict[str, Rectangle]) -> CrossingSummary:
     """Crossing metrics plus route-shape metrics (bends, length, overlaps; feature 022) of one view."""
     bends, length, overlaps = route_shape([r.points for r in routes])
-    summary: CrossingSummary = dataclasses.replace(
+    # SonarQube's analyzer (S5890/S5886) sees dataclasses.replace() as returning the generic
+    # DataclassInstance protocol; mypy's typeshed overload already narrows it to CrossingSummary
+    # here (a cast would be flagged redundant), so the two tools disagree and this is correct.
+    summary: CrossingSummary = dataclasses.replace(  # NOSONAR
         classify_crossings(routes, boxes), bends=bends, length=length, overlaps=overlaps
     )
-    return summary
+    return summary  # NOSONAR
 
 
 def _sum_summaries(summaries: list[CrossingSummary]) -> CrossingSummary:
