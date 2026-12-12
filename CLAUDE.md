@@ -34,22 +34,6 @@ Auto-generated from all feature plans. Last updated: 2026-12-08
 - **Code Quality**: ruff (linting/formatting), mypy/pyright (type checking)
 - **Compliance**: pysonar (code quality auditing)
 
-## Current Feature: ArchiMate v3.x Specification Compliance (004)
-
-**Focus**: Close three critical P1 gaps:
-1. Enable BusinessInteraction element creation (currently commented out in ARCHI_CATEGORY)
-2. Fix influence strength round-trip metadata preservation (field name inconsistency: `modifier` vs `influenceStrength`)
-3. Preserve relationship documentation during import/export
-
-**Key Files Affected**:
-- `src/pyArchimate/checker_rules.yml` (enable BusinessInteraction category)
-- `src/pyArchimate/readers/archimateReader.py` (normalize field names on read)
-- `src/pyArchimate/writers/archiWriter.py`, `archimateWriter.py` (use canonical field names)
-- `src/pyArchimate/readers/_archireader_helpers.py` (fix documentation extraction bug)
-- `src/pyArchimate/relationship.py` (document metadata fields)
-
-**Test Strategy**: Unit + integration round-trip tests + BDD acceptance scenarios (behave)
-
 ## Project Structure
 
 ```text
@@ -59,7 +43,7 @@ tests/                    # Test suite
 ├── integration/        # Integration tests (round-trip fidelity)
 └── features/          # BDD feature files and steps
 specs/                   # Feature specifications
-└── 004-archimate-spec-compliance/  # Current feature documentation
+└── NNN-<feature>/      # One folder per feature (spec, plan, tasks)
 ```
 
 ## Recent Changes
