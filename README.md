@@ -5,7 +5,7 @@
 [![PyPI](https://img.shields.io/pypi/v/pyArchimate.svg)](https://pypi.org/project/pyArchimate/)
 [![codecov](https://codecov.io/gh/pyArchimate/pyArchimate/graph/badge.svg?token=H7728VH5TG)](https://codecov.io/gh/pyArchimate/pyArchimate)
 [![test](https://github.com/pyArchimate/pyArchimate/actions/workflows/ci.yml/badge.svg)](https://github.com/pyArchimate/pyArchimate/actions/workflows/ci.yml)
-[![Release](https://github.com/pyArchimate/pyArchimate/actions/workflows/release.yml/badge.svg?branch=v2.6.1)](https://github.com/pyArchimate/pyArchimate/actions/workflows/release.yml)
+[![Release](https://github.com/pyArchimate/pyArchimate/actions/workflows/release.yml/badge.svg?branch=v2.6.2)](https://github.com/pyArchimate/pyArchimate/actions/workflows/release.yml)
 
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=pyArchimate_pyArchimate&metric=alert_status)](https://sonarcloud.io/project/overview?id=pyArchimate_pyArchimate)
 [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=pyArchimate_pyArchimate&metric=bugs)](https://sonarcloud.io/project/overview?id=pyArchimate_pyArchimate)

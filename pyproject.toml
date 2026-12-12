@@ -1,6 +1,6 @@
 [project]
 name = "pyArchimate"
-version = "2.6.1"
+version = "2.6.2"
 authors = [
   { name="Xavier Mayeur", email="xavier@mayeur.be" }
 ]

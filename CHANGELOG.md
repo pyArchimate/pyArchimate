@@ -1,3 +1,9 @@
+## v2.6.2 (2026-12-12)
+
+### Perf
+
+- **routing**: restore early-exit pruning in count_crossings
+
 ## v2.6.1 (2026-12-12)
 
 ### Refactor

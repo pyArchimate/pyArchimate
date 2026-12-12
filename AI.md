@@ -28,7 +28,7 @@ The library provides a **structured object model aligned with the ArchiMate meta
 users to represent architectural concepts (elements, relationships, views) and serialize them into
 standard **ArchiMate XML files**.
 
-- Current version: 2.6.1; requires Python 3.11+ (`>=3.11,<3.15`; Python 3.10 dropped in v2.0.0)
+- Current version: 2.6.2; requires Python 3.11+ (`>=3.11,<3.15`; Python 3.10 dropped in v2.0.0)
 - License: GPL-3.0
 - Elements span the full ArchiMate 3 layer stack: Strategy, Motivation, Business, Application,
   Technology, Physical, and Implementation
