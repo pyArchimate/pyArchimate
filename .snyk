@@ -47,6 +47,12 @@ ignore:
         expires: 2027-02-12T00:00:00.000Z
         created: 2026-12-12T01:17:19.061Z
 patch: {}
+# Keep local `snyk code test` runs on repo code only: this git-ignored
+# virtualenv (wiki-librarian tooling) holds third-party packages that the
+# GitHub import never sees, but the CLI scans whatever is on disk.
+exclude:
+  code:
+    - .claude/skills/wiki-librarian/tools/.venv/**
 # --- Snyk Code (SAST) review log -------------------------------------------
 # NOTE: the Snyk CLI does not apply .snyk-file ignores to Snyk Code findings
 # (that needs "Consistent Ignores for Snyk Code", via `snyk ignore create` or
