@@ -1,0 +1,49 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.1
+# ignores vulnerabilities until expiry date; change duration by modifying expiry date
+ignore:
+  SNYK-PYTHON-PILLOW-23049969:
+    - '*':
+        reason: >-
+          No fixed version available upstream yet (pillow 13.0.0 is latest);
+          re-review when a patch ships
+        expires: 2027-01-12T00:00:00.000Z
+        created: 2026-12-12T01:17:08.279Z
+  SNYK-PYTHON-PYYAML-23352466:
+    - '*':
+        reason: >-
+          No fixed version available upstream yet (pyyaml 6.0.4 is latest);
+          re-review when a patch ships
+        expires: 2027-01-12T00:00:00.000Z
+        created: 2026-12-12T01:17:10.958Z
+  SNYK-PYTHON-DOCUTILS-23745895:
+    - '*':
+        reason: >-
+          Fix (docutils 0.23.1) blocked by Sphinx <0.23 pin; bumping needs
+          Sphinx 9.2.0 which requires Python >=3.13 for the docs group. Tracked
+          in https://github.com/pyArchimate/pyArchimate/issues/236. docutils
+          here is a docs-build-time dev dependency processing trusted,
+          maintainer-authored RST, not untrusted runtime input.
+        expires: 2027-02-12T00:00:00.000Z
+        created: 2026-12-12T01:17:13.570Z
+  SNYK-PYTHON-DOCUTILS-23745896:
+    - '*':
+        reason: >-
+          Fix (docutils 0.23.1) blocked by Sphinx <0.23 pin; bumping needs
+          Sphinx 9.2.0 which requires Python >=3.13 for the docs group. Tracked
+          in https://github.com/pyArchimate/pyArchimate/issues/236. docutils
+          here is a docs-build-time dev dependency processing trusted,
+          maintainer-authored RST, not untrusted runtime input.
+        expires: 2027-02-12T00:00:00.000Z
+        created: 2026-12-12T01:17:16.186Z
+  SNYK-PYTHON-DOCUTILS-23745897:
+    - '*':
+        reason: >-
+          Fix (docutils 0.23.1) blocked by Sphinx <0.23 pin; bumping needs
+          Sphinx 9.2.0 which requires Python >=3.13 for the docs group. Tracked
+          in https://github.com/pyArchimate/pyArchimate/issues/236. docutils
+          here is a docs-build-time dev dependency processing trusted,
+          maintainer-authored RST, not untrusted runtime input.
+        expires: 2027-02-12T00:00:00.000Z
+        created: 2026-12-12T01:17:19.061Z
+patch: {}
