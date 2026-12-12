@@ -120,9 +120,11 @@ def count_crossings(cells: Cells, edges: Sequence[tuple[str, str]], best: int | 
         if y_lo != current_y:  # rows are integers: prune once per row, not once per segment
             current_y = y_lo
             active = [t for t in active if t[1] >= y_lo]
-        count += sum(1 for t in active if _crosses(seg, t))
-        if best is not None and count > best:
-            return count
+        for t in active:
+            if _crosses(seg, t):
+                count += 1
+                if best is not None and count > best:
+                    return count
         active.append(seg)
     return count
 
