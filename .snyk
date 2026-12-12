@@ -60,29 +60,18 @@ exclude:
 # enabled here) - this block records the review decision in-repo, it does
 # not itself suppress anything on the dashboard or in `snyk code test`.
 #
-# All 11 open findings are local CLI/build tooling reading its own invoker's
-# CLI args or environment variables (the jArchi installer a user runs on
-# their own machine, the PyInstaller packaging script, and the wiki-librarian
-# maintenance scripts) - no remote attacker or privilege boundary is crossed,
-# and in several cases (the installer's target folder, the wiki tools'
-# --root) letting the caller pick an arbitrary path is the feature, not a bug.
+# 9 of the 11 open findings are local CLI/build tooling reading its own
+# invoker's CLI args or environment variables (the jArchi installer a user
+# runs on their own machine, and the wiki-librarian maintenance scripts) - no
+# remote attacker or privilege boundary is crossed, and in several cases (the
+# installer's target folder, the wiki tools' --root) letting the caller pick
+# an arbitrary path is the feature, not a bug. The other 2, both in
+# build_jarchi_installer.py, were fixed in code (not just reviewed) on
+# 2026-12-12: binary paths are resolved/verified with Path.resolve(strict=True)
+# + is_file() before any file operation, and subprocess.run calls that take a
+# CLI-arg-derived list now pass shell=False explicitly.
 # Reviewed 2026-12-12; re-review by 2027-06-12.
 code_review:
-  - finding: 29021061-1ff2-43e1-97cd-268c2111fb24
-    rule: python/PT
-    path: scripts/build_jarchi_installer.py:108
-    reason: >-
-      shutil.copyfile into dist/name built from the maintainer's own
-      --dist CLI argument and the detected OS/arch asset name.
-    review_by: 2027-06-12
-  - finding: c12491bb-f29c-4d83-ad16-958379051687
-    rule: python/CommandInjection
-    path: scripts/build_jarchi_installer.py:136
-    reason: >-
-      subprocess.run(pyinstaller_command(args.work, ...)) with a list
-      argument (no shell=True); args.work is the maintainer's own CLI
-      argument when running this packaging script locally.
-    review_by: 2027-06-12
   - finding: 527888f7-6a85-4ff9-9f9d-29752c229509
     rule: python/PT
     path: scripts/jarchi/install.py:119

@@ -100,23 +100,32 @@ def pyinstaller_command(work: Path, universal: bool) -> list[str]:
     return [*cmd, str(JARCHI / "install.py")]
 
 
+def _verify_binary(binary: Path) -> Path:
+    """Resolve ``binary`` and confirm PyInstaller actually produced a file there."""
+    source = binary.resolve(strict=True)
+    if not source.is_file():
+        raise ValueError(f"installer executable is not a file: {source}")
+    return source
+
+
 def package(binary: Path, dist: Path, name: str, plat: str) -> Path:
     """Put ``binary`` in the release file: zip (macOS), tar.gz (Linux) or the bare .exe (Windows)."""
     dist.mkdir(parents=True, exist_ok=True)
+    source = _verify_binary(binary)
     if plat.startswith("win"):
         out = dist / f"{name}.exe"
-        shutil.copyfile(binary, out)
+        shutil.copyfile(source, out)
     elif plat == "darwin":
         out = dist / f"{name}.zip"
         info = zipfile.ZipInfo(EXE)
         info.external_attr = 0o100755 << 16  # regular file, rwxr-xr-x: Archive Utility keeps it
         info.compress_type = zipfile.ZIP_DEFLATED
         with zipfile.ZipFile(out, "w") as archive:
-            archive.writestr(info, binary.read_bytes())
+            archive.writestr(info, source.read_bytes())
     else:
         out = dist / f"{name}.tar.gz"
         with tarfile.open(out, "w:gz") as archive:
-            archive.add(binary, arcname=EXE)
+            archive.add(source, arcname=EXE)
     return out
 
 
@@ -130,10 +139,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     universal = sys.platform == "darwin" and is_universal2(sys.executable)
-    subprocess.run(pyinstaller_command(args.work, universal), check=True)
+    subprocess.run(pyinstaller_command(args.work, universal), check=True, shell=False)
     binary = args.work / "dist" / (EXE + (".exe" if sys.platform.startswith("win") else ""))
     if args.smoke:
-        subprocess.run([str(binary), "--help"], check=True, stdout=subprocess.DEVNULL)
+        smoke_binary = _verify_binary(binary)
+        subprocess.run([str(smoke_binary), "--help"], check=True, stdout=subprocess.DEVNULL, shell=False)
     out = package(binary, args.dist, asset_name(sys.platform, platform.machine(), universal), sys.platform)
     print(f"Built {out} ({out.stat().st_size // 1024} KB)")
     return 0
