@@ -2,7 +2,7 @@
 
 **Feature Branch**: `010-restructure-sphinx-docs`  
 **Created**: 2026-05-03  
-**Status**: Updated  
+**Status**: Implemented  
 **Input**: User description: "As a maintainer of pyArchimate library, I would like to cleanup and restructure the sphinx docs to reflect the actual architecture and capabilities of the library so that the API doc is clear and structured according to a basic/intermediate and advanced usage of it"
 
 ## User Scenarios & Testing *(mandatory)*

@@ -235,8 +235,8 @@ description: "Task list for feature 022 — crossing-aware node ordering in auto
 - [X] T046 Regenerate the tutorial outputs and images referenced by `docs/tutorial/tutorial.md` if the tutorial layout changed, then check the crossing count quoted there.
 - [X] T047 (skipped: not needed, see plan Progress) Optional refinements (R-02): try a median instead of a mean, and an adjacent-swap pass after the sweeps. Keep either only if `measure_ordering.py` shows a lower corpus total and T021 still passes. Record the outcome in the plan Progress section.
 - [X] T048 Run the quality gates: `poetry run ruff check .`, `poetry run ruff format --check .`, `poetry run pyright`, `poetry run mypy src`, the full `poetry run pytest` and `poetry run pytest -m slow`, and behave. Check coverage of the new modules: `poetry run pytest tests/unit/view/layout tests/integration/test_crossing_ordering.py --cov=src/pyArchimate/view/layout` then `poetry run coverage report -m --include='*/layout/ordering.py,*/routing/route_metrics.py' --fail-under=100` (constitution II; develop PRs get no CI coverage check). Run `vulture` through pre-commit; `route_bends` and `route_length` are re-exports, so whitelist them if needed.
-- [ ] T049 Close the spec: tick every SC in `spec.md` with the measured numbers, set **Status** to Implemented, add a post-implementation Constitution re-check to `plan.md`, and comment the final numbers on issue #229.
-- [ ] T050 Run `pr-preflight` (docs, wiki and diagrams refresh, gates, draft PR to `develop`, CI watch).
+- [X] T049 Close the spec: tick every SC in `spec.md` with the measured numbers, set **Status** to Implemented, add a post-implementation Constitution re-check to `plan.md`, and comment the final numbers on issue #229. (done; merged in #233)
+- [X] T050 Run `pr-preflight` (docs, wiki and diagrams refresh, gates, draft PR to `develop`, CI watch). (done; merged in #233)
 
 ---
 

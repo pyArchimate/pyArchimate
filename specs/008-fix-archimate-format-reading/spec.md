@@ -1,5 +1,7 @@
 # Feature 008: Fix .archimate Format File Reading - ZIP Archive Support
 
+**Status**: Implemented
+
 ## Feature Overview
 Fix critical bug in Model.read() that fails to properly handle `.archimate` format files which are ZIP archives, not plain XML. Currently throws `UnicodeDecodeError` when attempting to read `.archimate` files.
 

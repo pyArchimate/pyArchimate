@@ -2,7 +2,7 @@
 
 **Feature Branch**: `013-layout-routing-refactor`  
 **Created**: 2026-05-11  
-**Status**: Phase 1 complete — Phase 2 (routing quality) planned  
+**Status**: Implemented (Phase 1). Phase 2 was not carried out under this spec; its routing-quality gaps were taken up by features 018, 019 and 022 (v2.3.0–v2.6.0).  
 **Input**: Enhance auto-layout and auto-routing as independent functions with precise rules for node arrangement and connection routing.
 
 ## Phase 1 Status (2026-05-11)

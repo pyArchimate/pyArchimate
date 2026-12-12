@@ -203,8 +203,8 @@
   - `scripts/README.md` (`routing_fingerprint.py`, `validate_routing.py --crossings`);
   - docstrings for the new public symbols.
 - [X] T038 [P] Update `specs/019-reduce-routing-crossings/baseline_crossings.py` to use `crossing_summary` (the validator metric) instead of its ad-hoc near-edge approximation, and print the before/after table.
-- [ ] T039 Run the quality gates: `ruff check`, `ruff format --check`, `pyright`, `mypy`, `scripts/check_layer_boundaries.py`, the full pytest suite, and `scripts/pre_commit_checks.sh`. Keep new functions within the complexity limits of feature 014.
-- [ ] T040 Update the spec Status to "Implemented". Fill a final before/after metrics table in plan.md "Progress" (total, straight-line, excess, double pairs avoidable/unavoidable, near-edge avoidable/unavoidable, timings), then run `pr-preflight` (PR targets `develop`).
+- [X] T039 Run the quality gates: `ruff check`, `ruff format --check`, `pyright`, `mypy`, `scripts/check_layer_boundaries.py`, the full pytest suite, and `scripts/pre_commit_checks.sh`. Keep new functions within the complexity limits of feature 014. (done; merged in #201)
+- [X] T040 Update the spec Status to "Implemented". Fill a final before/after metrics table in plan.md "Progress" (total, straight-line, excess, double pairs avoidable/unavoidable, near-edge avoidable/unavoidable, timings), then run `pr-preflight` (PR targets `develop`). (done; merged in #201)
 
 ---
 

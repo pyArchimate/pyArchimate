@@ -2,7 +2,7 @@
 
 **Feature Branch**: `018-routing-orthogonal-verify`
 **Created**: 2026-11-29
-**Status**: Draft
+**Status**: Implemented (shipped in v2.3.0)
 **Input**: "Using `examples/tutorial_auto_layout_routing.py`, deeply verify in both `examples/tutorial_result.archimate` and `examples/tutorial_03_after_routing.svg` that all connections are orthogonal and start/end in the 5%–95% of the length of any edge of any elements they are connected to."
 
 ## Baseline Findings (2026-11-29, verifier run on committed + freshly regenerated outputs)

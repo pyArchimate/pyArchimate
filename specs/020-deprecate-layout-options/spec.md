@@ -2,7 +2,7 @@
 
 **Feature Branch**: `020-deprecate-layout-options`
 **Created**: 2026-12-03
-**Status**: Implemented (branch `020-deprecate-layout-options`, 2026-12-04; not yet merged)
+**Status**: Implemented (merged in #202, shipped in v2.4.0)
 **Input**: User description: "Deprecate LayoutConfig.algorithm and LayoutConfig.routing_style
 instead of making apply_layout honour them (Option B); roll back the Option A specification."
 
