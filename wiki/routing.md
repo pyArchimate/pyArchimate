@@ -1,7 +1,7 @@
 ---
 title: Connection Routing
-generated: 2026-12-08
-generator: claude-opus-5-5
+generated: 2026-12-12
+generator: claude-sonnet-5
 sources:
 - docs/features/layout.rst
 - specs/013-layout-routing-refactor/data-model.md
@@ -172,7 +172,11 @@ edge stub from the anchor to the node edge is added so the ends never move
    the edge, whole fan first, then pairwise (`src/pyArchimate/view/layout/routing/edge_fans.py:1-41`, `372`).
 2. **Double crossings** — for each pair crossing twice whose loop encloses no other node, try
    a swap of parallel segments, then shifting one segment (or the two legs of a U) just beside
-   the partner, smallest move first (`src/pyArchimate/view/layout/routing/double_crossings.py:198`).
+   the partner, smallest move first (`src/pyArchimate/view/layout/routing/double_crossings.py:173`).
+   The cheap crossing-count check tried before each candidate reaches the guard is itself capped
+   per pair, by candidate count and by route length, so a route with many bends that no single
+   move can untangle cannot scan an unbounded candidate set (#237;
+   `src/pyArchimate/view/layout/routing/double_crossings.py:36-42`, `245-248`).
 3. **Spacing touch-up** — parallel segments closer than the gap are moved apart; an exact
    overlap may cost one crossing (`src/pyArchimate/view/layout/routing/edge_fans.py:577`).
 4. **Overlapping ends (022)** — two routes leaving facing node edges at the same height (for
@@ -180,7 +184,7 @@ edge stub from the anchor to the node edge is added so the ends never move
    and earlier stages never move an anchor. The terminal run of such a route is slid along its
    node edge, first onto the line of its first turn, then by 1-3 × `min_segment_gap`, inside
    the allowed edge range and only with no net new crossing; each route end is tried once
-   (`src/pyArchimate/view/layout/routing/overlapping_ends.py:1-15`, `37-81`;
+   (`src/pyArchimate/view/layout/routing/overlapping_ends.py:1-15`, `37-96`;
    `specs/022-crossing-aware-ordering/research.md` §R-10). On the corpus it halves the exact
    overlaps left after routing (133 → 56 with layout ordering on).
 
@@ -218,7 +222,7 @@ fingerprint pin `crossing_ordering=False` so they keep measuring routing alone
 
 `validate_routing(target, *, view_name=None, anchor_model="projection", config=None, ...)`
 checks a `View` or an `.archimate`, `.xml` or `.svg` file without modifying it
-(`src/pyArchimate/view/layout/routing/validation.py:719`; `specs/018-routing-orthogonal-verify/contracts/validate_routing.md`).
+(`src/pyArchimate/view/layout/routing/validation.py:721`; `specs/018-routing-orthogonal-verify/contracts/validate_routing.md`).
 Per connection it reports diagonal segments, U-turns, loops, hairpins and endpoints outside the
 edge range (`docs/features/layout.rst` §Verifying Routes).
 
@@ -238,9 +242,9 @@ encloses another node. Since feature 022 the same summary also carries the route
 appended after `records` with defaults so positional construction still works
 (`src/pyArchimate/view/layout/routing/crossings.py:53-80`;
 `src/pyArchimate/view/layout/routing/route_metrics.py:28-46`;
-`src/pyArchimate/view/layout/routing/validation.py:759-793`). These figures are
+`src/pyArchimate/view/layout/routing/validation.py:759-797`). These figures are
 informational and never fail a connection
-(`src/pyArchimate/view/layout/routing/crossings.py:205-230`; `src/pyArchimate/view/layout/routing/validation.py:795`;
+(`src/pyArchimate/view/layout/routing/crossings.py:205-230`; `src/pyArchimate/view/layout/routing/validation.py:807`;
 `specs/019-reduce-routing-crossings/contracts/routing-crossings.md`). From the shell:
 `scripts/validate_routing.py` (exit 0 pass, 1 violations, 2 usage error).
 

@@ -1,10 +1,10 @@
 generated: '2026-12-12'
-generator: claude-opus-5-5
+generator: claude-sonnet-5
 topics:
   routing:
     title: Connection Routing
     page: wiki/routing.md
-    built: '2026-12-08'
+    built: '2026-12-12'
     sources:
       files:
         docs/features/layout.rst:
@@ -23,7 +23,7 @@ topics:
           sha256: e455fc6c8580683568d6d90489a255f0a70a201a5995b6b22a8bde815c835476
           lines: 79
         specs/013-layout-routing-refactor/spec.md:
-          sha256: c601bbb06b4e13d6bf639420c51eee09d22d2065b0ca066c38a63fafd0ae31eb
+          sha256: 44ef4da79e2ed9f1acd734539b2aec1b063c7e74970eb42e6eb24c6b8154bb3e
           lines: 265
         specs/018-routing-orthogonal-verify/contracts/validate_routing.md:
           sha256: 1baae228db1af2052661c391071c3216026d7c60042e5e60337e442ad4a557cd
@@ -38,7 +38,7 @@ topics:
           sha256: 8a928f95148e3daea5059f95c57bbf37a62efe7869052238e9048b33a550e8e5
           lines: 72
         specs/018-routing-orthogonal-verify/spec.md:
-          sha256: 3a93babc339964c7a30478a3fd6459a90c6d6b98e172664589451ce076dece99
+          sha256: 25b9b2544a275fdd5092cb2419ee5e1c11321e5bbdc14d47a24ad93feb0292f4
           lines: 96
         specs/019-reduce-routing-crossings/contracts/routing-crossings.md:
           sha256: b3268a3777c68031ebd1d943c28d96228eb870aaa87e631aab14c9f0cccf0e89
@@ -71,8 +71,8 @@ topics:
           sha256: ddf74ed04f46c09bb8b09a8168382cfbb02affd1ebba8af5ac56b9c66fe00861
           lines: 379
         src/pyArchimate/view/layout/routing/double_crossings.py:
-          sha256: b8fb9d3423ff2abaff70e47b3ff2ba6de8286fcbd25d125bb70226e59cbb6b12
-          lines: 251
+          sha256: 1e86f41e22ed437c52e9d41d13932b77b072a426170c3714af430071ef47a69e
+          lines: 261
         src/pyArchimate/view/layout/routing/edge_fans.py:
           sha256: a09d8faae3593ff62e672f25949fc347114d5cf89a8c5f3237d265218fceda39
           lines: 653
@@ -92,8 +92,8 @@ topics:
           sha256: 6e8dfbd0ebc3319161b2111cc7d4dccc0d2f326e017825e7a841dba958e0f1bf
           lines: 230
         src/pyArchimate/view/layout/routing/overlapping_ends.py:
-          sha256: fc69c0adc2c13a1f0e1d9e55663a65adafd213d8b6227bbff98d6fdcb8a80dad
-          lines: 167
+          sha256: fbde621f92a8304850723b509460ac3dc001c7d6b5e0af85597735838aebeadc
+          lines: 185
         src/pyArchimate/view/layout/routing/route_metrics.py:
           sha256: 860faf9f3036c943104e592b4fc4ea40eaa953646b814e257230c33b1a0c9757
           lines: 46
@@ -101,8 +101,8 @@ topics:
           sha256: fb71daae2807e03f604dbad73c055808e4dfc8221c33e085bed727c8d82feb61
           lines: 1246
         src/pyArchimate/view/layout/routing/validation.py:
-          sha256: 48d9ac67139d7b0f5f220331bd2538e638712f0ca40a4a644bc5d6d9bb65bce1
-          lines: 833
+          sha256: 7cfb7807b1886fca0d150c4e7c8b4ca92038e8c6f62d8bbe198aabbc37012458
+          lines: 836
       urls: {}
   overview:
     title: Project Overview
@@ -111,13 +111,13 @@ topics:
     sources:
       files:
         AI.md:
-          sha256: 1797f99f52841c5ca3f81d252e7a02a7a8605099818ef9deb8ab04d8a6c0413c
+          sha256: a9a08fb9927a8a6f1f2e94a0298cdb65c0fc5b2a73bcba2a99fc5d77a307202b
           lines: 823
         CHANGELOG.md:
-          sha256: ce6bb3e839a73d4c953aebf96a069fbeb7dca029e1652fd515dfc42607c86260
-          lines: 665
+          sha256: ec00d4c57daef490bff9a0fada88684c70b6bdb42d8ac866a1f0a3209b5987cd
+          lines: 677
         README.md:
-          sha256: 0c08e312c2bf6d76a83c72022de3181a8af2bc4649ae4ac5bcc210d7547417c8
+          sha256: 11074e36bf53064613d2c8f522955d2815ed9cc3d75d38fab5e2b8a7ef5c8133
           lines: 131
         docs/architecture.rst:
           sha256: e3afd234fa36af3f4cfd9077d2ed21d69ea61d5aa9ec8dadfd77215029de2816
@@ -293,7 +293,7 @@ topics:
   file-formats:
     title: 'File Formats: Readers and Writers'
     page: wiki/file-formats.md
-    built: '2026-12-03'
+    built: '2026-12-12'
     sources:
       files:
         docs/archiReader.rst:
@@ -345,8 +345,8 @@ topics:
           sha256: 90ac40ce7698efd10b1262fca76535782eec1e3c72a6842919d9df03fd6eac83
           lines: 140
         specs/007-fix-writers-bugs/spec.md:
-          sha256: 32f96ae9195ab6188434f6a9e635a2d0afceac822a799451ebb1d9210abe257f
-          lines: 85
+          sha256: e8619314b3a7ea2bbe5d5000f6030b77b27ac55ab775b5216b475b68a8f50888
+          lines: 87
         specs/008-fix-archimate-format-reading/contracts/api-contract.md:
           sha256: dc08d5a58631b858d80c23b8a732d5c1f019ee4b9ec37e8d9f20aa4c2aed89ba
           lines: 112
@@ -360,8 +360,8 @@ topics:
           sha256: 8d4296d5f9ca967cb098ff518fa5ff3f6f48cd602ac4c688d984cb187c1d96d5
           lines: 100
         specs/008-fix-archimate-format-reading/spec.md:
-          sha256: 4c83096873cbc8b36e47f9cd11f389c52a8060fb0630a6dff441bfceed8bc1b8
-          lines: 61
+          sha256: ad6f00b2fc6cc8f88ee78475f4587976dbe3f1a5766eab29922801e99afc5f6c
+          lines: 63
         src/pyArchimate/constants.py:
           sha256: 193adf1407c52729f82d45ca53d90f4823d7debdb2b731533c17171719c24030
           lines: 353
@@ -375,7 +375,7 @@ topics:
   layout:
     title: View Auto-Layout
     page: wiki/layout.md
-    built: '2026-12-08'
+    built: '2026-12-12'
     sources:
       files:
         docs/features/layout.rst:
@@ -421,8 +421,8 @@ topics:
           sha256: e11185a7d4e971fc9e8851edf8cf773608eb815e1ee10f2aa49dcdafd1e92b5f
           lines: 253
         src/pyArchimate/view/layout/ordering.py:
-          sha256: 255f9e96371ac3e8679f62d24dc3766ad678b70586a568959c728c7fe1820b26
-          lines: 291
+          sha256: 90e31c91a941e210df49e6ee737cffe848c8076eadf91eb6dd73ca5205256b89
+          lines: 322
       urls: {}
   svg-export-styling:
     title: SVG Export and Visual Styling
@@ -559,7 +559,7 @@ topics:
   documentation:
     title: Documentation System
     page: wiki/documentation.md
-    built: '2026-12-07'
+    built: '2026-12-12'
     sources:
       files:
         docs/diagrams/README.md:
@@ -593,6 +593,6 @@ topics:
           sha256: cd073efc22686d8132602d5c5d52da6b8728c312db0e379275ab0485a7a983db
           lines: 69
         specs/010-restructure-sphinx-docs/spec.md:
-          sha256: 92b61a97ed3b2ddcc8c91d34c0eee3c25786eb52e51322b0d2345df4bfcc0afc
+          sha256: 42ae2f702a7a3a7d13fb9c06b761a3bc6883793bf40afb0c1e1025aa19064a60
           lines: 137
       urls: {}

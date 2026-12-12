@@ -1,7 +1,7 @@
 ---
 title: Project Overview
 generated: 2026-12-12
-generator: claude-opus-5-5
+generator: claude-sonnet-5
 sources:
 - AI.md
 - CHANGELOG.md
@@ -21,7 +21,8 @@ architecture models (The Open Group standard) from code. It has no graphical edi
 meant for "architecture as code": generating, transforming, validating and reporting on models
 in scripts and pipelines, alongside a GUI tool such as Archi (`README.md`; `AI.md` §Summary,
 §Typical Use Cases). It is GPL-3.0, published on PyPI, and requires Python 3.11 or later;
-v2.0.0 dropped Python 3.10 (`README.md`; `CHANGELOG.md` §v2.0.0).
+v2.0.0 dropped Python 3.10 (`README.md`; `CHANGELOG.md` §v2.0.0). Current version: 2.6.2
+(`AI.md` §Summary).
 
 ## Core concepts
 
@@ -115,13 +116,20 @@ only depend downwards, and a hook checks this (see [Code Quality and Tooling](co
   attached to the GitHub release.
 - **v2.5.1** (2026-12-07): the bridge reads its request on stdin only;
   `generate_ai_docs` updates `AI.md` without losing content.
-- **v2.6.0** (current, 2026-12-08): `auto_layout` orders the nodes inside each ArchiMate
+- **v2.6.0** (2026-12-08): `auto_layout` orders the nodes inside each ArchiMate
   layer so fewer connections cross (feature 022; `LayoutConfig.crossing_ordering`, on by
   default and also a jArchi setting), and the routing report adds bends, length and
   overlaps (`README.md` §Auto-Layout, Auto-Route and Auto-Format; `AI.md` §LayoutConfig;
   see [View Auto-Layout](layout.md)).
+- **v2.6.1** (2026-12-12): refactor only — 9 open SonarQube maintainability findings in
+  the routing code remediated, no behaviour change (`CHANGELOG.md` §v2.6.1).
+- **v2.6.2** (current, 2026-12-12): performance fix — the SonarQube refactor had dropped
+  the early-exit pruning in `count_crossings` (summing over the full active list instead
+  of stopping once a candidate could no longer win), regressing `auto_layout` enough to
+  trip the 500-node/1000-connection CI performance gate; the pruning is restored
+  (`CHANGELOG.md` §v2.6.2; see [Connection Routing](routing.md)).
 
-(`CHANGELOG.md` §v2.6.0; `pyproject.toml` `version = "2.6.0"`.) `README.md` no longer
+(`CHANGELOG.md` §v2.6.2; `AI.md` §Summary.) `README.md` no longer
 labels auto-layout and auto-route as BETA, and the `LayoutConfig` options `algorithm` and
 `routing_style` are deprecated because `apply_layout` ignores them (`AI.md` §LayoutConfig;
 see [View Auto-Layout](layout.md)).

@@ -1,7 +1,7 @@
 ---
 title: View Auto-Layout
-generated: 2026-12-08
-generator: claude-opus-5-5
+generated: 2026-12-12
+generator: claude-sonnet-5
 sources:
 - docs/features/layout.rst
 - specs/011-view-auto-layout/ARCHITECTURE.md
@@ -89,18 +89,22 @@ placed nodes (`src/pyArchimate/view/layout/layout_engine.py:94-131`;
   one band at a time by the barycenter of each node's neighbours (own band included), using
   the positions left by the bands already sorted. Sweeping beat sorting all bands at once,
   which oscillated (`specs/022-crossing-aware-ordering/research.md` §R-02;
-  `src/pyArchimate/view/layout/ordering.py:208-233`).
+  `src/pyArchimate/view/layout/ordering.py:239-264`).
 - **Wrapped bands.** A band longer than one row wraps; `wrap_order` hands slots out column by
   column so rank stays along the row. A band counts as wrapped when its nodes occupy more than
   one row of the placement, since high-degree padding can wrap a short band
-  (`src/pyArchimate/view/layout/ordering.py:236-243`). When a band wraps, two more chains of sweeps rank it
-  row by row instead, the rows acting as sub-layers — all rows from the old positions, or one
-  row after the other (`src/pyArchimate/view/layout/ordering.py:151-167`, `254-278`;
-  research §R-11).
+  (`src/pyArchimate/view/layout/ordering.py:160-175`, `267-273`). When a band wraps, two more
+  chains of sweeps rank it row by row instead, the rows acting as sub-layers — all rows from
+  the old positions, or one row after the other (`src/pyArchimate/view/layout/ordering.py:33`,
+  `201-203`, `285-308`; research §R-11).
 - **Score.** Every placement is scored by the straight-line crossings between cell centres
   plus 0.25 × the lines that pass through another node's cell; the best placement wins, the
   input order is candidate 0 and wins ties, so the result is never worse on that score and
-  is deterministic (`src/pyArchimate/view/layout/ordering.py:22-35`, `94-136`, `169-205`).
+  is deterministic (`src/pyArchimate/view/layout/ordering.py:23-34`, `94-129`, `178-204`).
+  A pruning step that skips scoring a candidate once its crossings alone already lose keeps
+  this cheap on large views; a maintainability refactor briefly dropped it (regressing the
+  500-node benchmark past its 2 s budget) before being restored
+  (`src/pyArchimate/view/layout/ordering.py:94-102`, `126-127`).
 
 `crossing_ordering=False` gives the pre-022 placement position for position; the feature
 freezes a fingerprint of 112 cases to prove it (`docs/features/layout.rst` §Crossing-aware

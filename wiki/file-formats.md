@@ -1,7 +1,7 @@
 ---
 title: 'File Formats: Readers and Writers'
-generated: 2026-12-03
-generator: claude-opus-5-5
+generated: 2026-12-12
+generator: claude-sonnet-5
 sources:
 - docs/archiReader.rst
 - docs/archiWriter.rst

@@ -1,7 +1,7 @@
 ---
 title: Documentation System
-generated: 2026-12-07
-generator: claude-opus-5-5
+generated: 2026-12-12
+generator: claude-sonnet-5
 sources:
 - docs/diagrams/README.md
 - docs/index.rst
