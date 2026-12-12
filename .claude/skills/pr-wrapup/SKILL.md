@@ -1,6 +1,6 @@
 ---
 name: pr-wrapup
-description: 'Wrap up a GitHub issue and its PR once the PR is merged — verify the merge, check the issue acceptance criteria against the base branch, delete the remote branch, close the issue with a summary comment, remove the local worktree and branches, prune, and report leftovers. Use for "PR merged, clean up", "wrap up issue #N", "/pr-wrapup <PR#>".'
+description: 'Wrap up a GitHub issue and its PR once the PR is merged — verify the merge, check the issue acceptance criteria against the base branch, close out the Spec Kit spec (status line and tasks), delete the remote branch, close the issue with a summary comment, remove the local worktree and branches, prune, and report leftovers. Use for "PR merged, clean up", "wrap up issue #N", "/pr-wrapup <PR#>".'
 ---
 
 # pr-wrapup
@@ -26,7 +26,7 @@ gh pr view <PR> -R pyArchimate/pyArchimate \
   (verified 2026-12-07 with `gh pr list --state merged --json baseRefName`). The default
   branch is `master`, and GitHub auto-closes `Closes #N` issues only on merge to the
   default branch — so after a `develop` merge the linked issues usually stay **open**
-  and step 4 does the closing. (`closingIssuesReferences` still lists them.)
+  and step 5 does the closing. (`closingIssuesReferences` still lists them.)
 - `git fetch --prune origin`, then prove the local branch holds nothing unmerged:
   - local tip == `headRefOid` (nothing committed locally after the PR's last push), **and**
   - `git merge-base --is-ancestor <headRefOid> origin/<base>` succeeds (merge commit /
@@ -58,7 +58,32 @@ gh issue view <N> -R pyArchimate/pyArchimate --json title,body,state
   follow-up issue for the gaps, leave the issue open, or close it anyway with the gaps
   noted in the close comment.
 
-## 3. Delete the remote branch
+## 3. Close out the spec
+
+Skip if the PR has no Spec Kit feature behind it. Find the feature from the branch
+name (`<NNN>-<slug>`) or from the files the PR touched under `specs/`
+(`gh pr view <PR> --json files`). Then check `specs/<NNN>-<slug>/` on
+**`origin/<base>`**:
+
+- `spec.md` **Status** says `Implemented`, with the PR number and, if a release has
+  already been tagged with it, the version (e.g. `Implemented (merged in #202, shipped
+  in v2.4.0)`). Not `Draft`, not "not yet merged", not missing.
+- `tasks.md` has no unticked tasks:
+  `git show origin/<base>:specs/<NNN>-<slug>/tasks.md | grep -n '^\s*- \[ \]'` is empty.
+
+For each gap, decide from the evidence:
+
+- **Done but not recorded** (the work is in the base branch, or the task was the
+  close-out itself, e.g. "run `pr-preflight`") → set the Status line and tick the task
+  with a short note, e.g. `(done; merged in #<PR>)`.
+- **Not done** → leave it unticked and treat it like an unmet criterion in step 2:
+  ask whether to open a follow-up issue or record it as dropped in `tasks.md`.
+
+Show the user the changes, then commit them on `<base>` as one commit,
+`docs(specs): close out <NNN>-<slug>` (check it with the `commit-message` skill).
+Ask before pushing it, or open a small PR instead if the user prefers.
+
+## 4. Delete the remote branch
 
 Skip if GitHub already deleted it (`git ls-remote --heads origin <head>` is empty).
 
@@ -66,7 +91,7 @@ Skip if GitHub already deleted it (`git ls-remote --heads origin <head>` is empt
 git push origin --delete <headRefName>
 ```
 
-## 4. Close the issue with a comment
+## 5. Close the issue with a comment
 
 For each linked issue still `OPEN` (`gh issue view <N> --json state`) that passed step 2,
 or that the user chose to close with gaps noted — skip any they chose to leave open:
@@ -87,7 +112,7 @@ gh issue close <N> -R pyArchimate/pyArchimate --reason completed \
 If the issue was already closed (closed by hand, or a PR straight to `master`), don't add
 a duplicate comment.
 
-## 5. Remove the local worktree
+## 6. Remove the local worktree
 
 Run from the **main checkout** (the first entry of `git worktree list`), never from inside
 the worktree being removed — the session's cwd disappears with it, so use absolute paths
@@ -121,7 +146,7 @@ delete the directory (`Permission denied`). After checking the path is exactly t
 worktree you meant (not the main checkout, not a sibling), finish with
 `sudo rm -rf <worktree>` and then `git worktree prune`.
 
-## 6. Delete local branches
+## 7. Delete local branches
 
 ```bash
 git branch -d <headRefName>     # -D only after step 1 proved it merged (squash merges need -D)
@@ -134,7 +159,7 @@ If git fails with `could not lock config file .git/config: Operation not permitt
 (drvfs EPERM on WSL when removing upstream tracking), repeat the command as
 `sudo git -c safe.directory='*' <command>`.
 
-## 7. Prune and report
+## 8. Prune and report
 
 ```bash
 git worktree prune
