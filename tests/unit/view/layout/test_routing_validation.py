@@ -608,7 +608,7 @@ class TestRouteShapeOnReport:
         rep = validate_routing(view)
         assert rep.crossings is not None
         expected = route_shape([list(c.points) for c in rep.connections])
-        assert (rep.crossings.bends, rep.crossings.length, rep.crossings.overlaps) == expected
+        assert expected == (rep.crossings.bends, rep.crossings.length, rep.crossings.overlaps)
         assert rep.crossings.bends == 2
 
     @pytest.mark.parametrize("ext", [".archimate", ".xml", ".svg"])

@@ -769,7 +769,10 @@ def _crossings(geo: _Geometry, reports: tuple[ConnectionReport, ...]) -> Crossin
 def _view_summary(routes: list[RouteInfo], boxes: dict[str, Rectangle]) -> CrossingSummary:
     """Crossing metrics plus route-shape metrics (bends, length, overlaps; feature 022) of one view."""
     bends, length, overlaps = route_shape([r.points for r in routes])
-    return dataclasses.replace(classify_crossings(routes, boxes), bends=bends, length=length, overlaps=overlaps)
+    summary: CrossingSummary = dataclasses.replace(
+        classify_crossings(routes, boxes), bends=bends, length=length, overlaps=overlaps
+    )
+    return summary
 
 
 def _sum_summaries(summaries: list[CrossingSummary]) -> CrossingSummary:

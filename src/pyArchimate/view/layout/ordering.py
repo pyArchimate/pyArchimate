@@ -116,24 +116,31 @@ def count_crossings(cells: Cells, edges: Sequence[tuple[str, str]], best: int | 
     active: list[tuple[int, int, int, int, int, int, int, int, str, str]] = []
     current_y = None
     for seg in segments:
-        y_lo, _, x_lo, x_hi, px, py, qx, qy, a, b = seg
+        y_lo = seg[0]
         if y_lo != current_y:  # rows are integers: prune once per row, not once per segment
             current_y = y_lo
             active = [t for t in active if t[1] >= y_lo]
-        dx, dy = qx - px, qy - py
-        for t in active:
-            if t[2] > x_hi or t[3] < x_lo or a in (t[8], t[9]) or b in (t[8], t[9]):
-                continue
-            rx, ry, sx, sy = t[4], t[5], t[6], t[7]
-            if (dx * (ry - py) - dy * (rx - px)) * (dx * (sy - py) - dy * (sx - px)) >= 0:
-                continue
-            ex, ey = sx - rx, sy - ry
-            if (ex * (py - ry) - ey * (px - rx)) * (ex * (qy - ry) - ey * (qx - rx)) < 0:
-                count += 1
-                if best is not None and count > best:
-                    return count
+        count += sum(1 for t in active if _crosses(seg, t))
+        if best is not None and count > best:
+            return count
         active.append(seg)
     return count
+
+
+def _crosses(
+    seg: tuple[int, int, int, int, int, int, int, int, str, str],
+    other: tuple[int, int, int, int, int, int, int, int, str, str],
+) -> bool:
+    """Whether segment ``seg`` crosses the already-active segment ``other`` (orientation test)."""
+    _, _, x_lo, x_hi, px, py, qx, qy, a, b = seg
+    if other[2] > x_hi or other[3] < x_lo or a in (other[8], other[9]) or b in (other[8], other[9]):
+        return False
+    rx, ry, sx, sy = other[4], other[5], other[6], other[7]
+    dx, dy = qx - px, qy - py
+    if (dx * (ry - py) - dy * (rx - px)) * (dx * (sy - py) - dy * (sx - px)) >= 0:
+        return False
+    ex, ey = sx - rx, sy - ry
+    return (ex * (py - ry) - ey * (px - rx)) * (ex * (qy - ry) - ey * (qx - rx)) < 0
 
 
 def _segments(
@@ -189,20 +196,42 @@ def order_bands(
     neighbours = _neighbours(kept)
     axis = 0 if layer_direction == "vertical" else 1
     best = score(best_cells, kept)
-    chains = (ALONG, ROWS, ROWS_IN_TURN) if any(_rows(b, best_cells, axis) > 1 for b in bands) else (ALONG,)
+    chains = (ALONG, ROWS, ROWS_IN_TURN) if _any_wraps(bands, best_cells, axis) else (ALONG,)
     for wrapped in chains:
-        order, cells = bands, place(bands)
-        for sweep in range(passes):
-            if best == 0:
-                break
-            new, cells = _sweep(order, cells, neighbours, axis, max_cols, place, sweep % 2 == 0, wrapped)
-            if new == order and sweep > 0:  # neither direction changes anything any more
-                break
-            order = new
-            value = score(cells, kept, best)
-            if value < best:
-                best, best_cells = value, cells
+        best, best_cells = _run_chain(bands, kept, neighbours, axis, max_cols, place, passes, wrapped, best, best_cells)
     return best_cells
+
+
+def _any_wraps(bands: list[list[Any]], cells: Cells, axis: int) -> bool:
+    """Whether any band spans more than one row, which is when the ``ROWS`` chains apply."""
+    return any(_rows(b, cells, axis) > 1 for b in bands)
+
+
+def _run_chain(
+    bands: list[list[Any]],
+    kept: list[tuple[str, str]],
+    neighbours: dict[str, list[str]],
+    axis: int,
+    max_cols: int,
+    place: Placer,
+    passes: int,
+    wrapped: int,
+    best: float,
+    best_cells: Cells,
+) -> tuple[float, Cells]:
+    """Run up to ``passes`` sweeps of one chain, returning the best (score, cells) seen so far."""
+    order, cells = bands, place(bands)
+    for sweep in range(passes):
+        if best == 0:
+            break
+        new, cells = _sweep(order, cells, neighbours, axis, max_cols, place, sweep % 2 == 0, wrapped)
+        if new == order and sweep > 0:  # neither direction changes anything any more
+            break
+        order = new
+        value = score(cells, kept, best)
+        if value < best:
+            best, best_cells = value, cells
+    return best, best_cells
 
 
 def _sweep(

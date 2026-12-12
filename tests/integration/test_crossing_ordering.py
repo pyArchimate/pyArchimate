@@ -115,8 +115,8 @@ def test_tutorial_straight_line_not_worse() -> None:  # SC-006 (relaxed 2026-12-
 
 
 @pytest.mark.slow
-def test_tutorial_routing_time_with_ordering() -> None:  # SC-004
-    sys.path.insert(0, str(REPO_ROOT / "examples"))
+def test_tutorial_routing_time_with_ordering(monkeypatch: pytest.MonkeyPatch) -> None:  # SC-004
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "examples"))
     import tutorial_auto_layout_routing as tut  # pyright: ignore[reportMissingImports]
 
     from src.pyArchimate.view.layout import auto_route
@@ -149,10 +149,10 @@ def test_layout_keeps_sizes_and_excluded_nodes() -> None:
     with contextlib.redirect_stdout(io.StringIO()):
         assert auto_layout(view, LayoutConfig(excluded_element_ids=excluded)).success  # type: ignore[arg-type]
     for node in view.nodes:
-        assert (node.w, node.h) == before[node.uuid][2:]
+        assert before[node.uuid][2:] == (node.w, node.h)
     for uuid in excluded:
         node = next(n for n in view.nodes if n.uuid == uuid)
-        assert (node.x, node.y) == before[uuid][:2]
+        assert before[uuid][:2] == (node.x, node.y)
     placed = [n for n in view.nodes if n.uuid not in excluded]
     for i, a in enumerate(placed):
         for b in placed[i + 1 :]:

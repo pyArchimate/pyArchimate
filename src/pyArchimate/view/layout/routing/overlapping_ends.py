@@ -49,8 +49,9 @@ def separate_overlapping_ends(
     """
     out = [list(r) for r in routes]
     tried: set[tuple[int, int]] = set()
-    while _fix_one(out, ends, guard, min_segment_gap, edge_range, tried):
-        pass
+    while True:
+        if not _fix_one(out, ends, guard, min_segment_gap, edge_range, tried):
+            break
     return out
 
 
@@ -69,15 +70,32 @@ def _fix_one(
     buckets = _bucket_segments(routes)
     for ci, si, cj, sj, _ in overlaps:
         for c, s in ((ci, si), (cj, sj)):
-            for end in _ends_at(routes[c], s, ends, c):
-                if (c, end) in tried:
-                    continue
-                tried.add((c, end))
-                before = _overlaps_of(buckets, c, routes[c])
-                for cand in _candidates(routes[c], end, ends[(c, end)], gap, edge_range):
-                    if _overlaps_of(buckets, c, cand) < before and guard.accept(routes, {c: cand}, max_net=0):
-                        routes[c] = cand
-                        return True
+            if _try_fix_end(routes, ends, guard, gap, edge_range, tried, buckets, c, s):
+                return True
+    return False
+
+
+def _try_fix_end(
+    routes: list[list[Point]],
+    ends: dict[tuple[int, int], Rectangle],
+    guard: _Guard,
+    gap: float,
+    edge_range: tuple[float, float],
+    tried: set[tuple[int, int]],
+    buckets: dict[tuple[str, int], list[tuple[int, int, int, Point, Point]]],
+    c: int,
+    s: int,
+) -> bool:
+    """Slide the first untried end of route ``c`` whose terminal run contains segment ``s``."""
+    for end in _ends_at(routes[c], s, ends, c):
+        if (c, end) in tried:
+            continue
+        tried.add((c, end))
+        before = _overlaps_of(buckets, c, routes[c])
+        for cand in _candidates(routes[c], end, ends[(c, end)], gap, edge_range):
+            if _overlaps_of(buckets, c, cand) < before and guard.accept(routes, {c: cand}, max_net=0):
+                routes[c] = cand
+                return True
     return False
 
 
