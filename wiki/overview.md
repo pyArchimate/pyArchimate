@@ -1,6 +1,6 @@
 ---
 title: Project Overview
-generated: 2026-12-08
+generated: 2026-12-12
 generator: claude-opus-5-5
 sources:
 - AI.md
@@ -113,16 +113,18 @@ only depend downwards, and a hook checks this (see [Code Quality and Tooling](co
 - **v2.5.0** (2026-12-07): auto-layout and auto-route run from inside Archi
   through jArchi scripts and a JSON bridge (feature 021), with stand-alone installers
   attached to the GitHub release.
-- **v2.5.1** (current, 2026-12-07): the bridge reads its request on stdin only;
+- **v2.5.1** (2026-12-07): the bridge reads its request on stdin only;
   `generate_ai_docs` updates `AI.md` without losing content.
+- **v2.6.0** (current, 2026-12-08): `auto_layout` orders the nodes inside each ArchiMate
+  layer so fewer connections cross (feature 022; `LayoutConfig.crossing_ordering`, on by
+  default and also a jArchi setting), and the routing report adds bends, length and
+  overlaps (`README.md` §Auto-Layout, Auto-Route and Auto-Format; `AI.md` §LayoutConfig;
+  see [View Auto-Layout](layout.md)).
 
-(`CHANGELOG.md`; `pyproject.toml` `version = "2.5.1"`.) Not yet released: `auto_layout` orders
-the nodes inside each ArchiMate layer so fewer connections cross (`LayoutConfig.crossing_ordering`,
-on by default; also a jArchi setting), and the routing report adds bends, length and overlaps
-(`README.md` §Auto-Layout, Auto-Route and Auto-Format; `AI.md` §LayoutConfig; see [View Auto-Layout](layout.md)). `README.md` no longer labels
-auto-layout and auto-route as BETA, and the two `LayoutConfig` options are deprecated
-because `apply_layout` ignores them (`AI.md` §LayoutConfig; see
-[View Auto-Layout](layout.md)).
+(`CHANGELOG.md` §v2.6.0; `pyproject.toml` `version = "2.6.0"`.) `README.md` no longer
+labels auto-layout and auto-route as BETA, and the `LayoutConfig` options `algorithm` and
+`routing_style` are deprecated because `apply_layout` ignores them (`AI.md` §LayoutConfig;
+see [View Auto-Layout](layout.md)).
 
 ## Known limitations
 

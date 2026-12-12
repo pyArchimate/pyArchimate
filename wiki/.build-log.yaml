@@ -1,4 +1,4 @@
-generated: '2026-12-08'
+generated: '2026-12-12'
 generator: claude-opus-5-5
 topics:
   routing:
@@ -107,17 +107,17 @@ topics:
   overview:
     title: Project Overview
     page: wiki/overview.md
-    built: '2026-12-08'
+    built: '2026-12-12'
     sources:
       files:
         AI.md:
-          sha256: 4e0532a36df6135852201ac95c103bcd9cffca45ef4edd4a51dd42e2d0a7c2bc
+          sha256: 1797f99f52841c5ca3f81d252e7a02a7a8605099818ef9deb8ab04d8a6c0413c
           lines: 823
         CHANGELOG.md:
-          sha256: ce7f7157278dcc6e29d56c0891781119ade759a27f29f47b037438608cd47a04
-          lines: 659
+          sha256: ce6bb3e839a73d4c953aebf96a069fbeb7dca029e1652fd515dfc42607c86260
+          lines: 665
         README.md:
-          sha256: d3e705f7297f5926fd6f05e0160782460d1ca6e0fc08daa091c79f8a4fe7c3d2
+          sha256: 0c08e312c2bf6d76a83c72022de3181a8af2bc4649ae4ac5bcc210d7547417c8
           lines: 131
         docs/architecture.rst:
           sha256: e3afd234fa36af3f4cfd9077d2ed21d69ea61d5aa9ec8dadfd77215029de2816
