@@ -1,3 +1,9 @@
+## v2.6.1 (2026-12-12)
+
+### Refactor
+
+- **routing**: remediate 9 open SonarQube maintainability issues
+
 ## v2.6.0 (2026-12-08)
 
 ### Feat
