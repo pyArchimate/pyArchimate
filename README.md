@@ -124,7 +124,7 @@ pyArchimate now supports ArchiMate 3.x specification compliance with the followi
 
 ### Known Gaps
 
-See [Gap Analysis Documentation](docs/archimate-gaps.md) for detailed analysis of specification alignment and areas for future enhancement (P2/P3).
+See [Gap Analysis Documentation](specs/006-archi-tool-compliance/ArchiToolGap.md) for detailed analysis of specification alignment and areas for future enhancement (P2/P3).
 
 ## Metamodel
 
