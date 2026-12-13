@@ -123,6 +123,25 @@ topics:
   - path: src/pyArchimate/view/layout/routing/*.py
   - path: src/pyArchimate/view/layout/core.py
   - path: src/pyArchimate/view/layout/__init__.py
+- name: jarchi-bridge
+  title: jArchi Bridge
+  description: Running layout and routing from inside Archi via jArchi scripts and the pyArchimate JSON bridge.
+  sources:
+  - path: docs/guides/jarchi.rst
+  - path: docs/guides/jarchi-getting-started.rst
+  - path: docs/api/bridge.rst
+  - path: scripts/jarchi/README.md
+  - path: scripts/jarchi/*.js
+  - path: scripts/jarchi/*.ajs
+  - path: scripts/jarchi/lib/*.js
+  - path: scripts/jarchi/install.py
+  - path: scripts/build_jarchi_installer.py
+  - path: specs/021-jarchi-layout-bridge/spec.md
+  - path: specs/021-jarchi-layout-bridge/plan.md
+  - path: specs/021-jarchi-layout-bridge/research.md
+  - path: specs/021-jarchi-layout-bridge/data-model.md
+  - path: specs/021-jarchi-layout-bridge/contracts/*.md
+  - path: src/pyArchimate/bridge/*.py
 - name: svg-export-styling
   title: SVG Export and Visual Styling
   description: How views render to SVG, and how hierarchy and stereotypes drive styling.
