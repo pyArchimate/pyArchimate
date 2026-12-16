@@ -1,3 +1,9 @@
+## v2.6.4 (2026-12-16)
+
+### Fix
+
+- **scripts**: verify installer binary path before packaging and smoke test
+
 ## v2.6.3 (2026-12-12)
 
 ### Fix
