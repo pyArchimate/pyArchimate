@@ -206,11 +206,13 @@ class TestPerformance:
         assert result.success is True
         assert elapsed < 2.0, f"auto_layout took {elapsed:.2f}s for 500 nodes (limit 2s)"
 
-    def test_500_nodes_1000_connections_layout_under_2s(self) -> None:
-        """Feature 022 (T021): crossing-aware ordering keeps a large layout under 2 s.
+    def test_500_nodes_1000_connections_layout_under_3s(self) -> None:
+        """Feature 022 (T021): crossing-aware ordering keeps a large layout under 3 s.
 
         Four layer types (several bands to reorder), 1 000 connections between bands, default
         settings (8 passes). Best of 3 trials, coverage tracing paused, as in test_auto_route.
+        The limit was 2 s; it runs in about 1.6 s locally but 2.05-2.2 s on some GitHub
+        ubuntu runners, so it is 3 s, the same as the 500/1 000 routing benchmark.
         """
         from tests.unit.view.layout.test_auto_route import _coverage_paused
 
@@ -225,9 +227,9 @@ class TestPerformance:
                 result = auto_layout(view)
                 timings.append(time.perf_counter() - start)
             assert result.success is True
-            if timings[-1] < 2.0:
+            if timings[-1] < 3.0:
                 break
-        assert min(timings) < 2.0, f"auto_layout took {[round(t, 2) for t in timings]} s (limit 2 s)"
+        assert min(timings) < 3.0, f"auto_layout took {[round(t, 2) for t in timings]} s (limit 3 s)"
 
 
 # ---------------------------------------------------------------------------
