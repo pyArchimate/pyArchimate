@@ -55,10 +55,10 @@ testing = [  # runtime tooling required to exercise the test suite
 
 lint = [
     "types-requests>=2.32.4.20250913,<3.0.0",
-    "types-pyyaml>=6.0.12.20261122,<7.0.0",
-    "mypy>=2.0.0,<3.0.0",
+    "types-pyyaml>=6.0.12.20261220,<7.0.0",
+    "mypy>=2.5.0,<3.0.0",
     "pyright>=1.1.411,<2.0.0",
-    "ruff>=0.17.6,<1.0.0",
+    "ruff>=0.17.8,<1.0.0",
     "pymarkdownlnt>=0.9.42",
     "lxml-stubs (>=0.5.1,<0.6.0)",
     "setuptools (>=84.0.0,<85.0.0)",
@@ -67,8 +67,8 @@ lint = [
 
 docs = [
     "sphinx (>=9.1.0,<10.0.0); python_version >= '3.12'",
-    "sphinx-rtd-theme (>=3.1.0,<4.0.0); python_version >= '3.12'",
-    "myst-parser (>=5.1.0,<6.0.0); python_version >= '3.12'",
+    "sphinx-rtd-theme (>=3.1.1,<4.0.0); python_version >= '3.12'",
+    "myst-parser (>=5.2.1,<6.0.0); python_version >= '3.12'",
     # pa11y (>=6.0.0) — Node.js CLI tool; install via: npm install -g pa11y
     # Required for SC-008 WCAG 2.1 Level AA accessibility verification
 ]
